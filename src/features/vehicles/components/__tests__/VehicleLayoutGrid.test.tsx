@@ -4,9 +4,9 @@ import type { LayoutMap } from "../../schemas/vehicle.schema";
 import { getLayoutSeatLabels, parseVehicleLayout } from "../../utils/vehicle-layout.util";
 import { PreviewSeat, VehicleLayoutGrid } from "../VehicleLayoutGrid";
 
-// Cabina de la Sprinter (operador + staff) y una fila con pasillo, en formato tipado.
+// Cabina de la Sprinter (operador + copiloto) y una fila con pasillo, en formato tipado.
 const sprinterLike: LayoutMap = [
-  [{ type: "DRIVER" }, null, null, { type: "SEAT", label: "1", kind: "STAFF" }],
+  [{ type: "DRIVER" }, null, null, { type: "SEAT", label: "1", kind: "PASSENGER" }],
   [
     { type: "SEAT", label: "5", kind: "PASSENGER" },
     { type: "SEAT", label: "6", kind: "PASSENGER" },
@@ -27,10 +27,10 @@ const busTail: LayoutMap = [
 ];
 
 describe("parseVehicleLayout", () => {
-  it("separa asientos de pasajero y de staff; el operador no es asiento", () => {
+  it("todos los asientos son de pasajero; el operador no es asiento", () => {
     const layout = parseVehicleLayout(sprinterLike);
     expect(layout.seats.map((s) => `${s.label}:${s.kind}`)).toEqual([
-      "1:STAFF",
+      "1:PASSENGER",
       "5:PASSENGER",
       "6:PASSENGER",
       "7:PASSENGER",
@@ -59,12 +59,12 @@ describe("VehicleLayoutGrid", () => {
     );
 
     expect(screen.getByTitle(/^Chofer/)).toBeInTheDocument();
-    expect(screen.getByTitle("Asiento 1 · Staff")).toBeInTheDocument();
+    expect(screen.getByTitle("Asiento 1")).toBeInTheDocument();
     expect(screen.getByTitle("Asiento 50")).toBeInTheDocument();
 
     const wc = screen.getByTitle("Sanitario");
     expect(wc).toHaveStyle({ gridColumn: "4 / span 2" });
-    // 1 staff + 5 pasajeros; el operador y el WC no se dibujan como asiento.
+    // 6 asientos; el operador y el WC no se dibujan como asiento.
     expect(container.querySelectorAll('[title^="Asiento"]')).toHaveLength(6);
   });
 });

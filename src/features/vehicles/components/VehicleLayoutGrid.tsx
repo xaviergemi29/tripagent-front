@@ -129,20 +129,14 @@ export function VehicleLayoutGrid({
   );
 }
 
-/** Asiento de vista previa (no interactivo): pasajero en blanco, staff en ámbar. */
+/** Asiento de vista previa (no interactivo). */
 export function PreviewSeat({ seat }: { seat: LayoutSeat }) {
-  const isStaff = seat.kind === "STAFF";
   return (
     <div
-      title={isStaff ? `Asiento ${seat.label} · Staff` : `Asiento ${seat.label}`}
-      className={cn(
-        "flex h-full w-full items-center justify-center rounded-md border text-[9px] font-bold",
-        isStaff
-          ? "border-amber-400 bg-amber-100 text-amber-800"
-          : "border-slate-300 bg-white text-slate-500",
-      )}
+      title={`Asiento ${seat.label}`}
+      className="flex h-full w-full items-center justify-center rounded-md border border-slate-300 bg-white text-[9px] font-bold text-slate-500"
     >
-      {isStaff ? "S" : seat.label}
+      {seat.label}
     </div>
   );
 }

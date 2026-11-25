@@ -29,7 +29,7 @@ export function VehicleAssignedView({
   onChangeVehicleClick,
   onSelectPassenger,
 }: VehicleAssignedViewProps) {
-  const { passenger: capacity, staff: staffSeats } = vehicle.capacity;
+  const { passenger: capacity } = vehicle.capacity;
   const isSavingSeat = useIsSavingSeat(tourId);
 
   return (
@@ -44,7 +44,6 @@ export function VehicleAssignedView({
             <span className="text-sm font-bold text-slate-900">{vehicle.name}</span>
             <span className="text-xs font-medium text-slate-500">
               {assignedSeatsCount} ocupados de {capacity}
-              {staffSeats > 0 ? ` · ${staffSeats} staff` : ""}
             </span>
             {isSavingSeat && (
               <span

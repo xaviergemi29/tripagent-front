@@ -8,7 +8,6 @@ import {
   ShieldOff,
   UserPlus,
   AlertTriangle,
-  BadgeCheck,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -100,14 +99,12 @@ export function SeatMapCanvas({
   const hasDriver = layout.items.some((item) => item.type === "DRIVER");
   const hasWc = layout.items.some((item) => item.type === "WC");
   const layoutLabels = new Set(layoutSeats.map((seat) => seat.label));
-  const layoutStaffSeats = layoutSeats.filter((seat) => seat.kind === "STAFF").length;
 
   const getSeatInfo = (label: string): SeatInfo | undefined =>
     assignedSeats.find((s) => s.seatLabel === label);
 
-  // Mismo tope que la API: asientos de staff del croquis + bloqueos ≤ lugares de staff del tour.
-  const blockedCount = assignedSeats.filter((s) => s.status === "BLOCKED").length;
-  const staffSeatsInUse = layoutStaffSeats + blockedCount;
+  // Mismo tope que la API: bloqueos ≤ lugares de staff del tour.
+  const staffSeatsInUse = assignedSeats.filter((s) => s.status === "BLOCKED").length;
   const canBlockMore = staffSeatsInUse < staffCapacity;
 
   // Asignaciones con una etiqueta que no existe en este croquis (p. ej. de un croquis anterior):
@@ -154,24 +151,6 @@ export function SeatMapCanvas({
 
   const renderSeat = (seat: LayoutSeat) => {
     const { label: seatLabel } = seat;
-
-    // Asiento de staff definido por el croquis (p. ej. copiloto de la Sprinter): reservado.
-    if (seat.kind === "STAFF") {
-      return (
-        <div
-          title={`Asiento ${seatLabel} · Staff (reservado por el croquis)`}
-          aria-label={`Asiento ${seatLabel} reservado para staff`}
-          className={cn(
-            SEAT_BASE,
-            "cursor-default border-amber-400 bg-amber-50 text-amber-700 active:scale-100",
-          )}
-        >
-          <SeatCornerLabel label={seatLabel} />
-          <BadgeCheck className="h-4 w-4 sm:h-5 sm:w-5" />
-          <span className="text-[8px] font-bold uppercase sm:text-[9px]">Staff</span>
-        </div>
-      );
-    }
 
     const info = getSeatInfo(seatLabel);
     const isBlocked = info?.status === "BLOCKED";
@@ -420,13 +399,12 @@ export function SeatMapCanvas({
 
   return (
     <div className="flex w-full flex-col gap-3">
-      {/* Resumen de staff: asientos del croquis + bloqueos frente a los lugares de staff del tour */}
+      {/* Resumen de staff: asientos bloqueados frente a los lugares de staff del tour */}
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-600">
         <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
         <span>
           Staff: <strong className="text-slate-900">{staffSeatsInUse}</strong> de{" "}
           <strong className="text-slate-900">{staffCapacity}</strong> lugar(es)
-          {layoutStaffSeats > 0 && ` (${layoutStaffSeats} del croquis)`}
         </span>
         {readOnly ? (
           <span className="text-slate-400">· Solo consulta (Modo Auditoría)</span>
@@ -479,9 +457,6 @@ export function SeatMapCanvas({
         <LegendItem className="border border-slate-300 bg-white" label="Disponible" />
         <LegendItem className="bg-indigo-500" label="Asignado" />
         <LegendItem className="border border-red-300 bg-red-100" label="Bloqueado (staff)" />
-        {layoutStaffSeats > 0 && (
-          <LegendItem className="border border-amber-400 bg-amber-100" label="Asiento de staff" />
-        )}
         {hasDriver && <LegendItem className="bg-slate-800" label="Chofer (no es asiento)" />}
         {hasWc && (
           <LegendItem className="border border-dashed border-sky-300 bg-sky-50" label="WC" />

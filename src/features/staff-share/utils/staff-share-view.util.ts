@@ -57,7 +57,7 @@ export const buildStaffShareView = (data: StaffShareOutput): StaffShareView => {
   const seatsByLabel = new Map<string, StaffShareSeat>();
   for (const layoutSeat of data.vehicle ? parseVehicleLayout(data.vehicle.layoutMap).seats : []) {
     const { label } = layoutSeat;
-    const isStaff = layoutSeat.kind === "STAFF" || blocked.has(label);
+    const isStaff = blocked.has(label);
     const row = isStaff ? null : (rowBySeat.get(label) ?? null);
     seatsByLabel.set(label, {
       label,

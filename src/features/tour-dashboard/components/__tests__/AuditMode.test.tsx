@@ -65,7 +65,7 @@ describe("Modo Auditoría: asientos de solo consulta", () => {
     const vehicle = {
       id: "v1",
       name: "Sprinter 20",
-      capacity: { total: 20, passenger: 19, staff: 1 },
+      capacity: { total: 20, passenger: 20 },
     } as unknown as VehicleOutput;
     const { rerender } = render(<VehicleStatusBanner vehicle={vehicle} />);
     expect(screen.queryByRole("button", { name: /Cambiar Vehículo/ })).not.toBeInTheDocument();

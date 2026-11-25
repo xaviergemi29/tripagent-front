@@ -113,7 +113,7 @@ export function VehicleSelectionModal({
   const keptSeatsCount =
     seats.filter((seat) => seat.status === "ASSIGNED").length - seatsToRelease.length;
 
-  // Candado físico (la API también lo valida con 409): asientos de PASAJERO, sin staff ni operador.
+  // Candado físico (la API también lo valida con 409): asientos de PASAJERO, sin el operador.
   const isTooSmall = (option: VehicleOption) => option.capacity.passenger < passengersCount;
 
   const handleConfirmVehicle = async (): Promise<void> => {
@@ -144,7 +144,7 @@ export function VehicleSelectionModal({
   const renderOption = (option: VehicleOption) => {
     const isSelected = selectedKey === option.key;
     const tooSmall = isTooSmall(option);
-    const { total, passenger, staff } = option.capacity;
+    const { total, passenger } = option.capacity;
 
     return (
       <button
@@ -178,10 +178,7 @@ export function VehicleSelectionModal({
                 </span>
               )}
             </span>
-            <span className="text-xs text-slate-500">
-              {passenger} pasajeros
-              {staff > 0 && ` + ${staff} staff`} · {total} asientos · chofer aparte
-            </span>
+            <span className="text-xs text-slate-500">{passenger} pasajeros · chofer aparte</span>
             {tooSmall && (
               <span className="text-xs font-medium text-red-600">
                 No alcanza: {passengersCount} pasajeros ya tienen derecho a asiento
@@ -211,8 +208,7 @@ export function VehicleSelectionModal({
             <p className="text-slate-700">
               Vehículo actual:{" "}
               <span className="font-semibold">
-                {currentVehicle.name} ({currentVehicle.capacity.passenger} pasajeros
-                {currentVehicle.capacity.staff > 0 && ` + ${currentVehicle.capacity.staff} staff`})
+                {currentVehicle.name} ({currentVehicle.capacity.passenger} pasajeros)
               </span>
             </p>
             <div className="flex justify-between text-slate-500">
@@ -275,7 +271,6 @@ export function VehicleSelectionModal({
                   <p className="text-xs font-semibold text-slate-700">{selected.name}</p>
                   <p className="text-[11px] text-slate-500">
                     {selected.capacity.passenger} pasajeros
-                    {selected.capacity.staff > 0 && ` + ${selected.capacity.staff} staff`}
                   </p>
                 </div>
                 <VehicleLayoutGrid

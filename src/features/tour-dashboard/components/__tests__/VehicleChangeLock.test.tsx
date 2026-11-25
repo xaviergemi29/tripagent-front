@@ -15,7 +15,7 @@ const vehicle = {
   id: "v1",
   name: "Sprinter 20",
   layoutMap: [["1", "AISLE", "2"]],
-  capacity: { total: 2, passenger: 2, staff: 0 },
+  capacity: { total: 2, passenger: 2 },
 } as never;
 
 const passenger = {

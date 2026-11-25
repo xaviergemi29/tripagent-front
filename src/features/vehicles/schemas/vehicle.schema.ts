@@ -3,10 +3,11 @@ import { z } from "zod";
 /**
  * Espejo de `shared/utils/vehicle-layout.util.ts` de la API (croquis de vehículo).
  * Celdas: null (vacío o cubierto por un WC), "AISLE" (pasillo), texto (asiento de pasajero,
- * formato anterior), { type: "SEAT", label, kind }, { type: "DRIVER" } (operador) y
+ * formato anterior), { type: "SEAT", label, kind } (`kind` siempre "PASSENGER": el staff no tiene
+ * asiento fijo, la agencia bloquea los suyos en cada tour), { type: "DRIVER" } (operador) y
  * { type: "WC", rowSpan?, colSpan? }.
  */
-export const SEAT_KINDS = ["PASSENGER", "STAFF"] as const;
+export const SEAT_KINDS = ["PASSENGER"] as const;
 
 export const layoutCellSchema = z.union([
   z.null(),
@@ -26,11 +27,10 @@ export const layoutCellSchema = z.union([
 
 export const layoutMapSchema = z.array(z.array(layoutCellSchema));
 
-/** Capacidad calculada por la API: `total` = pasajeros + staff; el operador nunca cuenta. */
+/** Capacidad calculada por la API: asientos del croquis; el operador y el WC nunca cuentan. */
 export const vehicleCapacityOutputSchema = z.object({
   total: z.number(),
   passenger: z.number(),
-  staff: z.number(),
 });
 
 /** Plantilla del catálogo global (`GET /vehicle-templates`). */

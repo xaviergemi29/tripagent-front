@@ -5,7 +5,7 @@ import { parsedPayload } from "./staff-share.fixtures";
 describe("buildStaffShareView", () => {
   const view = buildStaffShareView(parsedPayload());
 
-  it("resuelve asientos: staff del croquis y bloqueados, ocupados y libres", () => {
+  it("resuelve asientos: bloqueados para staff, ocupados y libres", () => {
     expect(view.seatsByLabel.get("1")?.status).toBe("STAFF");
     expect(view.seatsByLabel.get("4")?.status).toBe("STAFF");
     expect(view.seatsByLabel.get("2")?.status).toBe("OCCUPIED");

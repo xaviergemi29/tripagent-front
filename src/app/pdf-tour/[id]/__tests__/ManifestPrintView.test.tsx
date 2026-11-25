@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
 }));
 
 const layoutMap = [
-  [{ type: "DRIVER" }, "AISLE", { type: "SEAT", label: "1", kind: "STAFF" }],
+  [{ type: "DRIVER" }, "AISLE", null],
   ["2", "AISLE", "10"],
 ];
 

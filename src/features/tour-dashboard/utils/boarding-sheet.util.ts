@@ -18,7 +18,7 @@ export type SheetSeatStatus = "FREE" | "OCCUPIED" | "STAFF";
 /** Un asiento del croquis ya resuelto para imprimir. Nunca lleva datos financieros. */
 export interface SheetSeat {
   label: string;
-  /** Asiento de staff del croquis o bloqueado para staff → "STAFF". */
+  /** Asiento bloqueado para staff → "STAFF". */
   status: SheetSeatStatus;
   /** Nombre completo; `null` si está ocupado por una reserva que el manifiesto no incluye. */
   fullName: string | null;
@@ -106,9 +106,9 @@ export const buildBoardingSheet = ({
     const { label } = layoutSeat;
     const info = seatInfoByLabel.get(label);
     const entry = passengerBySeat.get(label);
-    const isStaff = layoutSeat.kind === "STAFF" || info?.status === "BLOCKED";
+    const isStaff = info?.status === "BLOCKED";
 
-    if (layoutSeat.kind === "PASSENGER") passengerKindLabels.push(label);
+    passengerKindLabels.push(label);
 
     seatsByLabel.set(label, {
       label,

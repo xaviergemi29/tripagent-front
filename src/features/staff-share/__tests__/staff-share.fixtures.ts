@@ -1,8 +1,8 @@
 import type { StaffShareOutput } from "../schemas/staff-share.schema";
 
-/** Sprinter reducida: chofer, asiento de staff "1" y pasajeros "2"…"5". */
+/** Sprinter reducida: chofer y asientos "1"…"4" y "10" (el "1" y el "4" bloqueados para staff). */
 export const LAYOUT = [
-  [{ type: "DRIVER" }, "AISLE", { type: "SEAT", label: "1", kind: "STAFF" }],
+  [{ type: "DRIVER" }, "AISLE", { type: "SEAT", label: "1", kind: "PASSENGER" }],
   [
     { type: "SEAT", label: "2", kind: "PASSENGER" },
     "AISLE",
@@ -27,9 +27,9 @@ export const buildPayload = (overrides: Record<string, unknown> = {}) => ({
   vehicle: {
     name: "Sprinter 20",
     layoutMap: LAYOUT,
-    capacity: { total: 4, passenger: 3, staff: 1 },
+    capacity: { total: 5, passenger: 5 },
   },
-  blockedSeats: ["4"],
+  blockedSeats: ["1", "4"],
   boardingPoints: [
     { code: "P1", location: "Terminal CAXA", time: "06:00" },
     { code: "P2", location: "Plaza Cristal", time: "06:30" },

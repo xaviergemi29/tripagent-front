@@ -42,7 +42,7 @@ const layoutMap = [
   [
     { type: "DRIVER" as const },
     "AISLE",
-    { type: "SEAT" as const, label: "1", kind: "STAFF" as const },
+    { type: "SEAT" as const, label: "1", kind: "PASSENGER" as const },
   ],
   ["2", "AISLE", "3"],
   ["07", "AISLE", "10"],
@@ -83,12 +83,20 @@ describe("buildBoardingSheet", () => {
     expect(sheet.seatsByLabel.get("2")?.point?.code).toBe("P2");
   });
 
-  it("ordena solo asientos de pasajero (sin staff) y marca vacíos, staff y ocupados sin nombre", () => {
-    expect(sheet.passengerSeatRows.map((s) => s.label)).toEqual(["2", "3", "4", "5", "07", "10"]);
+  it("ordena los asientos y marca vacíos, bloqueados para staff y ocupados sin nombre", () => {
+    expect(sheet.passengerSeatRows.map((s) => s.label)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "07",
+      "10",
+    ]);
     expect(sheet.seatsByLabel.get("10")).toMatchObject({ status: "OCCUPIED", shortName: "Ana T." });
     expect(sheet.seatsByLabel.get("5")?.status).toBe("FREE");
     expect(sheet.seatsByLabel.get("4")?.status).toBe("STAFF");
-    expect(sheet.seatsByLabel.get("1")?.status).toBe("STAFF");
+    expect(sheet.seatsByLabel.get("1")?.status).toBe("FREE");
     expect(sheet.seatsByLabel.get("3")).toMatchObject({ status: "OCCUPIED", fullName: null });
   });
 
