@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+import { ExpiredSessionNotice } from "@/features/auth/components/ExpiredSessionNotice";
 import { useLogin } from "@/features/auth/hooks/useAuth";
 import type { ApiError } from "@/lib/api-client";
 import { loginSchema, type LoginInput } from "@/features/auth/schemas/login.schema";
@@ -28,6 +29,8 @@ import { loginSchema, type LoginInput } from "@/features/auth/schemas/login.sche
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  // El aviso de sesión cerrada (?expired=true) se oculta al empezar a escribir o enviar.
+  const [expiredNoticeDismissed, setExpiredNoticeDismissed] = useState(false);
 
   const { mutate: login, isPending } = useLogin();
 
@@ -46,10 +49,12 @@ export default function LoginPage() {
 
   // Limpiar el error del servidor en cuanto el usuario empiece a corregir
   const handleInputChange = (): void => {
+    setExpiredNoticeDismissed(true);
     if (authError) setAuthError(null);
   };
 
   const onSubmit = (data: LoginInput): void => {
+    setExpiredNoticeDismissed(true);
     setAuthError(null);
 
     // El hook ya muestra el toast; aquí se pinta además el aviso dentro del formulario.
@@ -76,6 +81,10 @@ export default function LoginPage() {
 
         {/* Formulario RHF */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <Suspense fallback={null}>
+            <ExpiredSessionNotice dismissed={expiredNoticeDismissed || Boolean(authError)} />
+          </Suspense>
+
           {authError && (
             <div className="animate-in fade-in-50 zoom-in-95 duration-200">
               <Alert

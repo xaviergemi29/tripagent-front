@@ -23,13 +23,17 @@ vi.mock("@/features/auth/hooks/useSession", () => ({
 vi.mock("@/features/public-tours/hooks/usePreBooking", () => ({
   usePreBooking: () => ({ mutate: preBook, isPending: false, error: null, reset: vi.fn() }),
 }));
+let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  searchParams = new URLSearchParams();
+});
 
 describe("Cambio de contraseña (SecurityTab)", () => {
   it("valida que coincidan, habilita el botón y envía la nueva contraseña", async () => {
@@ -85,6 +89,51 @@ describe("Login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Credenciales inválidas");
     await user.type(screen.getByPlaceholderText("••••••••••••"), "1");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("Login con ?expired=true", () => {
+  const NOTICE =
+    "Tu sesión se cerró por seguridad o inactividad. Vuelve a iniciar sesión para continuar.";
+
+  it("sin el parámetro no muestra el aviso", () => {
+    render(<LoginPage />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Iniciar Sesión/ })).toBeInTheDocument();
+  });
+
+  it("muestra el aviso informativo (role=status, sin alert) y limpia la URL", () => {
+    searchParams = new URLSearchParams("expired=true");
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    render(<LoginPage />);
+    expect(screen.getByRole("status")).toHaveTextContent(NOTICE);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(replaceState).toHaveBeenCalledWith(null, "", "/login");
+    replaceState.mockRestore();
+  });
+
+  it("se oculta al empezar a escribir", async () => {
+    searchParams = new URLSearchParams("expired=true");
+    const user = userEvent.setup();
+    render(<LoginPage />);
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("admin@agencia.com"), "a");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("no se apila con el error de credenciales", async () => {
+    searchParams = new URLSearchParams("expired=true");
+    login.mockImplementationOnce(
+      (_data: unknown, options: { onError: (e: { status: number; message: string }) => void }) =>
+        options.onError({ status: 401, message: "Credenciales inválidas" }),
+    );
+    const user = userEvent.setup();
+    render(<LoginPage />);
+    await user.type(screen.getByPlaceholderText("admin@agencia.com"), "ana@agencia.mx");
+    await user.type(screen.getByPlaceholderText("••••••••••••"), "incorrecta");
+    await user.click(screen.getByRole("button", { name: /Iniciar Sesión/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Credenciales inválidas");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
 

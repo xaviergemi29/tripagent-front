@@ -153,6 +153,7 @@ Derecho a asiento (`hasSeatRight`, `requiredDeposit`), estado de la reserva (`bo
 - `PROTECTED_PREFIXES` del proxy y las rutas con `Cache-Control: no-store` de `next.config.ts` deben coincidir. Páginas públicas (`/registro`, `/terminos`, `/privacidad`, `/contacto`, `/register`, `/p`, `/s`) fuera de esa lista.
 - Encabezados de seguridad en `next.config.ts` (`X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`); probados en `src/__tests__/next-config.security.test.ts`. `allowedDevOrigins` es la IP de la red local del desarrollador.
 - Sesión: `useSession()` (`GET /auth/me`). Sin guarda de roles en la UI.
+- `/login?expired=true`: `ExpiredSessionNotice` (`role="status"`, dentro de `<Suspense>`; limpia la URL; el único `role="alert"` del login es el error de credenciales).
 
 ## Pruebas
 
