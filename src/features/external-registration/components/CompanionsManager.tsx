@@ -440,6 +440,7 @@ export function CompanionsManager({
                 <Input
                   id={`companion-${index}-fullname`}
                   autoComplete="off"
+                  autoCapitalize="words"
                   {...register(`companions.${index}.fullName`)}
                   disabled={isLocked}
                   placeholder="Ej. Lizeth Colorado"
@@ -583,6 +584,7 @@ export function CompanionsManager({
                       </Label>
                       <Input
                         id={`companion-${index}-emergencyname`}
+                        autoCapitalize="words"
                         {...register(`companions.${index}.emergencyContactName`)}
                         placeholder="Nombre del familiar"
                         className={INPUT_CLASS}

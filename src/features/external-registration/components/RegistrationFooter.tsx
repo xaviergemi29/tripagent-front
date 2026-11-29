@@ -23,7 +23,18 @@ interface RegistrationFooterProps {
   onSubmit?: () => void;
   /** Progreso del registro ("Paso 2 de 4") cuando no hay botón de envío. */
   stepLabel?: string;
+  /**
+   * `true` (por defecto): barra fija abajo en todos los tamaños. `false`: en celular (< md) va al
+   * final del contenido como tarjeta, para que el teclado de iOS no la suba sobre los campos; desde
+   * `md` vuelve a ser fija. El contenedor debe reservar el espacio de la barra solo desde `md`.
+   */
+  stickyOnMobile?: boolean;
 }
+
+const FIXED_BAR_CLASS =
+  "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:px-6";
+const STATIC_ON_MOBILE_CLASS =
+  "rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm md:fixed md:inset-x-0 md:bottom-0 md:z-40 md:rounded-none md:border-x-0 md:border-b-0 md:bg-white/95 md:px-6 md:pt-3 md:pb-[max(0.5rem,env(safe-area-inset-bottom))] md:shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:backdrop-blur-md";
 
 /**
  * Barra fija inferior del registro del Magic Link: el anticipo como cifra principal, el total y
@@ -38,12 +49,16 @@ export function RegistrationFooter({
   disabled = false,
   onSubmit,
   stepLabel,
+  stickyOnMobile = true,
 }: RegistrationFooterProps) {
   const travelersLabel = travelersCount === 1 ? "1 viajero" : `${travelersCount} viajeros`;
   const hasDeposit = Boolean(depositAmount && depositAmount > 0);
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:px-6">
+    <div
+      data-slot="registration-footer"
+      className={stickyOnMobile ? FIXED_BAR_CLASS : STATIC_ON_MOBILE_CLASS}
+    >
       <div className="mx-auto flex max-w-md items-center justify-between gap-3">
         {/* Importes: el anticipo destaca; total y viajeros como contexto. */}
         <div className="flex min-w-0 flex-col">

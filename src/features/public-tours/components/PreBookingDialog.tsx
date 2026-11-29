@@ -241,25 +241,30 @@ export function PreBookingDialog({
     }
 
     return (
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        {/* pr-8: los nombres largos de tour hacen salto de línea sin chocar con la ✕ de cierre. */}
-        <DialogHeader className="gap-0 border-b border-slate-100 px-6 pt-6 pr-14 pb-4 text-left">
+      // Tres bloques: encabezado y pie fijos, y el cuerpo con scroll propio (en celular el modal es
+      // una hoja inferior con altura máxima: nada queda bajo la barra de estado ni la de Safari).
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-1 flex-col">
+        {/* pr-14: los nombres largos de tour no chocan con la ✕ de cierre. */}
+        <DialogHeader className="shrink-0 gap-0 border-b border-slate-100 px-5 pt-5 pr-14 pb-3 text-left sm:px-6 sm:pt-6 sm:pb-4">
           <DialogTitle className="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">
             Iniciar Reserva
           </DialogTitle>
           <DialogDescription asChild>
             <div>
-              <p className="mt-0.5 text-sm leading-snug font-semibold break-words text-indigo-600">
+              {/* Una sola línea: el título completo queda en el folleto y en `title`. */}
+              <p
+                title={tourTitle}
+                className="mt-0.5 truncate text-sm leading-snug font-semibold text-indigo-600"
+              >
                 {tourTitle}
-              </p>
-              <p className="mt-0.5 text-xs font-normal text-slate-500">
-                Te contactamos por WhatsApp para confirmar.
               </p>
             </div>
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 px-6 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5">
+          <p className="text-sm text-slate-500">Te contactamos por WhatsApp para confirmar.</p>
+
           <div className="space-y-1.5">
             <Label htmlFor="pre-booking-name" className="text-sm font-medium text-slate-700">
               Nombre completo
@@ -267,6 +272,7 @@ export function PreBookingDialog({
             <Input
               id="pre-booking-name"
               autoComplete="name"
+              autoCapitalize="words"
               placeholder="Tu nombre y apellido (ej. Mariana Ruiz)"
               disabled={isPending}
               aria-invalid={!!errors.fullName}
@@ -410,9 +416,23 @@ export function PreBookingDialog({
               <span>{generalError.message}</span>
             </div>
           )}
+
+          {/* Aviso simplificado compacto: responsable, finalidad y enlace a la vista; el texto
+              legal completo en un desplegable (LFPDPPP arts. 15-16). */}
+          <SimplifiedPrivacyNotice
+            responsibleName={agencyName}
+            responsibleAddress={agencyAddress}
+            dataCollected="tu nombre y tu WhatsApp"
+            purpose="dar seguimiento a tu solicitud de reserva y la gestión logística de este viaje"
+            viaTripAgent
+            rightsContact="contacta a la agencia por WhatsApp"
+            fullNoticeHref="/privacidad#viajeros"
+            variant="compact"
+          />
         </div>
 
-        <div className="border-t border-slate-100 px-6 py-4">
+        {/* Pie fijo: el botón siempre a la vista, por encima de la barra inferior de Safari. */}
+        <div className="shrink-0 border-t border-slate-100 bg-white px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-4">
           {/* Deshabilitado hasta que nombre, WhatsApp y lugares sean válidos (mismo schema Zod). */}
           <Button
             type="submit"
@@ -429,17 +449,7 @@ export function PreBookingDialog({
               </>
             )}
           </Button>
-          <SimplifiedPrivacyNotice
-            responsibleName={agencyName}
-            responsibleAddress={agencyAddress}
-            dataCollected="tu nombre y tu WhatsApp"
-            purpose="dar seguimiento a tu solicitud de reserva y la gestión logística de este viaje"
-            viaTripAgent
-            rightsContact="contacta a la agencia por WhatsApp"
-            fullNoticeHref="/privacidad#viajeros"
-            variant="card"
-          />
-          <p className="flex items-center justify-center gap-1.5 pt-3 pb-1 text-[11px] font-medium text-slate-400">
+          <p className="flex items-center justify-center gap-1.5 pt-2 text-[11px] font-medium text-slate-400">
             <Lock className="h-3 w-3" aria-hidden="true" />
             Enlace seguro • Con tecnología TripAgent MX
           </p>
@@ -450,7 +460,8 @@ export function PreBookingDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden rounded-3xl p-0">
+      {/* Celular (< sm): hoja inferior pegada abajo, ≤ 92dvh. Desde sm: modal centrado, ≤ 85vh. */}
+      <DialogContent className="top-auto bottom-0 flex max-h-[92dvh] max-w-full translate-y-0 flex-col gap-0 overflow-hidden rounded-t-3xl rounded-b-none p-0 sm:top-1/2 sm:bottom-auto sm:max-h-[85vh] sm:max-w-md sm:-translate-y-1/2 sm:rounded-3xl">
         {renderContent()}
       </DialogContent>
     </Dialog>
@@ -474,7 +485,7 @@ function OutcomeView({
   secondary?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 px-6 pt-10 pb-8 text-center">
+    <div className="flex min-h-0 flex-col items-center gap-4 overflow-y-auto overscroll-contain px-6 pt-10 pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
       <div
         className={
           tone === "success"

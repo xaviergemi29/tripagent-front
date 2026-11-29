@@ -144,6 +144,9 @@ describe("Pre-reserva del folleto", () => {
     expect(notice.textContent).toMatch(/TripAgent MX/);
     // Tarjeta de confianza; el aviso integral abre en otra pestaña para no perder lo capturado.
     expect(notice.className).toMatch(/rounded-2xl/);
+    // Compacto: responsable y finalidad a la vista; el texto completo en un desplegable.
+    expect(notice.textContent).toMatch(/Viajes Xalapa es responsable de tus datos/);
+    expect(notice.querySelector("details")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Aviso de Privacidad integral" })).toHaveAttribute(
       "target",
       "_blank",

@@ -69,4 +69,19 @@ describe("RegistrationFooter", () => {
     const button = screen.getByRole("button", { name: /Procesando/ });
     expect(button).toBeDisabled();
   });
+
+  it("por defecto es una barra fija en todos los tamaños", () => {
+    renderFooter();
+    const bar = document.querySelector('[data-slot="registration-footer"]')!;
+    expect(bar.className).toMatch(/(^| )fixed /);
+    expect(bar.className).toMatch(/safe-area-inset-bottom/);
+  });
+
+  it("stickyOnMobile=false: en celular va al final del contenido y solo es fija desde md", () => {
+    renderFooter({ stickyOnMobile: false });
+    const bar = document.querySelector('[data-slot="registration-footer"]')!;
+    expect(bar.className).not.toMatch(/(^| )fixed /);
+    expect(bar.className).toMatch(/md:fixed/);
+    expect(bar.className).toMatch(/md:pb-\[max\(0\.5rem,env\(safe-area-inset-bottom\)\)\]/);
+  });
 });

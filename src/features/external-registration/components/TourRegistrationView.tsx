@@ -361,9 +361,10 @@ export function TourRegistrationView({
   const isReviewStep = currentStep === reviewStep;
 
   return (
-    // pb-28: espacio para la barra fija inferior (RegistrationFooter).
+    // md:pb-28: espacio para la barra fija inferior (RegistrationFooter), que solo es fija desde
+    // `md`; en celular va al final del formulario para que el teclado de iOS no la suba.
     <PublicBookingLayout
-      className="pb-28"
+      className="md:pb-28"
       headerProps={{
         agencyName,
         agencyLogoPath,
@@ -483,6 +484,7 @@ export function TourRegistrationView({
                 <Input
                   id="titular-mainclient-fullname"
                   autoComplete="name"
+                  autoCapitalize="words"
                   {...methods.register("mainClient.fullName")}
                   readOnly={isMainClientFound}
                   placeholder="Nombre y Apellidos"
@@ -565,6 +567,7 @@ export function TourRegistrationView({
                   </Label>
                   <Input
                     id="titular-mainclient-emergencycontactnam"
+                    autoCapitalize="words"
                     {...methods.register("mainClient.emergencyContactName")}
                     placeholder="Nombre del familiar"
                     className={`${INPUT_CLASS} bg-white`}
@@ -732,6 +735,7 @@ export function TourRegistrationView({
             isSubmitting={isPending}
             onSubmit={isReviewStep ? submitForm : undefined}
             stepLabel={`Paso ${currentStep + 1} de ${totalSteps}`}
+            stickyOnMobile={false}
           />
         </form>
       </FormProvider>

@@ -1,9 +1,13 @@
 <!doctype html>
-<html lang="es" class="scroll-smooth">
+<html lang="es-MX" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TripAgent · Organiza tus tours grupales sin el caos de WhatsApp y Excel</title>
+    <title>TripAgent México — Organiza tus tours grupales sin el caos de WhatsApp y Excel</title>
+    <meta
+      name="description"
+      content="Controla lugares, anticipos, asientos, habitaciones de hotel y pases digitales en un solo lugar. Hecho para agencias de tours grupales en México."
+    />
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,6 +35,7 @@
                 50: "#eef2ff",
                 100: "#e0e7ff",
                 200: "#c7d2fe",
+                400: "#818cf8",
                 500: "#6366f1",
                 600: "#4f46e5",
                 700: "#4338ca",
@@ -48,26 +53,53 @@
       body {
         font-family: "Plus Jakarta Sans", sans-serif;
       }
+      @keyframes phoneScreenFade {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-phone-screen {
+        animation: phoneScreenFade 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes phoneCaretBlink {
+        50% {
+          opacity: 0;
+        }
+      }
+      .phone-caret {
+        animation: phoneCaretBlink 1s steps(1) infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .animate-phone-screen,
+        .phone-caret {
+          animation: none;
+        }
+      }
     </style>
   </head>
-  <body
-    class="selection:bg-brand-100 selection:text-brand-700 bg-[#faf8ff] text-slate-900 antialiased"
-  >
+  <body class="selection:bg-brand-100 selection:text-brand-700 bg-white text-slate-900 antialiased">
     <!-- ==========================================
        BARRA DE NAVEGACIÓN (HEADER)
-  =========================================== -->
-    <header class="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-md">
-      <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <!-- Logotipo Anterior Original TripAgent -->
-        <a href="#" class="flex items-center gap-3">
+    =========================================== -->
+    <header class="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-md">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-2.5">
           <div
-            class="bg-brand-600 shadow-brand-500/20 flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-md"
+            class="bg-brand-600 shadow-brand-600/20 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
           >
-            <i data-lucide="compass" class="h-6 w-6"></i>
+            <i data-lucide="compass" class="h-5 w-5"></i>
           </div>
-          <div class="flex flex-col">
-            <span class="text-xl font-extrabold tracking-tight text-slate-950">TripAgent</span>
-            <span class="text-brand-600 -mt-1 text-[10px] font-semibold tracking-wider uppercase"
+          <div>
+            <span class="block text-lg leading-none font-extrabold tracking-tight text-slate-950"
+              >TripAgent</span
+            >
+            <span class="text-[10px] font-bold tracking-wider text-slate-500 uppercase"
               >Control de Tours</span
             >
           </div>
@@ -76,7 +108,10 @@
         <!-- Enlaces de navegación -->
         <nav class="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex">
           <a href="#como-funciona" class="hover:text-brand-600 transition-colors">Cómo funciona</a>
-          <a href="#modulos" class="hover:text-brand-600 transition-colors">Módulos</a>
+          <a href="#enlace-viajero" class="hover:text-brand-600 transition-colors"
+            >Enlace del viajero</a
+          >
+          <a href="#modulos" class="hover:text-brand-600 transition-colors">Asientos</a>
           <a href="#comparativa" class="hover:text-brand-600 transition-colors">Comparativa</a>
           <a href="#precios" class="hover:text-brand-600 transition-colors">Precios</a>
           <a href="#faqs" class="hover:text-brand-600 transition-colors">Preguntas frecuentes</a>
@@ -104,7 +139,7 @@
 
     <!-- ==========================================
        HERO SECTION
-  =========================================== -->
+    =========================================== -->
     <section class="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
@@ -114,10 +149,10 @@
             <div
               class="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm"
             >
-              <span>🇲🇽 Hecho para agencias de viajes en México</span>
+              <span>🇲🇽 Hecho para agencias de viajes y tours grupales en México</span>
             </div>
 
-            <!-- Titular Principal con Subrayado Ondulado -->
+            <!-- Titular Principal con Subrayado Ondulado (CONSERVADO INTACTO) -->
             <h1
               class="text-4xl leading-[1.12] font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl"
             >
@@ -129,21 +164,24 @@
               de WhatsApp y Excel.
             </h1>
 
-            <!-- Subtítulo -->
+            <!-- Subtítulo Actualizado -->
             <p class="mx-auto max-w-xl text-lg leading-relaxed font-normal text-slate-600 lg:mx-0">
-              Controla lugares, anticipos, asientos y pases digitales en un solo lugar.
+              Controla lugares, anticipos, asientos, habitaciones de hotel y pases digitales en un
+              solo lugar. Tus viajeros registran a su grupo desde un enlace en WhatsApp, sin
+              descargar apps ni crear contraseñas.
             </p>
 
-            <!-- CTAs Principales -->
+            <!-- CTAs Principales Alineados -->
             <div
               class="flex flex-col items-center justify-center gap-4 pt-2 sm:flex-row lg:justify-start"
             >
               <a
-                href="#precios"
+                href="/registro?plan=todo-incluido"
+                data-app-path="/registro?plan=todo-incluido"
                 class="bg-brand-600 hover:bg-brand-700 shadow-brand-600/25 inline-flex w-full items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all sm:w-auto"
               >
                 <i data-lucide="sparkles" class="h-4 w-4"></i>
-                <span>Quiero una demo de 15 min</span>
+                <span>Probar 30 días gratis</span>
               </a>
               <a
                 href="#como-funciona"
@@ -198,11 +236,11 @@
                     class="flex items-center gap-1.5 rounded-md border border-slate-200/60 bg-white px-3 py-1 font-mono text-[11px] text-slate-500"
                   >
                     <i data-lucide="lock" class="h-3 w-3 text-emerald-600"></i>
-                    <span>panel.tripagent.mx/tours/huasteca-oct</span>
+                    <span>app.tripagent.mx/tours/huasteca-oct</span>
                   </div>
                   <div class="flex items-center gap-1 text-xs font-semibold text-emerald-600">
                     <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-500"></span>
-                    <span class="text-[11px]">Sincronizado</span>
+                    <span class="text-[11px]">En vivo</span>
                   </div>
                 </div>
 
@@ -239,6 +277,16 @@
                     </span>
                   </div>
 
+                  <!-- Pestañas reales del Centro de Control -->
+                  <div
+                    class="grid grid-cols-4 gap-1 rounded-xl border border-slate-100 bg-slate-50 p-1 text-center text-[11px] font-semibold"
+                  >
+                    <span class="rounded-lg bg-white py-1 text-slate-900 shadow-xs">Pasajeros</span>
+                    <span class="py-1 text-slate-500">Asientos</span>
+                    <span class="py-1 text-slate-500">Hospedaje</span>
+                    <span class="py-1 text-slate-500">Abordaje</span>
+                  </div>
+
                   <!-- Métricas Rápidas -->
                   <div class="grid grid-cols-3 gap-3">
                     <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
@@ -258,8 +306,8 @@
                     <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
                       <span class="block text-[11px] font-semibold text-slate-500">Por Cobrar</span>
                       <span class="text-lg font-extrabold text-amber-600">$13,500</span>
-                      <span class="mt-0.5 block text-[10px] font-medium text-amber-700"
-                        >1 vence hoy</span
+                      <span class="mt-0.5 block text-[10px] font-medium text-red-600"
+                        >1 lleva +48 h</span
                       >
                     </div>
                   </div>
@@ -277,7 +325,9 @@
                         </div>
                         <div>
                           <span class="block font-bold text-slate-900">Fernando Ruiz</span>
-                          <span class="text-[10px] text-slate-500">Plaza Crystal • 06:00 AM</span>
+                          <span class="text-[10px] text-slate-500"
+                            >Plaza Crystal • 06:00 AM • Hab. 204</span
+                          >
                         </div>
                       </div>
                       <div class="text-right">
@@ -292,17 +342,17 @@
                       </div>
                     </div>
 
-                    <!-- Botón de acción rápida del operador -->
+                    <!-- Pie informativo sin enlace muerto -->
                     <div
-                      class="flex items-center justify-between border-t border-slate-100 pt-1 text-xs"
+                      class="flex items-center justify-between border-t border-slate-100 pt-2 text-xs"
                     >
-                      <span class="text-[11px] text-slate-500">Comprobante generado:</span>
-                      <a
-                        href="#"
-                        class="text-brand-600 flex items-center gap-1 text-[11px] font-semibold hover:underline"
+                      <span class="text-[11px] text-slate-500">Estado de cuenta y pase:</span>
+                      <span
+                        class="text-brand-600 flex items-center gap-1 text-[11px] font-semibold"
                       >
-                        <i data-lucide="file-text" class="h-3 w-3"></i> Descargar recibo PDF
-                      </a>
+                        <i data-lucide="file-check-2" class="h-3.5 w-3.5"></i> PDF con logo de tu
+                        agencia
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -314,8 +364,8 @@
     </section>
 
     <!-- ==========================================
-       SECCIÓN: 4 SOLUCIONES CLAVE
-  =========================================== -->
+       SECCIÓN: 6 SOLUCIONES CLAVE
+    =========================================== -->
     <section class="border-y border-slate-100 bg-white py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-16 max-w-3xl space-y-3 text-center">
@@ -323,14 +373,14 @@
             >Soluciones para agencias terrestres</span
           >
           <h2 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-            Las 4 herramientas clave para tus salidas grupales
+            Las 6 herramientas clave para tus salidas grupales
           </h2>
           <p class="text-base text-slate-600">
             Diseñadas a la medida para coordinadores, dueños de agencia y operadores en México.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           <!-- Tarjeta 1 -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
@@ -342,8 +392,8 @@
             </div>
             <h3 class="text-lg font-bold text-slate-900">Croquis de asientos sin errores</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Asigna lugares en el mapa de tu unidad con un clic (bloqueado para quienes no han dado
-              anticipo) y muéstrales su asiento en su pase digital.
+              Asigna lugares en el mapa de tu Sprinter o autobús con un clic (habilitado solo para
+              quienes ya cubrieron su anticipo) y muéstrales su asiento en su pase digital.
             </p>
           </div>
 
@@ -358,26 +408,24 @@
             </div>
             <h3 class="text-lg font-bold text-slate-900">Estados de cuenta PDF con tu marca</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Genera recibos y estados de cuenta profesionales con el logotipo, colores y políticas
-              de tu agencia para enviar por WhatsApp.
+              Genera comprobantes y estados de cuenta profesionales con tu logotipo, colores,
+              cuentas CLABE y políticas de tu agencia listos para enviar por WhatsApp.
             </p>
           </div>
 
-          <!-- Tarjeta 3 -->
+          <!-- Tarjeta 3 (Hospedaje y Rooming List - v3.0 / v3.23) -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
           >
             <div
-              class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-lg font-bold text-purple-600"
+              class="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 text-lg font-bold text-sky-600"
             >
-              <i data-lucide="clipboard-check" class="h-6 w-6"></i>
+              <i data-lucide="bed-double" class="h-6 w-6"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900">
-              Manifiesto listo para abordar a las 6:00 AM
-            </h3>
+            <h3 class="text-lg font-bold text-slate-900">Hospedaje y Rooming List en 1 clic</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Lista de pasajeros agrupada por parada con el saldo exacto a cobrar en puerta,
-              contactos de emergencia y alergias para el seguro carretero.
+              Organiza tus tours de varios días por hotel, camas matrimoniales o individuales y
+              número de cuarto. Copia el Rooming List completo listo para enviarlo a recepción.
             </p>
           </div>
 
@@ -392,8 +440,44 @@
             </div>
             <h3 class="text-lg font-bold text-slate-900">Cobranza clara y bajas parciales</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Registra abonos parciales, maneja tours en dólares con tipo de cambio y calcula
-              retenciones justas si se cancela una persona de un grupo.
+              Registra abonos parciales por SPEI o efectivo, maneja tours en USD y calcula
+              retenciones según tu política o saldos a favor si se cancela un lugar del grupo.
+            </p>
+          </div>
+
+          <!-- Tarjeta 5 (Pase de lista en vivo - v3.3) -->
+          <div
+            class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
+          >
+            <div
+              class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-lg font-bold text-purple-600"
+            >
+              <i data-lucide="clipboard-check" class="h-6 w-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">
+              Pase de lista en vivo al pie del autobús
+            </h3>
+            <p class="text-sm leading-relaxed text-slate-600">
+              Imprime tu manifiesto por parada con cobros pendientes en puerta y contactos de
+              emergencia, o pasa lista en tiempo real desde tu celular a las 6:00 AM.
+            </p>
+          </div>
+
+          <!-- Tarjeta 6 (Enlace para staff - v2.8 / v3.3) -->
+          <div
+            class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
+          >
+            <div
+              class="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-lg font-bold text-rose-600"
+            >
+              <i data-lucide="shield-user" class="h-6 w-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">
+              Enlace seguro para tu coordinador (Staff)
+            </h3>
+            <p class="text-sm leading-relaxed text-slate-600">
+              Comparte un link exclusivo a tu guía o coordinador con el croquis y pase de lista, sin
+              crearle cuenta ni exponer montos en dinero ni teléfonos de tus clientes.
             </p>
           </div>
         </div>
@@ -401,8 +485,8 @@
     </section>
 
     <!-- ==========================================
-       SECCIÓN: CÓMO FUNCIONA (3 PASOS)
-  =========================================== -->
+       SECCIÓN: CÓMO FUNCIONA (3 PASOS) + ANIMACIÓN ENLACE DEL VIAJERO
+    =========================================== -->
     <section id="como-funciona" class="bg-[#faf8ff] py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-16 max-w-3xl space-y-3 text-center">
@@ -428,14 +512,16 @@
             </div>
             <h3 class="text-xl font-bold text-slate-950">Publica tu salida en minutos</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Configura paradas, precios en MXN o USD y políticas de cancelación de tu viaje.
+              Configura paradas de abordaje, precios en MXN o USD, anticipo por persona y comparte
+              tu folleto web móvil con disponibilidad en vivo.
             </p>
-            <a
-              href="#"
-              class="text-brand-600 flex items-center gap-1 text-xs font-bold hover:underline"
-            >
-              Folleto web móvil <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
-            </a>
+            <div class="pt-1">
+              <span
+                class="bg-brand-50 text-brand-700 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+              >
+                <i data-lucide="globe" class="h-3.5 w-3.5"></i> Folleto web con pre-reserva
+              </span>
+            </div>
           </div>
 
           <!-- Paso 2 -->
@@ -447,15 +533,16 @@
             </div>
             <h3 class="text-xl font-bold text-slate-950">Cero sobreventa garantizada</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Cada apartado bloquea lugares reales al instante. El sistema marca en rojo los
-              apartados con más de 48 horas sin anticipo para que liberes lugares a tiempo.
+              Cada apartado bloquea lugares reales al instante. El sistema te avisa cuando alguien
+              pre-reserva y marca en rojo los apartados con más de 48 horas sin anticipo.
             </p>
-            <a
-              href="#"
-              class="text-brand-600 flex items-center gap-1 text-xs font-bold hover:underline"
-            >
-              Bloqueo real de lugares <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
-            </a>
+            <div class="pt-1">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800"
+              >
+                <i data-lucide="bell-ring" class="h-3.5 w-3.5"></i> Alertas de anticipo &gt; 48 h
+              </span>
+            </div>
           </div>
 
           <!-- Paso 3 -->
@@ -467,23 +554,755 @@
             </div>
             <h3 class="text-xl font-bold text-slate-950">Envía su enlace único por WhatsApp</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Tu cliente abre su link sin instalar apps ni crear contraseñas, registra sus datos,
-              acepta el aviso de privacidad y descarga su pase digital.
+              Con un clic mandas su link y tus datos de transferencia. Tu cliente verifica su
+              número, registra paso a paso a su grupo y descarga su pase digital.
             </p>
-            <a
-              href="#"
-              class="text-brand-600 flex items-center gap-1 text-xs font-bold hover:underline"
-            >
-              Pase digital en 1 clic <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
-            </a>
+            <div class="pt-1">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700"
+              >
+                <i data-lucide="smartphone" class="h-3.5 w-3.5"></i> Sin apps ni contraseñas
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==========================================
+           NUEVA ANIMACIÓN #2 (ESTRATEGIA CMO):
+           SIMULADOR EN VIVO DEL ENLACE ÚNICO DEL VIAJERO
+        =========================================== -->
+        <div
+          id="enlace-viajero"
+          class="mt-16 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl sm:p-10 lg:p-12"
+        >
+          <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <!-- Columna Izquierda: Explicación Comercial + Selector Interactivo -->
+            <div class="space-y-6 lg:col-span-6">
+              <div
+                class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  class="text-whatsapp h-3.5 w-3.5"
+                >
+                  <path
+                    d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"
+                  />
+                </svg>
+                Experiencia del Viajero en WhatsApp
+              </div>
+
+              <h3 class="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
+                Así lo vive tu cliente en su celular (sin instalar apps ni pedirte ayuda)
+              </h3>
+
+              <p class="text-sm leading-relaxed text-slate-600 sm:text-base">
+                Olvídate de transcribir nombres, fechas de nacimiento y contactos de emergencia a
+                las 11 de la noche. Mándale un solo enlace por WhatsApp y el asistente guía a tu
+                cliente
+                <strong>una persona por pantalla</strong>, súper claro para todas las edades.
+              </p>
+
+              <!-- Pasos clicables que sincronizan con la animación del celular -->
+              <div id="traveler-demo-tabs" class="space-y-3">
+                <button
+                  type="button"
+                  data-step-btn="0"
+                  aria-pressed="true"
+                  class="border-brand-600 bg-brand-50/40 flex w-full items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition-all"
+                >
+                  <span
+                    class="bg-brand-600 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
+                    >1</span
+                  >
+                  <div>
+                    <span class="block text-sm font-bold text-slate-950"
+                      >Confirma que es el titular</span
+                    >
+                    <span class="mt-0.5 block text-xs text-slate-600"
+                      >Escribe el WhatsApp con el que apartó para proteger los datos del grupo. La
+                      sesión se recuerda 24 horas en su celular.</span
+                    >
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  data-step-btn="1"
+                  aria-pressed="false"
+                  class="flex w-full items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-300"
+                >
+                  <span
+                    class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-700"
+                    >2</span
+                  >
+                  <div>
+                    <span class="block text-sm font-bold text-slate-950"
+                      >Registra a su grupo, una persona por pantalla</span
+                    >
+                    <span class="mt-0.5 block text-xs text-slate-600"
+                      >Titular y cada acompañante en su propio paso, fecha de nacimiento con Día /
+                      Mes / Año y un atajo para repetir el punto de abordaje y el contacto de
+                      emergencia del titular.</span
+                    >
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  data-step-btn="2"
+                  aria-pressed="false"
+                  class="flex w-full items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-300"
+                >
+                  <span
+                    class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-700"
+                    >3</span
+                  >
+                  <div>
+                    <span class="block text-sm font-bold text-slate-950"
+                      >Consulta sus pagos y a quién viaja con él</span
+                    >
+                    <span class="mt-0.5 block text-xs text-slate-600"
+                      >Saldo del grupo, cuenta para transferir con CLABE copiable, estado de cuenta
+                      en PDF y la lista de su grupo con punto y hora de abordaje.</span
+                    >
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Columna Derecha: celular con el Magic Link (réplica de src/features/external-registration) -->
+            <div class="lg:col-span-6">
+              <div
+                id="traveler-phone-demo"
+                class="relative mx-auto w-full max-w-[330px] overflow-hidden rounded-[2.5rem] border-[7px] border-slate-900 bg-slate-50 shadow-2xl"
+                role="img"
+                aria-label="Simulación del enlace del viajero: el titular confirma su WhatsApp, registra a su grupo de 3 personas paso a paso y consulta sus pagos, la cuenta para transferir y a su grupo con su punto de abordaje."
+              >
+                <div aria-hidden="true">
+                  <!-- Barra de estado -->
+                  <div
+                    class="flex items-center justify-between bg-slate-900 px-6 pt-2.5 pb-2 text-[10px] font-semibold text-white"
+                  >
+                    <span>9:41</span>
+                    <div class="h-3.5 w-20 rounded-full bg-black"></div>
+                    <span>5G · 100%</span>
+                  </div>
+
+                  <!-- Barra del navegador -->
+                  <div
+                    class="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2"
+                  >
+                    <span
+                      class="flex min-w-0 items-center gap-1 truncate rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-500"
+                    >
+                      <i data-lucide="lock" class="h-3 w-3 shrink-0 text-emerald-600"></i>
+                      <span class="truncate">tripagent.mx/register</span>
+                    </span>
+                    <span
+                      class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+                    >
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Enlace Seguro
+                    </span>
+                  </div>
+
+                  <!-- Pantalla del Magic Link -->
+                  <div class="relative h-[540px] overflow-hidden">
+                    <!-- Encabezado (PublicBookingHeader): agencia, estado, tour y salida -->
+                    <div class="flex flex-col items-center px-3 pt-3 pb-2 text-center">
+                      <div class="mb-1.5 flex items-center gap-1.5">
+                        <span
+                          class="bg-brand-600 flex h-6 w-6 items-center justify-center rounded-lg text-white"
+                        >
+                          <i data-lucide="compass" class="h-3.5 w-3.5"></i>
+                        </span>
+                        <span class="text-[11px] font-semibold text-slate-800">Tu Agencia MX</span>
+                      </div>
+                      <span
+                        data-phone-pill
+                        class="mb-1.5 inline-flex items-center gap-1 rounded-full border border-indigo-200/60 bg-indigo-50 px-2 py-0.5 text-[9px] font-semibold text-indigo-700"
+                      >
+                        <span
+                          data-phone-pill-dot
+                          class="h-1.5 w-1.5 rounded-full bg-indigo-600"
+                        ></span>
+                        <span data-phone-pill-text>Registro de viajeros</span>
+                      </span>
+                      <span class="text-sm leading-tight font-extrabold text-slate-900"
+                        >Expedición Huasteca Potosina</span
+                      >
+                      <span
+                        class="mt-1 inline-flex items-center gap-1 rounded-full border border-slate-200/60 bg-white px-2 py-0.5 text-[9px] font-medium text-slate-600"
+                      >
+                        <i data-lucide="calendar-days" class="h-3 w-3 text-indigo-600"></i> Salida:
+                        Sábado, 16 de enero
+                      </span>
+                    </div>
+
+                    <!-- PANTALLA 0: verificación del titular (HolderVerificationCard) -->
+                    <div data-phone-screen="0" data-tab="0" class="animate-phone-screen px-3">
+                      <div
+                        class="relative space-y-2.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-md"
+                      >
+                        <div
+                          class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-700 via-indigo-500 to-emerald-500"
+                        ></div>
+                        <div class="flex items-start gap-2.5 pt-1">
+                          <span
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+                          >
+                            <i data-lucide="id-card" class="h-5 w-5"></i>
+                          </span>
+                          <div class="space-y-1">
+                            <span
+                              class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold tracking-wider text-indigo-700 uppercase"
+                              >Paso 1 de 2</span
+                            >
+                            <p class="text-[13px] leading-snug font-bold text-slate-900">
+                              ¿Quién es el titular de esta reserva?
+                            </p>
+                          </div>
+                        </div>
+                        <div class="space-y-0.5 rounded-xl bg-slate-50 p-2.5 text-[11px]">
+                          <p class="text-slate-800">
+                            Reservación a nombre de <strong>Ma*** Ro*****</strong>
+                          </p>
+                          <p class="text-slate-600">
+                            Confirma tu número de WhatsApp para registrar a tus viajeros. Así
+                            protegemos los datos de tu viaje.
+                          </p>
+                        </div>
+                        <div class="space-y-1">
+                          <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-900"
+                              >Tu número de WhatsApp</span
+                            >
+                            <span
+                              class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700"
+                              ><i data-lucide="lock" class="h-3 w-3"></i> Privado</span
+                            >
+                          </div>
+                          <div
+                            class="flex h-9 items-center gap-2 rounded-lg border border-indigo-500 bg-white px-2.5 text-[12px] ring-2 ring-indigo-100"
+                          >
+                            <span
+                              class="border-r border-slate-200 pr-2 font-semibold text-slate-700"
+                              >🇲🇽 +52</span
+                            >
+                            <span data-typed-phone class="tracking-wide text-slate-900"></span
+                            ><span class="phone-caret h-4 w-px bg-indigo-600"></span>
+                          </div>
+                          <p class="text-[10px] text-slate-500">
+                            Ingresa el número con el que apartaste tus lugares.
+                          </p>
+                        </div>
+                        <div
+                          class="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 text-[12px] font-bold text-white shadow-md shadow-indigo-600/20"
+                        >
+                          Continuar al registro
+                          <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                        </div>
+                        <div class="flex items-start gap-2 rounded-xl bg-slate-100/80 p-2.5">
+                          <i
+                            data-lucide="history"
+                            class="mt-px h-3.5 w-3.5 shrink-0 text-indigo-600"
+                          ></i>
+                          <p class="text-[10px] leading-snug text-slate-600">
+                            <strong class="text-slate-800">Sesión recordada por 24 horas:</strong>
+                            si sales a WhatsApp a preguntar un dato de tu acompañante, podrás volver
+                            sin teclear tu número otra vez.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- PANTALLA 1: Paso 1 de 4, titular (TourRegistrationView) -->
+                    <div
+                      data-phone-screen="1"
+                      data-tab="1"
+                      class="animate-phone-screen hidden space-y-2 px-3"
+                    >
+                      <div class="space-y-1">
+                        <p class="text-[12px] font-bold text-slate-900">
+                          Paso 1 de 4: Tus datos (Titular)
+                        </p>
+                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div class="h-full w-1/4 rounded-full bg-indigo-600"></div>
+                        </div>
+                      </div>
+                      <div
+                        class="space-y-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm"
+                      >
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Teléfono de WhatsApp *</span
+                          >
+                          <div
+                            class="flex h-8 items-center rounded-lg border border-slate-200 bg-slate-100/80 px-2.5 text-[11px] font-semibold text-slate-700"
+                          >
+                            🇲🇽 228 194 8302
+                          </div>
+                          <span class="flex items-center gap-1 text-[10px] text-emerald-700"
+                            ><i data-lucide="lock" class="h-3 w-3"></i> Número confirmado</span
+                          >
+                        </div>
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Nombre Completo *</span
+                          >
+                          <div
+                            class="flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-900"
+                          >
+                            María Robles Torres
+                          </div>
+                        </div>
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Fecha de Nacimiento *</span
+                          >
+                          <div class="grid grid-cols-[1fr_1.6fr_1.2fr] gap-1.5 text-[11px]">
+                            <span
+                              class="flex h-8 items-center justify-between rounded-lg border border-slate-200 px-2 text-slate-900"
+                              >14 <i data-lucide="chevron-down" class="h-3 w-3 text-slate-400"></i
+                            ></span>
+                            <span
+                              class="flex h-8 items-center justify-between rounded-lg border border-slate-200 px-2 text-slate-900"
+                              >Marzo
+                              <i data-lucide="chevron-down" class="h-3 w-3 text-slate-400"></i
+                            ></span>
+                            <span
+                              class="flex h-8 items-center justify-between rounded-lg border border-slate-200 px-2 text-slate-900"
+                              >1988 <i data-lucide="chevron-down" class="h-3 w-3 text-slate-400"></i
+                            ></span>
+                          </div>
+                        </div>
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Punto de abordaje *</span
+                          >
+                          <div
+                            class="flex items-center gap-2 rounded-lg border-2 border-indigo-600 bg-indigo-50/60 px-2.5 py-1.5 text-[11px]"
+                          >
+                            <i data-lucide="map-pin" class="h-3.5 w-3.5 text-indigo-600"></i>
+                            <span class="font-semibold text-slate-900">Plaza Crystal</span>
+                            <span class="ml-auto font-semibold text-indigo-700">6:00 AM</span>
+                          </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2">
+                          <div class="space-y-0.5">
+                            <span class="text-[10px] font-semibold text-slate-700"
+                              >Contacto de Emergencia *</span
+                            >
+                            <div
+                              class="flex h-8 items-center rounded-lg border border-slate-200 px-2 text-[11px] text-slate-900"
+                            >
+                              Laura Robles
+                            </div>
+                          </div>
+                          <div class="space-y-0.5">
+                            <span class="text-[10px] font-semibold text-slate-700"
+                              >Teléfono de Emergencia *</span
+                            >
+                            <div
+                              class="flex h-8 items-center rounded-lg border border-slate-200 px-2 text-[11px] text-slate-900"
+                            >
+                              228 840 1122
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        class="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 text-[12px] font-bold text-white"
+                      >
+                        Siguiente <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                      </div>
+                    </div>
+
+                    <!-- PANTALLA 2: Paso 2 de 4, acompañante 1 (CompanionsManager + BirthDateSelect) -->
+                    <div
+                      data-phone-screen="2"
+                      data-tab="1"
+                      class="animate-phone-screen hidden space-y-2 px-3"
+                    >
+                      <div class="space-y-1">
+                        <p class="text-[12px] font-bold text-slate-900">
+                          Paso 2 de 4: Acompañante 1
+                        </p>
+                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div class="h-full w-2/4 rounded-full bg-indigo-600"></div>
+                        </div>
+                      </div>
+                      <div
+                        class="space-y-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm"
+                      >
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
+                          <span
+                            class="flex h-8 items-center justify-center gap-1 rounded-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-700"
+                          >
+                            <i data-lucide="user" class="h-3.5 w-3.5"></i> Adulto
+                          </span>
+                          <span
+                            class="flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 text-slate-600"
+                          >
+                            <i data-lucide="baby" class="h-3.5 w-3.5"></i> Niño
+                          </span>
+                        </div>
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Nombre Completo *</span
+                          >
+                          <div
+                            class="flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[11px] text-slate-900"
+                          >
+                            Jorge Robles Torres
+                          </div>
+                        </div>
+                        <div class="space-y-0.5">
+                          <span class="text-[10px] font-semibold text-slate-700"
+                            >Fecha de Nacimiento *</span
+                          >
+                          <div class="grid grid-cols-[1fr_1.6fr_1.2fr] gap-1.5 text-[11px]">
+                            <span
+                              class="flex h-8 flex-col justify-center rounded-lg border border-slate-200 px-2 leading-none"
+                            >
+                              <span class="text-[8px] text-slate-400">Día</span
+                              ><span class="text-slate-900">02</span>
+                            </span>
+                            <span
+                              data-birth-pulse
+                              class="flex h-8 flex-col justify-center rounded-lg border border-indigo-500 px-2 leading-none ring-2 ring-indigo-100"
+                            >
+                              <span class="text-[8px] text-slate-400">Mes</span
+                              ><span class="text-slate-900">Julio</span>
+                            </span>
+                            <span
+                              class="flex h-8 flex-col justify-center rounded-lg border border-slate-200 px-2 leading-none"
+                            >
+                              <span class="text-[8px] text-slate-400">Año</span
+                              ><span class="text-slate-900">1985</span>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5">
+                          <div
+                            class="flex items-start gap-2 text-[11px] font-semibold text-slate-800"
+                          >
+                            <span
+                              data-same-check
+                              class="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border border-indigo-600 bg-indigo-600 text-white"
+                              ><i data-lucide="check" class="h-3 w-3"></i
+                            ></span>
+                            <span
+                              >Usar el mismo punto de abordaje y contacto de emergencia del
+                              titular</span
+                            >
+                          </div>
+                          <p class="mt-1.5 pl-6 text-[10px] text-slate-500">
+                            Plaza Crystal · 6:00 AM · Laura Robles
+                          </p>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5 text-[12px] font-semibold">
+                        <span
+                          class="flex h-9 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-slate-700"
+                        >
+                          <i data-lucide="arrow-left" class="h-3.5 w-3.5"></i> Anterior
+                        </span>
+                        <span
+                          class="flex h-9 items-center justify-center gap-1 rounded-lg bg-indigo-600 font-bold text-white"
+                        >
+                          Siguiente <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- PANTALLA 3: pagos y grupo (PartialPaymentView: Tus Pagos, Personas en este viaje, próximos pagos) -->
+                    <div
+                      data-phone-screen="3"
+                      data-tab="2"
+                      class="animate-phone-screen hidden px-3"
+                    >
+                      <div data-phone-scroll class="space-y-2.5 pb-4">
+                        <div
+                          class="space-y-2 rounded-2xl border border-indigo-100/70 bg-white p-3 shadow-sm"
+                        >
+                          <div
+                            class="flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-indigo-900 uppercase"
+                          >
+                            <i data-lucide="credit-card" class="h-3.5 w-3.5 text-indigo-600"></i>
+                            Tus Pagos
+                          </div>
+                          <div
+                            class="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/80 px-2.5 py-2"
+                          >
+                            <div>
+                              <span
+                                class="block text-[9px] font-semibold tracking-wider text-slate-500 uppercase"
+                                >Costo total del viaje</span
+                              >
+                              <span class="text-sm font-extrabold text-slate-900"
+                                >$6,000.00 MXN</span
+                              >
+                            </div>
+                            <span class="text-[9px] font-medium text-slate-500">3 lugares</span>
+                          </div>
+                          <div
+                            class="flex items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/60 px-2.5 py-2"
+                          >
+                            <div>
+                              <span
+                                class="block text-[9px] font-semibold tracking-wider text-emerald-800 uppercase"
+                                >Lo que llevas pagado</span
+                              >
+                              <span class="text-sm font-extrabold text-emerald-700"
+                                >+$3,000.00 MXN</span
+                              >
+                            </div>
+                            <span
+                              class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800"
+                              >Abonado</span
+                            >
+                          </div>
+                          <div
+                            class="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/40 px-2.5 py-2"
+                          >
+                            <div>
+                              <span
+                                class="block text-[9px] font-semibold tracking-wider text-slate-600 uppercase"
+                                >Te falta por pagar</span
+                              >
+                              <span class="text-sm font-extrabold text-indigo-900"
+                                >$3,000.00 MXN</span
+                              >
+                            </div>
+                            <span
+                              class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700"
+                              >Pendiente</span
+                            >
+                          </div>
+                          <div class="space-y-1">
+                            <div
+                              class="flex justify-between text-[9px] font-semibold text-slate-500"
+                            >
+                              <span>Avance de pago</span><span class="text-emerald-700">50%</span>
+                            </div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                              <div class="h-full w-1/2 rounded-full bg-emerald-500"></div>
+                            </div>
+                          </div>
+                          <div
+                            class="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/60 text-[11px] font-bold text-indigo-700"
+                          >
+                            <i data-lucide="download" class="h-3.5 w-3.5"></i> Descargar Estado de
+                            Cuenta en PDF
+                          </div>
+                        </div>
+
+                        <div
+                          class="space-y-2 rounded-2xl border border-indigo-100/70 bg-white p-3 shadow-sm"
+                        >
+                          <div class="flex items-center justify-between">
+                            <span
+                              class="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-slate-800 uppercase"
+                            >
+                              <i data-lucide="users" class="h-3.5 w-3.5 text-indigo-700"></i>
+                              Personas en este viaje (3)
+                            </span>
+                            <span
+                              class="flex items-center gap-1 rounded-full border border-emerald-200/60 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800"
+                            >
+                              <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                              Confirmados
+                            </span>
+                          </div>
+                          <div
+                            class="rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/40 via-white to-white p-2.5"
+                          >
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="flex min-w-0 items-center gap-2">
+                                <span
+                                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-indigo-700 text-white ring-2 ring-indigo-200/80"
+                                  ><i data-lucide="user" class="h-3 w-3"></i
+                                ></span>
+                                <span class="truncate text-[11px] font-bold text-slate-900"
+                                  >María Robles Torres</span
+                                >
+                              </span>
+                              <span
+                                class="shrink-0 rounded-full border border-indigo-200/60 bg-indigo-100 px-2 py-0.5 text-[9px] font-bold text-indigo-800"
+                                >Titular</span
+                              >
+                            </div>
+                            <p
+                              class="mt-1.5 flex items-center gap-1 border-t border-slate-100/80 pt-1.5 text-[10px] text-slate-700"
+                            >
+                              <i data-lucide="map-pin" class="h-3 w-3 text-emerald-700"></i> Plaza
+                              Crystal • Salida: 06:00 AM
+                            </p>
+                          </div>
+                          <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="flex min-w-0 items-center gap-2">
+                                <span
+                                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200/80 text-slate-700"
+                                  ><i data-lucide="user" class="h-3 w-3"></i
+                                ></span>
+                                <span class="truncate text-[11px] font-bold text-slate-900"
+                                  >Jorge Robles Torres</span
+                                >
+                              </span>
+                              <span
+                                class="shrink-0 rounded-full bg-slate-200/80 px-2 py-0.5 text-[9px] font-bold text-slate-700"
+                                >Acompañante</span
+                              >
+                            </div>
+                            <p
+                              class="mt-1.5 flex items-center gap-1 border-t border-slate-100/80 pt-1.5 text-[10px] text-slate-700"
+                            >
+                              <i data-lucide="map-pin" class="h-3 w-3 text-emerald-700"></i> Plaza
+                              Crystal • Salida: 06:00 AM
+                            </p>
+                          </div>
+                          <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="flex min-w-0 items-center gap-2">
+                                <span
+                                  class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200/80 text-slate-700"
+                                  ><i data-lucide="user" class="h-3 w-3"></i
+                                ></span>
+                                <span class="truncate text-[11px] font-bold text-slate-900"
+                                  >Sofía Robles Torres</span
+                                >
+                              </span>
+                              <span
+                                class="shrink-0 rounded-full bg-slate-200/80 px-2 py-0.5 text-[9px] font-bold text-slate-700"
+                                >Acompañante</span
+                              >
+                            </div>
+                            <p
+                              class="mt-1.5 flex items-center gap-1 border-t border-slate-100/80 pt-1.5 text-[10px] text-slate-700"
+                            >
+                              <i data-lucide="map-pin" class="h-3 w-3 text-emerald-700"></i>
+                              Gasolinera Las Ánimas • Salida: 06:30 AM
+                            </p>
+                          </div>
+                        </div>
+
+                        <div
+                          class="space-y-2 rounded-2xl border border-indigo-100/70 bg-white p-3 shadow-sm"
+                        >
+                          <div
+                            class="flex items-center gap-1.5 text-[10px] font-bold text-indigo-950 uppercase"
+                          >
+                            <i data-lucide="building-2" class="h-3.5 w-3.5 text-indigo-600"></i>
+                            Dónde hacer tus próximos pagos
+                          </div>
+                          <p class="text-[10px] text-slate-600">
+                            Puedes ir liquidando poco a poco antes del día de salida con los
+                            siguientes datos:
+                          </p>
+                          <div
+                            class="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[10px]"
+                          >
+                            <div class="flex justify-between gap-2">
+                              <span class="text-slate-500">Banco Receptor</span
+                              ><strong class="text-slate-900">BBVA México</strong>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                              <span class="text-slate-500">Beneficiario</span
+                              ><strong class="text-right text-slate-900">Tu Agencia MX</strong>
+                            </div>
+                            <div
+                              class="flex items-center justify-between gap-2 border-t border-slate-200 pt-1.5"
+                            >
+                              <div>
+                                <span class="block text-slate-500">CLABE</span>
+                                <strong class="font-mono text-[11px] tracking-wide text-slate-900"
+                                  >012 180 01234567891 2</strong
+                                >
+                              </div>
+                              <span
+                                data-copy-chip
+                                class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-[10px] font-bold text-indigo-700"
+                              >
+                                <i data-lucide="copy" class="h-3 w-3"></i>
+                                <span data-copy-text>Copiar</span>
+                              </span>
+                            </div>
+                          </div>
+                          <p class="text-[9px] text-slate-500">
+                            *En concepto de pago ingresa tu nombre o teléfono registrado
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Barra inferior del registro (RegistrationFooter), solo en los pasos 1 y 2 -->
+                    <div
+                      data-phone-footer
+                      class="absolute inset-x-0 bottom-0 hidden items-center justify-between gap-2 border-t border-slate-200/80 bg-white/95 px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+                    >
+                      <div class="min-w-0">
+                        <span
+                          class="block text-[9px] font-bold tracking-wider text-slate-500 uppercase"
+                          >Anticipo hoy</span
+                        >
+                        <span class="block text-sm leading-tight font-extrabold text-slate-900"
+                          >$1,500.00 MXN</span
+                        >
+                        <span class="block truncate text-[10px] text-slate-500"
+                          >Total: $6,000.00 MXN
+                          <span class="text-slate-400">(3 viajeros)</span></span
+                        >
+                      </div>
+                      <span
+                        data-phone-footer-step
+                        class="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700"
+                        >Paso 1 de 4</span
+                      >
+                    </div>
+                  </div>
+
+                  <!-- Progreso del simulador -->
+                  <div class="grid grid-cols-4 gap-1.5 px-6 pt-1 pb-3">
+                    <div class="h-1 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        data-phone-bar
+                        class="h-full w-full bg-indigo-600 transition-all duration-300"
+                      ></div>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        data-phone-bar
+                        class="h-full w-0 bg-indigo-600 transition-all duration-300"
+                      ></div>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        data-phone-bar
+                        class="h-full w-0 bg-indigo-600 transition-all duration-300"
+                      ></div>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        data-phone-bar
+                        class="h-full w-0 bg-indigo-600 transition-all duration-300"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==========================================
-       SECCIÓN: CROQUIS SPRINTER 20 LUGARES
-  =========================================== -->
+       SECCIÓN: CROQUIS SPRINTER 20 LUGARES (ANIMACIÓN #1 CONSERVADA)
+    =========================================== -->
     <section id="modulos" class="border-y border-slate-100 bg-white py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
@@ -498,8 +1317,8 @@
               Croquis interactivo de Sprinter y Autobús
             </h2>
             <p class="text-base leading-relaxed text-slate-600">
-              Termina con las quejas por quién va adelante. Asigna o deja que tus clientes elijan
-              sus asientos según su orden de pago del anticipo.
+              Termina con las quejas por quién va adelante. Asigna lugares agrupados por reserva
+              según su orden de pago del anticipo.
             </p>
 
             <ul class="space-y-3 text-sm text-slate-700">
@@ -687,325 +1506,13 @@
               </div>
             </div>
           </div>
-
-          <script>
-            /**
-             * Demo de la landing: simula la asignación de asientos del Centro de Control (panel
-             * "Faltan por acomodar" + croquis). El croquis es una copia exacta de SPRINTER_20 en
-             * tripagent-api/src/db/catalog/vehicle-templates.catalog.ts (fila 0 = frente; null =
-             * vacío; "AISLE" = pasillo). Si el catálogo cambia, actualiza también LAYOUT.
-             */
-            (function () {
-              var demo = document.getElementById("seat-demo");
-              if (!demo) return;
-              var grid = demo.querySelector("[data-seat-grid]");
-              var list = demo.querySelector("[data-pending-list]");
-              var countEl = demo.querySelector("[data-pending-count]");
-              var emptyEl = demo.querySelector("[data-empty]");
-              var toast = demo.querySelector("[data-toast]");
-              var cursor = demo.querySelector("[data-cursor]");
-              var arrow = cursor.querySelector("[data-arrow]");
-              var ripple = cursor.querySelector("[data-ripple]");
-
-              var DRIVER = { type: "DRIVER" };
-              var AISLE = "AISLE";
-              var seat = function (n) {
-                return { type: "SEAT", label: String(n), kind: "PASSENGER" };
-              };
-              var staffSeat = function (n) {
-                return { type: "SEAT", label: String(n), kind: "STAFF" };
-              };
-              var LAYOUT = [
-                [DRIVER, null, null, staffSeat(1)],
-                [seat(2), seat(3), seat(4), null], // lado derecho libre: puerta corrediza
-                [seat(5), seat(6), AISLE, seat(7)],
-                [seat(8), seat(9), AISLE, seat(10)],
-                [seat(11), seat(12), AISLE, seat(13)],
-                [seat(14), seat(15), AISLE, seat(16)],
-                [seat(17), seat(18), seat(19), seat(20)],
-              ];
-
-              // Asientos ya ocupados al iniciar y pasajeros por acomodar (con el asiento que elegirá).
-              var SEATED = {
-                2: "JX",
-                3: "FA",
-                4: "LC",
-                6: "AP",
-                8: "DG",
-                9: "LS",
-                13: "KV",
-                17: "EM",
-                18: "CH",
-              };
-              var PENDING = [
-                { name: "Mariana Ruiz", role: "Titular", target: "12" },
-                { name: "Diego Torres", role: "Acompañante", target: "11" },
-                { name: "Sofía Herrera", role: "Titular", target: "7" },
-                { name: "Luis Gómez", role: "Acompañante", target: "19" },
-              ];
-              var initialsOf = function (name) {
-                var w = name.trim().split(/\s+/);
-                return (w[0][0] + (w[1] ? w[1][0] : w[0][1])).toUpperCase();
-              };
-
-              var SPINNER =
-                '<svg class="mt-1 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.35" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-              var WHEEL =
-                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v7.5"/><path d="m4.93 15.5 5.57-2.5"/><path d="m19.07 15.5-5.57-2.5"/></svg>';
-              var SEAT_BASE =
-                "relative flex aspect-[4/5] flex-col items-center justify-center rounded-lg border-2 transition-[background-color,border-color] duration-200";
-              var CORNER = function (label) {
-                return (
-                  '<span class="absolute top-1 left-1.5 text-[9px] font-bold opacity-75">' +
-                  label +
-                  "</span>"
-                );
-              };
-
-              // 1. Croquis.
-              var seatEls = {};
-              LAYOUT.forEach(function (row, r) {
-                row.forEach(function (cell, c) {
-                  var el = document.createElement("div");
-                  if (cell && cell.type === "DRIVER") {
-                    el.className = SEAT_BASE + " border-[#1e293b] bg-[#1e293b] text-slate-200";
-                    el.innerHTML =
-                      WHEEL +
-                      '<span class="mt-0.5 text-[8px] font-extrabold tracking-wider text-white uppercase">Chofer</span>';
-                  } else if (cell && cell.kind === "STAFF") {
-                    el.className = SEAT_BASE + " border-amber-400 bg-amber-50 text-amber-900";
-                    el.innerHTML =
-                      CORNER(cell.label) +
-                      '<span class="mt-1 text-[8px] font-extrabold tracking-wider uppercase">Staff</span>';
-                  } else if (cell && cell.type === "SEAT") {
-                    seatEls[cell.label] = el;
-                  } else if (cell === AISLE) {
-                    el.className = "flex justify-center";
-                    el.innerHTML =
-                      '<span class="h-full border-l-2 border-dashed border-slate-200"></span>';
-                  } else if (r === 1 && c === 3) {
-                    el.className =
-                      "flex aspect-[4/5] items-center justify-center rounded-lg border-2 border-dashed border-slate-200 text-[8px] font-bold tracking-wider text-slate-400 uppercase";
-                    el.textContent = "Puerta";
-                  }
-                  grid.appendChild(el);
-                });
-              });
-
-              // Estados de un asiento de pasajero (mismos estilos que SeatMapCanvas).
-              var setSeat = function (label, state, initials) {
-                var el = seatEls[label];
-                if (state === "ASSIGNED") {
-                  el.className =
-                    SEAT_BASE + " border-indigo-600 bg-indigo-500 text-white shadow-md";
-                  el.innerHTML =
-                    CORNER(label) +
-                    '<span class="mt-1 text-xs font-black tracking-widest">' +
-                    initials +
-                    "</span>";
-                } else if (state === "SAVING") {
-                  el.className = SEAT_BASE + " border-indigo-400 bg-indigo-400/90 text-white";
-                  el.innerHTML = CORNER(label) + SPINNER;
-                } else if (state === "SELECTABLE") {
-                  el.className =
-                    SEAT_BASE + " border-dashed border-indigo-400 bg-indigo-50/50 text-slate-400";
-                  el.innerHTML = '<span class="text-xs font-bold">' + label + "</span>";
-                } else {
-                  el.className = SEAT_BASE + " border-slate-300 bg-white text-slate-400";
-                  el.innerHTML = '<span class="text-xs font-bold">' + label + "</span>";
-                }
-                el.dataset.state = state;
-              };
-              var freeSeats = function () {
-                return Object.keys(seatEls).filter(function (l) {
-                  var st = seatEls[l].dataset.state;
-                  return st === "FREE" || st === "SELECTABLE";
-                });
-              };
-
-              // 2. Panel "Faltan por acomodar".
-              var ITEM_BASE =
-                "flex w-full min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-all duration-300 sm:gap-2.5 sm:p-2.5";
-              var renderList = function () {
-                list.innerHTML = "";
-                PENDING.forEach(function (p) {
-                  var item = document.createElement("div");
-                  item.className = ITEM_BASE + " border-slate-200 bg-white";
-                  item.innerHTML =
-                    '<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 sm:h-9 sm:w-9 sm:text-xs">' +
-                    initialsOf(p.name) +
-                    "</div>" +
-                    '<div class="min-w-0"><span class="block truncate text-[13px] font-semibold text-slate-900 sm:text-sm">' +
-                    p.name +
-                    '</span><span class="hidden text-[11px] text-slate-500 sm:block">' +
-                    p.role +
-                    " • 1 Pasajero</span></div>";
-                  p.el = item;
-                  list.appendChild(item);
-                });
-                countEl.textContent = PENDING.length;
-                emptyEl.classList.add("hidden");
-                emptyEl.classList.remove("flex");
-              };
-
-              var reset = function () {
-                Object.keys(seatEls).forEach(function (l) {
-                  if (SEATED[l]) setSeat(l, "ASSIGNED", SEATED[l]);
-                  else setSeat(l, "FREE");
-                });
-                renderList();
-              };
-              reset();
-
-              var reduceMotion =
-                window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              if (reduceMotion) return; // demo estática: lista y croquis sin cursor
-
-              // 3. Utilidades de tiempo: solo avanza con la demo a la vista y la pestaña visible.
-              var active = false;
-              var waiters = [];
-              var setActive = function (value) {
-                active = value && !document.hidden;
-                if (active) {
-                  var ready = waiters;
-                  waiters = [];
-                  ready.forEach(function (resolve) {
-                    resolve();
-                  });
-                }
-              };
-              var whenActive = function () {
-                return active
-                  ? Promise.resolve()
-                  : new Promise(function (resolve) {
-                      waiters.push(resolve);
-                    });
-              };
-              var wait = function (ms) {
-                return new Promise(function (resolve) {
-                  setTimeout(resolve, ms);
-                }).then(whenActive);
-              };
-
-              // 4. Cursor.
-              var moveCursorTo = function (el) {
-                var box = demo.getBoundingClientRect();
-                var r = el.getBoundingClientRect();
-                var x = r.left - box.left + r.width * 0.55;
-                var y = r.top - box.top + r.height * 0.6;
-                cursor.style.opacity = "1";
-                cursor.style.transform = "translate(" + x + "px," + y + "px)";
-                return wait(900);
-              };
-              var click = function () {
-                arrow.style.transform = "scale(0.82)";
-                ripple.style.opacity = "1";
-                ripple.style.transform = "scale(1.6)";
-                return wait(170).then(function () {
-                  arrow.style.transform = "";
-                  ripple.style.opacity = "0";
-                  ripple.style.transform = "scale(0.5)";
-                });
-              };
-              var showToast = function (text) {
-                toast.textContent = text;
-                toast.style.opacity = "1";
-                toast.style.transform = "translateY(0)";
-                setTimeout(function () {
-                  toast.style.opacity = "";
-                  toast.style.transform = "";
-                }, 1700);
-              };
-
-              // 5. Guion: seleccionar pasajero → tocar asiento → guardando → asignado.
-              var assign = function (p) {
-                return moveCursorTo(p.el)
-                  .then(click)
-                  .then(function () {
-                    p.el.className =
-                      ITEM_BASE +
-                      " border-indigo-600 bg-indigo-50/50 shadow-sm ring-1 ring-indigo-600";
-                    freeSeats().forEach(function (l) {
-                      setSeat(l, "SELECTABLE");
-                    });
-                    return wait(650);
-                  })
-                  .then(function () {
-                    return moveCursorTo(seatEls[p.target]);
-                  })
-                  .then(click)
-                  .then(function () {
-                    freeSeats().forEach(function (l) {
-                      setSeat(l, "FREE");
-                    });
-                    setSeat(p.target, "SAVING");
-                    return wait(750);
-                  })
-                  .then(function () {
-                    setSeat(p.target, "ASSIGNED", initialsOf(p.name));
-                    showToast("✅ Asiento " + p.target + " asignado.");
-                    p.el.style.opacity = "0";
-                    p.el.style.transform = "translateX(12px)";
-                    return wait(320);
-                  })
-                  .then(function () {
-                    p.el.remove();
-                    var left = list.children.length;
-                    countEl.textContent = left;
-                    if (left === 0) {
-                      emptyEl.classList.remove("hidden");
-                      emptyEl.classList.add("flex");
-                    }
-                    return wait(900);
-                  });
-              };
-
-              var loop = function () {
-                return whenActive()
-                  .then(function () {
-                    return PENDING.reduce(function (chain, p) {
-                      return chain.then(function () {
-                        return assign(p);
-                      });
-                    }, Promise.resolve());
-                  })
-                  .then(function () {
-                    cursor.style.opacity = "0";
-                    return wait(2600);
-                  })
-                  .then(function () {
-                    reset();
-                    return wait(900);
-                  })
-                  .then(loop);
-              };
-
-              document.addEventListener("visibilitychange", function () {
-                setActive(inView);
-              });
-              var inView = false;
-              if ("IntersectionObserver" in window) {
-                new IntersectionObserver(
-                  function (entries) {
-                    inView = entries[0].isIntersecting;
-                    setActive(inView);
-                  },
-                  { threshold: 0.35 },
-                ).observe(demo);
-              } else {
-                inView = true;
-                setActive(true);
-              }
-              loop();
-            })();
-          </script>
         </div>
       </div>
     </section>
 
     <!-- ==========================================
        SECCIÓN: COMPARATIVA EXCEL vs TRIPAGENT
-  =========================================== -->
+    =========================================== -->
     <section id="comparativa" class="bg-[#faf8ff] py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-16 max-w-3xl space-y-3 text-center">
@@ -1016,8 +1523,7 @@
             Excel + WhatsApp vs. TripAgent
           </h2>
           <p class="text-base text-slate-600">
-            Compara cómo opera una agencia tradicional frente a una equipada con la infraestructura
-            de TripAgent.
+            Compara cómo opera una agencia tradicional frente a una equipada con TripAgent.
           </p>
         </div>
 
@@ -1051,39 +1557,39 @@
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
                   <strong class="block font-bold text-slate-900"
-                    >Datos de emergencia y notas médicas</strong
+                    >Datos del grupo y privacidad</strong
                   >
                   <p>
-                    Solicitados uno por uno en WhatsApp; se pierden en la conversación o nunca se
-                    recolectan.
+                    Pedidos uno por uno en WhatsApp; se pierden en la conversación o se capturan a
+                    deshoras.
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
-                  <strong class="block font-bold text-slate-900">Comprobantes de abono</strong>
+                  <strong class="block font-bold text-slate-900">Comprobantes y cobranza</strong>
                   <p>
-                    Capturas sueltas dispersas en la galería del teléfono; clientes reclamando
-                    saldos no registrados.
+                    Capturas sueltas en la galería del teléfono; dudas sobre cuánto lleva abonado
+                    cada familia.
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
                   <strong class="block font-bold text-slate-900">Asignación de asientos</strong>
                   <p>
-                    Dibujada en hojas de papel o celdas de Excel; genera pleitos el día de salida al
-                    abordar.
+                    Dibujada en hojas de papel o celdas de Excel; genera reclamos el día de salida
+                    al abordar.
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
-                  <strong class="block font-bold text-slate-900">Bajas y cambios de lugar</strong>
+                  <strong class="block font-bold text-slate-900">Hoteles y Rooming List</strong>
                   <p>
-                    Hacer cuentas a mano, calcular retenciones de memoria y riesgo constante de
-                    perder dinero.
+                    Listas cruzadas a mano para ver quién va en cama matrimonial o individual en
+                    tours de varios días.
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
-                  <strong class="block font-bold text-slate-900">Lista de abordaje</strong>
+                  <strong class="block font-bold text-slate-900">Abordaje y coordinadores</strong>
                   <p>
-                    Armada con estrés a las 2 AM antes de la salida; sin filtro por paradas ni
-                    control de cobro en puerta.
+                    Listas armadas a las 2:00 AM y reenviadas por foto al guía con datos sensibles
+                    de los clientes.
                   </p>
                 </div>
               </div>
@@ -1105,7 +1611,7 @@
                 <div>
                   <h3 class="text-lg font-extrabold text-slate-900">TripAgent</h3>
                   <span class="text-brand-600 text-xs font-bold tracking-wider uppercase"
-                    >Automatización B2B sin fricción</span
+                    >Operación ordenada de principio a fin</span
                   >
                 </div>
               </div>
@@ -1116,28 +1622,28 @@
                 >
                   <strong class="block font-bold text-slate-900">Control de cupo</strong>
                   <p>
-                    Bloqueo real de lugares sin sobreventa en tiempo real con temporizador de
-                    vigencia.
+                    Bloqueo real de lugares sin sobreventa y alerta visual en rojo si pasan más de
+                    48 horas sin anticipo.
                   </p>
                 </div>
                 <div
                   class="space-y-1 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm"
                 >
                   <strong class="block font-bold text-slate-900"
-                    >Datos de emergencia y notas médicas</strong
+                    >Datos del grupo y privacidad</strong
                   >
                   <p>
-                    El titular captura los datos de su grupo en su pase digital con consentimiento
-                    de privacidad integrado.
+                    El titular captura paso a paso a su grupo con contacto de emergencia, aviso
+                    LFPDPPP y declaración de menores.
                   </p>
                 </div>
                 <div
                   class="space-y-1 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm"
                 >
-                  <strong class="block font-bold text-slate-900">Comprobantes de abono</strong>
+                  <strong class="block font-bold text-slate-900">Comprobantes y cobranza</strong>
                   <p>
-                    Pase digital en un clic por WhatsApp con estado de cuenta PDF instantáneo, logo
-                    y desglose exacto.
+                    Estado de cuenta PDF con tu logotipo y desglose exacto de abonos (MXN/USD),
+                    cargos y saldo pendiente.
                   </p>
                 </div>
                 <div
@@ -1145,26 +1651,26 @@
                 >
                   <strong class="block font-bold text-slate-900">Asignación de asientos</strong>
                   <p>
-                    Croquis interactivo de Sprinter o Autobús condicionado estrictamente al pago del
-                    anticipo.
+                    Croquis interactivo de Sprinter o Autobús habilitado solo a grupos con anticipo
+                    cubierto.
                   </p>
                 </div>
                 <div
                   class="space-y-1 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm"
                 >
-                  <strong class="block font-bold text-slate-900">Bajas y cambios de lugar</strong>
+                  <strong class="block font-bold text-slate-900">Hoteles y Rooming List</strong>
                   <p>
-                    Calculadora de cancelaciones con retención reglamentaria y reasignación de saldo
-                    en 1 clic.
+                    Tablero de hospedaje por camas y habitación con botón para copiar el Rooming
+                    List al instante.
                   </p>
                 </div>
                 <div
                   class="space-y-1 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm"
                 >
-                  <strong class="block font-bold text-slate-900">Lista de abordaje</strong>
+                  <strong class="block font-bold text-slate-900">Abordaje y coordinadores</strong>
                   <p>
-                    Manifiesto imprimible y móvil ordenado por punto de abordaje con lista de cobros
-                    pendientes en mano.
+                    Manifiesto por parada con cobro en puerta, pase de lista en vivo y enlace
+                    exclusivo para staff sin datos financieros.
                   </p>
                 </div>
               </div>
@@ -1176,7 +1682,7 @@
 
     <!-- ==========================================
        SECCIÓN: PRECIOS (TARJETA ÚNICA $999 MXN)
-  =========================================== -->
+    =========================================== -->
     <section id="precios" class="border-t border-slate-100 bg-white py-16 md:py-24">
       <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-12 max-w-2xl space-y-3 text-center">
@@ -1220,7 +1726,7 @@
           <ul class="space-y-3.5 py-6 text-sm text-slate-700">
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
-              <span>Tours, salidas y pasajeros ilimitados.</span>
+              <span>Tours, salidas, pasajeros y hoteles ilimitados.</span>
             </li>
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
@@ -1228,15 +1734,20 @@
             </li>
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
-              <span>Croquis interactivo de asientos y manifiesto de abordaje.</span>
+              <span>Croquis interactivo de asientos, Rooming List y pase de lista en vivo.</span>
             </li>
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
-              <span>Control de anticipos, cobros en puerta y tours en USD.</span>
+              <span
+                >Control de anticipos, hasta 2 cuentas CLABE, cobros en puerta y tours en USD.</span
+              >
             </li>
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
-              <span>Soporte directo por WhatsApp con el equipo fundador.</span>
+              <span
+                >Enlace de coordinador (staff) y soporte directo por WhatsApp con el equipo
+                fundador.</span
+              >
             </li>
           </ul>
 
@@ -1257,7 +1768,7 @@
 
     <!-- ==========================================
        BANNER DE PRUEBA 30 DÍAS SIN RIESGO
-  =========================================== -->
+    =========================================== -->
     <section class="bg-white py-12">
       <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div
@@ -1288,7 +1799,14 @@
             >
               Comenzar prueba gratuita <i data-lucide="arrow-right" class="ml-1.5 h-4 w-4"></i>
             </a>
-            <p class="mt-1.5 text-[11px] text-slate-500">¿Tienes dudas? Escríbenos por WhatsApp</p>
+            <a
+              href="https://wa.me/521"
+              data-whatsapp-link
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-brand-600 mt-2 block text-[11px] font-semibold text-slate-600"
+              >¿Tienes dudas? Escríbenos por WhatsApp</a
+            >
           </div>
         </div>
       </div>
@@ -1296,7 +1814,7 @@
 
     <!-- ==========================================
        SECCIÓN: PREGUNTAS FRECUENTES (FAQS)
-  =========================================== -->
+    =========================================== -->
     <section id="faqs" class="border-t border-slate-100 bg-[#faf8ff] py-16 md:py-24">
       <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <div class="mb-12 space-y-3 text-center">
@@ -1327,9 +1845,11 @@
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              <strong>No, para nada.</strong> Tus viajeros reciben un enlace único personalizado por
-              WhatsApp que abre en cualquier navegador móvil al instante. Ahí ven el itinerario,
-              llenan los datos de su grupo y descargan su comprobante digital.
+              <strong>No, para nada.</strong> Tus viajeros reciben un enlace único por WhatsApp que
+              abre en cualquier navegador móvil. Confirman su número de WhatsApp para proteger sus
+              datos y un asistente paso a paso (pensado para personas de todas las edades, incluidos
+              adultos mayores) los guía para registrar a sus acompañantes y descargar su estado de
+              cuenta o pase digital.
             </p>
           </details>
 
@@ -1348,9 +1868,9 @@
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
               <strong>Cero comisiones por venta.</strong> El 100% de los depósitos, transferencias
-              SPEI y pagos en efectivo entran directamente a las cuentas bancarias de tu agencia
-              (BBVA, Banorte, Nu, etc.). TripAgent solo cobra una suscripción mensual fija por el
-              software.
+              SPEI (puedes configurar hasta 2 cuentas CLABE de tu agencia) y pagos en efectivo
+              entran directo a tus cuentas bancarias (BBVA, Banorte, Nu, etc.). TripAgent solo cobra
+              una suscripción mensual fija por el software.
             </p>
           </details>
 
@@ -1368,10 +1888,10 @@
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              El sistema está diseñado para abonos parciales. Cada vez que registras un depósito, se
-              actualiza el saldo deudor del cliente y se genera automáticamente un recibo PDF
-              foliado que puedes enviarle por WhatsApp en un toque. También soporta tours cotizados
-              en USD.
+              El sistema está hecho para pagos en parcialidades. Cada vez que registras un abono, el
+              saldo pendiente se actualiza al instante y el viajero puede descargar su estado de
+              cuenta PDF actualizado con el logotipo de tu agencia. También soporta tours cotizados
+              en USD con control de tipo de cambio.
             </p>
           </details>
 
@@ -1389,10 +1909,10 @@
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              TripAgent incluye una calculadora de bajas y sustitución de pasajeros. Puedes aplicar
-              retención del anticipo por política de cancelación, liberar el asiento al inventario
-              público de inmediato y actualizar el saldo del titular sin descuadrar la contabilidad
-              general de la unidad.
+              Puedes transferir la titularidad o el lugar a otro viajero conservando su historial, o
+              darlo de baja aplicando la retención que marque la política de tu agencia. El sistema
+              libera el asiento al instante y calcula automáticamente si queda saldo pendiente o
+              saldo a favor por devolver.
             </p>
           </details>
 
@@ -1410,9 +1930,9 @@
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              Tu cuenta nunca se bloquea ni se borra. Si decides no activar tu suscripción, pasas a
-              Modo Solo Lectura para consultar tus tours pasados y descargar tus listas de abordaje
-              en cualquier momento.
+              Tu información nunca se borra. Si decides no activar tu plan, tu cuenta pasa
+              automáticamente a Modo Solo Lectura para que puedas consultar tus tours pasados y
+              descargar tus listas de abordaje en cualquier momento.
             </p>
           </details>
 
@@ -1423,16 +1943,17 @@
             <summary
               class="flex items-center justify-between text-sm font-bold text-slate-900 sm:text-base"
             >
-              <span>¿Puedo usarlo desde mi celular mientras viajo en el tour?</span>
+              <span>¿Puedo usarlo desde mi celular o compartirle la lista a mi coordinador?</span>
               <i
                 data-lucide="chevron-down"
                 class="h-5 w-5 text-slate-400 transition-transform group-open:rotate-180"
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              Sí. Todo el Centro de Control Logístico y la lista de abordaje están completamente
-              adaptados a pantallas móviles para que los coordinadores pasen lista a pie de autobús
-              a las 6:00 AM.
+              <strong>Sí.</strong> Todo el Centro de Control y el pase de lista están adaptados para
+              celular. Además, puedes generar un enlace exclusivo para tu coordinador de tour con el
+              croquis y el pase de lista en vivo, sin que tenga que crear cuenta ni ver información
+              financiera de tu agencia.
             </p>
           </details>
         </div>
@@ -1441,7 +1962,7 @@
 
     <!-- ==========================================
        BANNER DE CIERRE (CTA OSCURO)
-  =========================================== -->
+    =========================================== -->
     <section class="relative overflow-hidden bg-slate-950 py-20 text-white" id="crear-cuenta">
       <div class="relative z-10 mx-auto max-w-5xl space-y-6 px-4 text-center sm:px-6 lg:px-8">
         <span class="text-brand-400 text-xs font-bold tracking-widest uppercase"
@@ -1469,10 +1990,21 @@
           </a>
           <a
             href="https://wa.me/521"
+            data-whatsapp-link
             target="_blank"
+            rel="noopener noreferrer"
             class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-8 py-4 text-base font-semibold text-white transition-all hover:bg-slate-700 sm:w-auto"
           >
-            <i data-lucide="message-circle" class="text-whatsapp h-5 w-5"></i>
+            <svg
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+              class="text-whatsapp h-5 w-5"
+            >
+              <path
+                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"
+              />
+            </svg>
             <span>Hablar con un asesor</span>
           </a>
         </div>
@@ -1485,11 +2017,11 @@
 
     <!-- ==========================================
        PIE DE PÁGINA (FOOTER)
-  =========================================== -->
+    =========================================== -->
     <footer class="border-t border-slate-800 bg-slate-900 py-12 text-sm text-slate-400">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 gap-8 border-b border-slate-800 pb-10 md:grid-cols-4">
-          <!-- Columna 1: Marca con Logo Anterior -->
+          <!-- Columna 1: Marca -->
           <div class="space-y-3 md:col-span-2">
             <div class="flex items-center gap-2 text-lg font-extrabold text-white">
               <div
@@ -1500,8 +2032,8 @@
               <span>TripAgent</span>
             </div>
             <p class="max-w-sm text-xs leading-relaxed text-slate-400">
-              Plataforma todo-en-uno para agencias de tours: control de lugares, cobranza clara y
-              pases digitales.
+              Plataforma todo-en-uno para agencias de tours: control de lugares, cobranza clara,
+              hospedaje y pases digitales.
             </p>
             <div class="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-500">
               <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
@@ -1520,7 +2052,12 @@
                   >Cómo funciona</a
                 >
               </li>
-              <li><a href="#modulos" class="transition-colors hover:text-white">Módulos</a></li>
+              <li>
+                <a href="#enlace-viajero" class="transition-colors hover:text-white"
+                  >Enlace del viajero</a
+                >
+              </li>
+              <li><a href="#modulos" class="transition-colors hover:text-white">Asientos</a></li>
               <li>
                 <a href="#comparativa" class="transition-colors hover:text-white">Comparativa</a>
               </li>
@@ -1540,9 +2077,21 @@
               <li>
                 <a
                   href="https://wa.me/521"
+                  data-whatsapp-link
+                  target="_blank"
+                  rel="noopener noreferrer"
                   class="flex items-center gap-1.5 transition-colors hover:text-white"
-                  ><i data-lucide="message-circle" class="text-whatsapp h-3.5 w-3.5"></i> Contacto
-                  por WhatsApp</a
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    class="text-whatsapp h-3.5 w-3.5"
+                  >
+                    <path
+                      d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"
+                    />
+                  </svg>
+                  Contacto por WhatsApp</a
                 >
               </li>
               <li>
@@ -1575,16 +2124,529 @@
       </div>
     </footer>
 
-    <!--
-      Enlaces a la app (registro, login y páginas legales). La landing se publica aparte (GitHub
-      Pages / Vercel), así que los enlaces relativos "/registro" no llegarían a la app. Cambia
-      TRIPAGENT_APP_URL por el dominio de la app (sin "/" final). Vacío = mismo dominio que la landing.
-    -->
+    <!-- ==========================================
+       SCRIPT 1: SIMULADOR DEL ENLACE DEL VIAJERO
+    =========================================== -->
     <script>
+      /**
+       * Simulador del enlace del viajero (Magic Link). Cuatro pantallas que replican el flujo real
+       * de src/features/external-registration: verificación del titular, Paso 1 de 4 (titular),
+       * Paso 2 de 4 (acompañante 1) y la vista de pagos con "Personas en este viaje (3)".
+       * Las tres tarjetas de la izquierda agrupan las pantallas (data-tab).
+       */
+      (function () {
+        var wrapper = document.getElementById("enlace-viajero");
+        if (!wrapper) return;
+        var screens = wrapper.querySelectorAll("[data-phone-screen]");
+        var buttons = wrapper.querySelectorAll("[data-step-btn]");
+        var bars = wrapper.querySelectorAll("[data-phone-bar]");
+        var footer = wrapper.querySelector("[data-phone-footer]");
+        var footerStep = wrapper.querySelector("[data-phone-footer-step]");
+        var pillText = wrapper.querySelector("[data-phone-pill-text]");
+        var typed = wrapper.querySelector("[data-typed-phone]");
+        var scroller = wrapper.querySelector("[data-phone-scroll]");
+        var copyText = wrapper.querySelector("[data-copy-text]");
+
+        var PHONE = "228 194 8302";
+        var DURATIONS = [4300, 3800, 4000, 7600];
+        var FOOTER_STEPS = [null, "Paso 1 de 4", "Paso 2 de 4", null];
+        var PILLS = [
+          "Registro de viajeros",
+          "Registro de viajeros",
+          "Registro de viajeros",
+          "Abono parcial registrado",
+        ];
+        var ACTIVE_BTN =
+          "flex w-full items-start gap-3.5 rounded-2xl border-2 border-brand-600 bg-brand-50/40 p-4 text-left transition-all";
+        var IDLE_BTN =
+          "flex w-full items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-slate-300";
+        var ACTIVE_NUM =
+          "bg-brand-600 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white";
+        var IDLE_NUM =
+          "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-700";
+
+        var reduceMotion =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var current = 0;
+        var autoTimer = null;
+        var autoEnabled = true;
+        var started = false;
+        var inView = false;
+        var pending = [];
+
+        function later(fn, ms) {
+          pending.push(setTimeout(fn, ms));
+        }
+        function clearPending() {
+          pending.forEach(clearTimeout);
+          pending = [];
+        }
+        function tabOf(idx) {
+          return Number(screens[idx].getAttribute("data-tab")) || 0;
+        }
+
+        function typePhone() {
+          if (!typed) return;
+          if (reduceMotion) {
+            typed.textContent = PHONE;
+            return;
+          }
+          typed.textContent = "";
+          for (var n = 1; n <= PHONE.length; n++) {
+            (function (count) {
+              later(
+                function () {
+                  typed.textContent = PHONE.slice(0, count);
+                },
+                350 + count * 110,
+              );
+            })(n);
+          }
+        }
+
+        function scrollStatement() {
+          if (!scroller) return;
+          scroller.style.transition = "none";
+          scroller.style.transform = "translateY(0)";
+          if (copyText) copyText.textContent = "Copiar";
+          var viewport = scroller.offsetParent;
+          if (!viewport) return;
+          var distance = Math.max(
+            0,
+            scroller.offsetTop + scroller.offsetHeight - viewport.clientHeight,
+          );
+          if (reduceMotion) return;
+          later(function () {
+            scroller.style.transition = "transform 3800ms cubic-bezier(0.45, 0, 0.2, 1)";
+            scroller.style.transform = "translateY(-" + distance + "px)";
+          }, 1300);
+          later(function () {
+            if (copyText) copyText.textContent = "Copiado";
+          }, 5600);
+        }
+
+        function renderStep(idx) {
+          clearPending();
+          current = idx;
+          var tab = tabOf(idx);
+          screens.forEach(function (el, i) {
+            if (i === idx) {
+              el.classList.remove("hidden", "animate-phone-screen");
+              void el.offsetWidth;
+              el.classList.add("animate-phone-screen");
+            } else {
+              el.classList.add("hidden");
+            }
+          });
+          buttons.forEach(function (btn, i) {
+            var num = btn.querySelector("span");
+            var active = i === tab;
+            btn.className = active ? ACTIVE_BTN : IDLE_BTN;
+            btn.setAttribute("aria-pressed", active ? "true" : "false");
+            if (num) num.className = active ? ACTIVE_NUM : IDLE_NUM;
+          });
+          bars.forEach(function (bar, i) {
+            bar.style.width = i <= idx ? "100%" : "0%";
+          });
+          if (footer) {
+            footer.classList.toggle("hidden", !FOOTER_STEPS[idx]);
+            footer.classList.toggle("flex", Boolean(FOOTER_STEPS[idx]));
+            if (footerStep && FOOTER_STEPS[idx]) footerStep.textContent = FOOTER_STEPS[idx];
+          }
+          if (pillText) pillText.textContent = PILLS[idx];
+          if (idx === 0) typePhone();
+          if (idx === 3) scrollStatement();
+          scheduleNext();
+        }
+
+        function scheduleNext() {
+          if (autoTimer) clearTimeout(autoTimer);
+          autoTimer = null;
+          if (!autoEnabled || reduceMotion || !inView || document.hidden) return;
+          autoTimer = setTimeout(function () {
+            renderStep((current + 1) % screens.length);
+          }, DURATIONS[current]);
+        }
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var tab = Number(btn.getAttribute("data-step-btn")) || 0;
+            var first = 0;
+            for (var i = 0; i < screens.length; i++) {
+              if (tabOf(i) === tab) {
+                first = i;
+                break;
+              }
+            }
+            // En "Registra a su grupo" un segundo clic pasa del titular al acompañante.
+            if (
+              tabOf(current) === tab &&
+              current + 1 < screens.length &&
+              tabOf(current + 1) === tab
+            ) {
+              first = current + 1;
+            }
+            autoEnabled = false;
+            renderStep(first);
+          });
+        });
+
+        function onVisibility(visible) {
+          inView = visible;
+          if (visible && !started) {
+            started = true;
+            renderStep(0);
+          } else {
+            scheduleNext();
+          }
+        }
+
+        document.addEventListener("visibilitychange", function () {
+          scheduleNext();
+        });
+
+        if (typed) typed.textContent = PHONE;
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(
+            function (entries) {
+              onVisibility(entries[0].isIntersecting);
+            },
+            { threshold: 0.3 },
+          ).observe(wrapper);
+        } else {
+          onVisibility(true);
+        }
+      })();
+    </script>
+
+    <!-- ==========================================
+       SCRIPT 2: DEMO ANIMADA DE ASIENTOS SPRINTER 20
+       (CONSERVADA INTACTA DEL ORIGINAL)
+    =========================================== -->
+    <script>
+      /**
+       * Demo de la landing: simula la asignación de asientos del Centro de Control (panel
+       * "Faltan por acomodar" + croquis). El croquis es una copia exacta de SPRINTER_20 en
+       * tripagent-api/src/db/catalog/vehicle-templates.catalog.ts (fila 0 = frente; null =
+       * vacío; "AISLE" = pasillo). Si el catálogo cambia, actualiza también LAYOUT.
+       */
+      (function () {
+        var demo = document.getElementById("seat-demo");
+        if (!demo) return;
+        var grid = demo.querySelector("[data-seat-grid]");
+        var list = demo.querySelector("[data-pending-list]");
+        var countEl = demo.querySelector("[data-pending-count]");
+        var emptyEl = demo.querySelector("[data-empty]");
+        var toast = demo.querySelector("[data-toast]");
+        var cursor = demo.querySelector("[data-cursor]");
+        var arrow = cursor.querySelector("[data-arrow]");
+        var ripple = cursor.querySelector("[data-ripple]");
+
+        var DRIVER = { type: "DRIVER" };
+        var AISLE = "AISLE";
+        var seat = function (n) {
+          return { type: "SEAT", label: String(n), kind: "PASSENGER" };
+        };
+        var staffSeat = function (n) {
+          return { type: "SEAT", label: String(n), kind: "STAFF" };
+        };
+        var LAYOUT = [
+          [DRIVER, null, null, staffSeat(1)],
+          [seat(2), seat(3), seat(4), null],
+          [seat(5), seat(6), AISLE, seat(7)],
+          [seat(8), seat(9), AISLE, seat(10)],
+          [seat(11), seat(12), AISLE, seat(13)],
+          [seat(14), seat(15), AISLE, seat(16)],
+          [seat(17), seat(18), seat(19), seat(20)],
+        ];
+
+        var SEATED = {
+          2: "JX",
+          3: "FA",
+          4: "LC",
+          6: "AP",
+          8: "DG",
+          9: "LS",
+          13: "KV",
+          17: "EM",
+          18: "CH",
+        };
+        var PENDING = [
+          { name: "Mariana Ruiz", role: "Titular", target: "12" },
+          { name: "Diego Torres", role: "Acompañante", target: "11" },
+          { name: "Sofía Herrera", role: "Titular", target: "7" },
+          { name: "Luis Gómez", role: "Acompañante", target: "19" },
+        ];
+        var initialsOf = function (name) {
+          var w = name.trim().split(/\s+/);
+          return (w[0][0] + (w[1] ? w[1][0] : w[0][1])).toUpperCase();
+        };
+
+        var SPINNER =
+          '<svg class="mt-1 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.35" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+        var WHEEL =
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v7.5"/><path d="m4.93 15.5 5.57-2.5"/><path d="m19.07 15.5-5.57-2.5"/></svg>';
+        var SEAT_BASE =
+          "relative flex aspect-[4/5] flex-col items-center justify-center rounded-lg border-2 transition-[background-color,border-color] duration-200";
+        var CORNER = function (label) {
+          return (
+            '<span class="absolute top-1 left-1.5 text-[9px] font-bold opacity-75">' +
+            label +
+            "</span>"
+          );
+        };
+
+        var seatEls = {};
+        LAYOUT.forEach(function (row, r) {
+          row.forEach(function (cell, c) {
+            var el = document.createElement("div");
+            if (cell && cell.type === "DRIVER") {
+              el.className = SEAT_BASE + " border-[#1e293b] bg-[#1e293b] text-slate-200";
+              el.innerHTML =
+                WHEEL +
+                '<span class="mt-0.5 text-[8px] font-extrabold tracking-wider text-white uppercase">Chofer</span>';
+            } else if (cell && cell.kind === "STAFF") {
+              el.className = SEAT_BASE + " border-amber-400 bg-amber-50 text-amber-900";
+              el.innerHTML =
+                CORNER(cell.label) +
+                '<span class="mt-1 text-[8px] font-extrabold tracking-wider uppercase">Staff</span>';
+            } else if (cell && cell.type === "SEAT") {
+              seatEls[cell.label] = el;
+            } else if (cell === AISLE) {
+              el.className = "flex justify-center";
+              el.innerHTML =
+                '<span class="h-full border-l-2 border-dashed border-slate-200"></span>';
+            } else if (r === 1 && c === 3) {
+              el.className =
+                "flex aspect-[4/5] items-center justify-center rounded-lg border-2 border-dashed border-slate-200 text-[8px] font-bold tracking-wider text-slate-400 uppercase";
+              el.textContent = "Puerta";
+            }
+            grid.appendChild(el);
+          });
+        });
+
+        var setSeat = function (label, state, initials) {
+          var el = seatEls[label];
+          if (state === "ASSIGNED") {
+            el.className = SEAT_BASE + " border-indigo-600 bg-indigo-500 text-white shadow-md";
+            el.innerHTML =
+              CORNER(label) +
+              '<span class="mt-1 text-xs font-black tracking-widest">' +
+              initials +
+              "</span>";
+          } else if (state === "SAVING") {
+            el.className = SEAT_BASE + " border-indigo-400 bg-indigo-400/90 text-white";
+            el.innerHTML = CORNER(label) + SPINNER;
+          } else if (state === "SELECTABLE") {
+            el.className =
+              SEAT_BASE + " border-dashed border-indigo-400 bg-indigo-50/50 text-slate-400";
+            el.innerHTML = '<span class="text-xs font-bold">' + label + "</span>";
+          } else {
+            el.className = SEAT_BASE + " border-slate-300 bg-white text-slate-400";
+            el.innerHTML = '<span class="text-xs font-bold">' + label + "</span>";
+          }
+          el.dataset.state = state;
+        };
+        var freeSeats = function () {
+          return Object.keys(seatEls).filter(function (l) {
+            var st = seatEls[l].dataset.state;
+            return st === "FREE" || st === "SELECTABLE";
+          });
+        };
+
+        var ITEM_BASE =
+          "flex w-full min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-all duration-300 sm:gap-2.5 sm:p-2.5";
+        var renderList = function () {
+          list.innerHTML = "";
+          PENDING.forEach(function (p) {
+            var item = document.createElement("div");
+            item.className = ITEM_BASE + " border-slate-200 bg-white";
+            item.innerHTML =
+              '<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-semibold text-indigo-700 sm:h-9 sm:w-9 sm:text-xs">' +
+              initialsOf(p.name) +
+              "</div>" +
+              '<div class="min-w-0"><span class="block truncate text-[13px] font-semibold text-slate-900 sm:text-sm">' +
+              p.name +
+              '</span><span class="hidden text-[11px] text-slate-500 sm:block">' +
+              p.role +
+              " • 1 Pasajero</span></div>";
+            p.el = item;
+            list.appendChild(item);
+          });
+          countEl.textContent = PENDING.length;
+          emptyEl.classList.add("hidden");
+          emptyEl.classList.remove("flex");
+        };
+
+        var reset = function () {
+          Object.keys(seatEls).forEach(function (l) {
+            if (SEATED[l]) setSeat(l, "ASSIGNED", SEATED[l]);
+            else setSeat(l, "FREE");
+          });
+          renderList();
+        };
+        reset();
+
+        var reduceMotion =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion) return;
+
+        var active = false;
+        var waiters = [];
+        var setActive = function (value) {
+          active = value && !document.hidden;
+          if (active) {
+            var ready = waiters;
+            waiters = [];
+            ready.forEach(function (resolve) {
+              resolve();
+            });
+          }
+        };
+        var whenActive = function () {
+          return active
+            ? Promise.resolve()
+            : new Promise(function (resolve) {
+                waiters.push(resolve);
+              });
+        };
+        var wait = function (ms) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+          }).then(whenActive);
+        };
+
+        var moveCursorTo = function (el) {
+          var box = demo.getBoundingClientRect();
+          var r = el.getBoundingClientRect();
+          var x = r.left - box.left + r.width * 0.55;
+          var y = r.top - box.top + r.height * 0.6;
+          cursor.style.opacity = "1";
+          cursor.style.transform = "translate(" + x + "px," + y + "px)";
+          return wait(900);
+        };
+        var click = function () {
+          arrow.style.transform = "scale(0.82)";
+          ripple.style.opacity = "1";
+          ripple.style.transform = "scale(1.6)";
+          return wait(170).then(function () {
+            arrow.style.transform = "";
+            ripple.style.opacity = "0";
+            ripple.style.transform = "scale(0.5)";
+          });
+        };
+        var showToast = function (text) {
+          toast.textContent = text;
+          toast.style.opacity = "1";
+          toast.style.transform = "translateY(0)";
+          setTimeout(function () {
+            toast.style.opacity = "";
+            toast.style.transform = "";
+          }, 1700);
+        };
+
+        var assign = function (p) {
+          return moveCursorTo(p.el)
+            .then(click)
+            .then(function () {
+              p.el.className =
+                ITEM_BASE + " border-indigo-600 bg-indigo-50/50 shadow-sm ring-1 ring-indigo-600";
+              freeSeats().forEach(function (l) {
+                setSeat(l, "SELECTABLE");
+              });
+              return wait(650);
+            })
+            .then(function () {
+              return moveCursorTo(seatEls[p.target]);
+            })
+            .then(click)
+            .then(function () {
+              freeSeats().forEach(function (l) {
+                setSeat(l, "FREE");
+              });
+              setSeat(p.target, "SAVING");
+              return wait(750);
+            })
+            .then(function () {
+              setSeat(p.target, "ASSIGNED", initialsOf(p.name));
+              showToast("✅ Asiento " + p.target + " asignado.");
+              p.el.style.opacity = "0";
+              p.el.style.transform = "translateX(12px)";
+              return wait(320);
+            })
+            .then(function () {
+              p.el.remove();
+              var left = list.children.length;
+              countEl.textContent = left;
+              if (left === 0) {
+                emptyEl.classList.remove("hidden");
+                emptyEl.classList.add("flex");
+              }
+              return wait(900);
+            });
+        };
+
+        var loop = function () {
+          return whenActive()
+            .then(function () {
+              return PENDING.reduce(function (chain, p) {
+                return chain.then(function () {
+                  return assign(p);
+                });
+              }, Promise.resolve());
+            })
+            .then(function () {
+              cursor.style.opacity = "0";
+              return wait(2600);
+            })
+            .then(function () {
+              reset();
+              return wait(900);
+            })
+            .then(loop);
+        };
+
+        document.addEventListener("visibilitychange", function () {
+          setActive(inView);
+        });
+        var inView = false;
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(
+            function (entries) {
+              inView = entries[0].isIntersecting;
+              setActive(inView);
+            },
+            { threshold: 0.35 },
+          ).observe(demo);
+        } else {
+          inView = true;
+          setActive(true);
+        }
+        loop();
+      })();
+    </script>
+
+    <!-- ==========================================
+       SCRIPT 3: CONFIGURACIÓN DE RUTAS Y WHATSAPP
+    =========================================== -->
+    <script>
+      // Configura aquí el dominio de la app (sin "/" final) y tu WhatsApp de soporte (ej. "522281234567").
+      // Si TRIPAGENT_APP_URL queda vacío, se conservan las rutas relativas "/registro", "/login", etc.
       var TRIPAGENT_APP_URL = "";
+      var TRIPAGENT_SUPPORT_WHATSAPP = "";
+
       if (TRIPAGENT_APP_URL) {
         document.querySelectorAll("a[data-app-path]").forEach(function (link) {
           link.href = TRIPAGENT_APP_URL + link.getAttribute("data-app-path");
+        });
+      }
+
+      if (TRIPAGENT_SUPPORT_WHATSAPP) {
+        var defaultText = encodeURIComponent(
+          "Hola, vengo de la página de TripAgent y me gustaría conocer más sobre cómo funciona para mi agencia.",
+        );
+        document.querySelectorAll("a[data-whatsapp-link]").forEach(function (link) {
+          link.href = "https://wa.me/" + TRIPAGENT_SUPPORT_WHATSAPP + "?text=" + defaultText;
         });
       }
     </script>

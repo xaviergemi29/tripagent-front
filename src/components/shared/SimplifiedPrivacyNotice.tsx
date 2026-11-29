@@ -18,10 +18,11 @@ interface SimplifiedPrivacyNoticeProps {
   fullNoticeHref: string;
   /**
    * `plain` (por defecto): bloque discreto. `card`: tarjeta de confianza con escudo índigo y el
-   * aviso integral en otra pestaña (modal de pre-reserva: no pierde lo capturado). El texto legal
-   * es el mismo en ambas.
+   * aviso integral en otra pestaña. `compact` (modal de pre-reserva en celular): tarjeta con un
+   * resumen de una línea (responsable, finalidad y enlace al aviso integral) y el texto completo en
+   * un desplegable. El texto legal es el mismo en las tres.
    */
-  variant?: "plain" | "card";
+  variant?: "plain" | "card" | "compact";
   className?: string;
 }
 
@@ -42,9 +43,65 @@ export function SimplifiedPrivacyNotice({
   variant = "plain",
   className,
 }: SimplifiedPrivacyNoticeProps) {
-  const isCard = variant === "card";
+  const isCard = variant === "card" || variant === "compact";
   const opensNewTab = isCard || /^https?:\/\//.test(fullNoticeHref);
   const address = responsibleAddress?.trim();
+  const viaPlatform = viaTripAgent ? ", utilizando la plataforma tecnológica TripAgent MX" : "";
+  const fullNoticeLink = (
+    <a
+      href={fullNoticeHref}
+      {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={cn(
+        "font-semibold text-indigo-600 underline hover:text-indigo-700",
+        isCard && "underline-offset-2",
+      )}
+    >
+      Aviso de Privacidad integral
+    </a>
+  );
+  /** Texto legal (arts. 15 fr. I–IV y 16 fr. II), común a todas las variantes. */
+  const legalText = (
+    <>
+      {responsibleName}
+      {address ? `, con domicilio en ${address},` : ""} es responsable de {dataCollected} y los usa
+      únicamente para {purpose}
+      {viaPlatform}. No pedimos datos de salud. Para limitar su uso o ejercer tus derechos de
+      acceso, rectificación, cancelación u oposición, {rightsContact}.
+    </>
+  );
+
+  if (variant === "compact") {
+    return (
+      <aside
+        aria-label="Aviso de privacidad simplificado"
+        className={cn(
+          "rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 text-[11px] leading-relaxed text-slate-600",
+          className,
+        )}
+      >
+        <p className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-slate-800">{responsibleName}</span> es responsable
+            de tus datos y los usa solo para {purpose}
+            {viaTripAgent ? " vía TripAgent MX" : ""}. {fullNoticeLink}.
+          </span>
+        </p>
+        <details className="group mt-1 pl-6">
+          <summary className="cursor-pointer list-none font-semibold text-slate-700 underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Ver aviso de privacidad simplificado</span>
+            <span className="hidden group-open:inline">Ocultar aviso</span>
+          </summary>
+          <p className="mt-1">
+            <span className="mr-1 font-semibold text-slate-800">
+              Aviso de privacidad simplificado.
+            </span>
+            {legalText}
+          </p>
+        </details>
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -65,23 +122,7 @@ export function SimplifiedPrivacyNotice({
         <span className={cn("font-semibold", isCard ? "mr-1 text-slate-800" : "text-slate-600")}>
           Aviso de privacidad simplificado.{" "}
         </span>
-        {responsibleName}
-        {address ? `, con domicilio en ${address},` : ""} es responsable de {dataCollected} y los
-        usa únicamente para {purpose}
-        {viaTripAgent ? ", utilizando la plataforma tecnológica TripAgent MX" : ""}. No pedimos
-        datos de salud. Para limitar su uso o ejercer tus derechos de acceso, rectificación,
-        cancelación u oposición, {rightsContact}. Consulta el{" "}
-        <a
-          href={fullNoticeHref}
-          {...(opensNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className={cn(
-            "font-semibold text-indigo-600 underline hover:text-indigo-700",
-            isCard && "underline-offset-2",
-          )}
-        >
-          Aviso de Privacidad integral
-        </a>
-        .
+        {legalText} Consulta el {fullNoticeLink}.
       </p>
     </aside>
   );
