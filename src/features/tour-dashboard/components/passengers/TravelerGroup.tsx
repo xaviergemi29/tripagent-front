@@ -26,6 +26,8 @@ interface TravelerGroupProps {
   onAssignSeatClick: (passengerId: string) => void;
   onAddPassengerClick: (titular: TitularRowOutput) => void;
   onRemovePassengerClick: (bookingId: string, passengerId: string, name: string) => void;
+  /** Baja del titular (elige nuevo titular o cancela la reserva completa). */
+  onRemoveTitularClick?: (titular: TitularRowOutput) => void;
   onRemoveGhostSlotClick: (bookingId: string) => void;
   onTransferPassengerClick?: (
     bookingId: string,
@@ -61,6 +63,7 @@ export function TravelerGroup({
   onAssignSeatClick,
   onAddPassengerClick,
   onRemovePassengerClick,
+  onRemoveTitularClick,
   onTransferPassengerClick,
   onDownloadReceiptClick,
   isHighlighted = false,
@@ -91,6 +94,7 @@ export function TravelerGroup({
         onAssignSeatClick={onAssignSeatClick}
         onDownloadReceiptClick={onDownloadReceiptClick}
         isHighlighted={isHighlighted}
+        onRemoveClick={onRemoveTitularClick ? () => onRemoveTitularClick(titular) : undefined}
         onTransferClick={() =>
           onTransferPassengerClick?.(
             titular.bookingId,

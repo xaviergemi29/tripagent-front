@@ -129,14 +129,16 @@ const cases = [
     name: "dar de baja a un acompañante",
     run: () => {
       const { result } = renderHook(() => useQuickRemovePassenger(), { wrapper });
-      act(() => result.current.mutate({ bookingId: ANA_BOOKING, passengerId: "p1" }));
+      act(() =>
+        result.current.mutate({ bookingId: ANA_BOOKING, passengerId: "p1", resolution: {} }),
+      );
     },
   },
   {
     name: "cancelar la reserva completa",
     run: () => {
       const { result } = renderHook(() => useCancelFullBooking(), { wrapper });
-      act(() => result.current.mutate({ bookingId: ANA_BOOKING, penaltyAmount: 0 }));
+      act(() => result.current.mutate({ bookingId: ANA_BOOKING, resolution: {} }));
     },
   },
 ];
@@ -180,7 +182,7 @@ describe("Grupo en actualización (baja y cancelación total)", () => {
     const view = render(<TourDashboardView tourId="t1" />, { wrapper });
     dashboardQuery.mockReturnValue(loaded({ isFetching: true }));
     const { result } = renderHook(() => useCancelFullBooking(), { wrapper });
-    await act(async () => result.current.mutate({ bookingId: ANA_BOOKING, penaltyAmount: 0 }));
+    await act(async () => result.current.mutate({ bookingId: ANA_BOOKING, resolution: {} }));
     view.rerender(<TourDashboardView tourId="t1" />);
     expect(screen.getAllByRole("status", { name: "Actualizando reserva" })).toHaveLength(2);
 

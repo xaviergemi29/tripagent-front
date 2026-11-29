@@ -36,7 +36,7 @@ describe("StaffShareView", () => {
     expect(items[0]).toHaveTextContent("Ana Torres Ruiz");
     expect(items[0]).toHaveTextContent("Titular");
     expect(items[0]).toHaveTextContent("Adulto");
-    expect(items[0]).toHaveTextContent("06:00 AM");
+    expect(items[0]).toHaveTextContent("6:00 AM");
     expect(items[0]).toHaveTextContent("Confirmado");
     expect(items[1]).toHaveTextContent("Niño");
     expect(items[1]).toHaveTextContent("Pendiente de anticipo");

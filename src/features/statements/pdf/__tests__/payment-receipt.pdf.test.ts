@@ -172,7 +172,7 @@ describe("Estado de Cuenta del Viajero (PDF)", () => {
 
     expect(text).toContain("Control Log");
     expect(text).toContain("12 de noviembre");
-    expect(text).toContain("02:45 PM");
+    expect(text).toContain("2:45 PM");
     expect(text).toContain("14 de noviembre");
     expect(text).toContain("15 de noviembre");
     expect(text).toContain("100% Registrados");
@@ -184,7 +184,7 @@ describe("Estado de Cuenta del Viajero (PDF)", () => {
   it("pasajeros: solo 'Hora:' en abordaje, asiento o [Pendiente], teléfono de 10 dígitos sin +52", () => {
     const text = pdfText(statement());
 
-    expect(text).toContain("Hora: 06:00 AM");
+    expect(text).toContain("Hora: 6:00 AM");
     expect(text).not.toContain("Cita");
     expect(printed(text, "Salida")).toBe(false);
     expect(text).toContain("#12");
@@ -194,7 +194,7 @@ describe("Estado de Cuenta del Viajero (PDF)", () => {
     expect(text).toContain("2 Viajeros");
   });
 
-  it("abonos: conceptos por orden, métodos normalizados, efectivo sin referencia, importes con +", () => {
+  it("abonos: conceptos por orden, métodos normalizados, referencia en cualquier método, importes con +", () => {
     const text = pdfText(statement());
 
     expect(text).toContain("Anticipo Apartado de Lugares");
@@ -202,9 +202,77 @@ describe("Estado de Cuenta del Viajero (PDF)", () => {
     expect(text).toContain("Transferencia");
     expect(text).toContain("Efectivo");
     expect(text).toContain("SPEI 99812");
-    expect(text).toContain("- Sin referencia -");
-    expect(text).not.toContain("Caja 1"); // pago en efectivo: nunca muestra referencia
+    expect(text).toContain("Caja 1"); // efectivo con referencia capturada: se imprime
+    expect(text).not.toContain("- Sin referencia -");
     expect(text).toContain("+$1,000.00");
+  });
+
+  it("referencia vacía o con solo espacios → '- Sin referencia -' (MXN y USD)", () => {
+    for (const currency of ["MXN", "USD"] as const) {
+      const text = pdfText(
+        statement({
+          currency,
+          payments: buildStatementPayments([
+            { date: "2026-11-01T19:10:00Z", amount: 100, method: "TRANSFER", reference: "  " },
+            { date: "2026-11-02T19:10:00Z", amount: 100, method: "CASH", reference: null },
+            { date: "2026-11-03T19:10:00Z", amount: 100, method: "CARD", reference: "Term. 4599" },
+          ]),
+        }),
+      );
+      expect(text).toContain("- Sin referencia -");
+      expect(text).toContain("Term. 4599");
+    }
+  });
+
+  it("conceptos y caja: lugares x precio + cargos = total; abonos - devoluciones = neto; saldo", () => {
+    const text = pdfText(
+      statement({
+        ledger: {
+          seats: 1,
+          unitPrice: 100,
+          baseActive: 100,
+          charges: [{ label: "Retención por cancelación", amount: 50 }],
+          totalObligation: 150,
+          paymentsTotal: 200,
+          refundsTotal: 70,
+          netPaid: 130,
+          balance: 20,
+        },
+      }),
+    );
+    expect(text).toContain("CONCEPTOS Y MOVIMIENTOS DE CAJA");
+    expect(text).toContain("1 lugar x $100.00 MXN");
+    expect(text).toContain("+ Retenci");
+    expect(text).toContain("Total de la reserva");
+    expect(text).toContain("+$200.00 MXN");
+    expect(text).toContain("-$70.00 MXN");
+    expect(text).toContain("Pagado neto");
+    expect(text).toContain("Saldo por pagar");
+    // Antes de la tabla de abonos (puede pasar a la página siguiente: se compara el orden).
+    expect(text.indexOf("CONCEPTOS Y MOVIMIENTOS")).toBeLessThan(
+      text.indexOf("TUS ABONOS REGISTRADOS"),
+    );
+  });
+
+  it("saldo a favor se rotula como tal; sin ledger no se dibuja la sección", () => {
+    const text = pdfText(
+      statement({
+        ledger: {
+          seats: 1,
+          unitPrice: 100,
+          baseActive: 100,
+          charges: [],
+          totalObligation: 100,
+          paymentsTotal: 170,
+          refundsTotal: 0,
+          netPaid: 170,
+          balance: -70,
+        },
+      }),
+    );
+    expect(text).toContain("Saldo a favor");
+    expect(text).not.toContain("Devoluciones");
+    expect(pdfText(statement())).not.toContain("CONCEPTOS Y MOVIMIENTOS");
   });
 
   it("no imprime Estado, moneda en el encabezado, concepto bancario ni políticas", () => {

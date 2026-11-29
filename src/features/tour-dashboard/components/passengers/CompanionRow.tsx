@@ -9,6 +9,7 @@ import {
   TransferMenu,
 } from "./traveler-row-cells";
 import { formatPhoneForDisplay } from "@/shared/utils/phone.util";
+import { formatBoardingPointLabel } from "@/shared/utils/boarding-point.util";
 
 type CompanionRowOutput = TitularRowOutput["companions"][number];
 
@@ -65,7 +66,9 @@ export function CompanionRow({
           />
         </td>
       )}
-      <td className="px-6 py-3 text-xs text-slate-400">{companion.boardingPoint || "—"}</td>
+      <td className="px-6 py-3 text-xs text-slate-400">
+        {formatBoardingPointLabel(companion) ?? "—"}
+      </td>
       <td className="px-6 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
         {formatPhoneForDisplay(companion.whatsapp) || "—"}
       </td>

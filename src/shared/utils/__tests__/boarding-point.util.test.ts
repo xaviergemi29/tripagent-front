@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveBoardingPointDisplay } from "../boarding-point.util";
+import { formatBoardingPointLabel, resolveBoardingPointDisplay } from "../boarding-point.util";
 
 describe("resolveBoardingPointDisplay", () => {
   it("prefiere el punto resuelto por la API (ubicación y hora)", () => {
@@ -21,5 +21,25 @@ describe("resolveBoardingPointDisplay", () => {
     ).toBeNull();
     expect(resolveBoardingPointDisplay({ boardingPoint: "   " })).toBeNull();
     expect(resolveBoardingPointDisplay({})).toBeNull();
+  });
+});
+
+describe("resolveBoardingPointDisplay / formatBoardingPointLabel: hora guardada", () => {
+  it("separa el formato guardado 'ubicación (HH:mm)' y lo muestra en 12 h", () => {
+    expect(resolveBoardingPointDisplay({ boardingPoint: "Plaza Américas (18:30)" })).toEqual({
+      location: "Plaza Américas",
+      time: "18:30",
+    });
+    expect(formatBoardingPointLabel({ boardingPoint: "Plaza Américas (18:30)" })).toBe(
+      "Plaza Américas · 6:30 PM",
+    );
+    expect(
+      formatBoardingPointLabel({
+        boardingPoint: "bp-1",
+        boardingPointDetails: { location: "Centro", time: "06:00" },
+      }),
+    ).toBe("Centro · 6:00 AM");
+    expect(formatBoardingPointLabel({ boardingPoint: "Gasolinera" })).toBe("Gasolinera");
+    expect(formatBoardingPointLabel({ boardingPoint: null })).toBeNull();
   });
 });

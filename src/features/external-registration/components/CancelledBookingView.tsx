@@ -17,7 +17,10 @@ export interface CancelledBookingData {
     reason: TourCancellationReason | null;
     cancelledAt: string | null;
   };
-  /** Solo cuando canceló la agencia; null si canceló el cliente (no hay devolución). */
+  /**
+   * Montos agregados del libro contable (cancele la agencia o el cliente): abonado, retenido,
+   * devuelto y por devolver. Sin abonos individuales ni nombres.
+   */
   refund?: {
     paidAmount: number;
     retainedAmount: number;
@@ -33,8 +36,9 @@ interface CancelledBookingViewProps {
 }
 
 /**
- * Reserva cancelada en el Magic Link. Si la canceló la agencia (decisión del PM, 2026-11-14) muestra
- * el aviso con el motivo y el estado de la devolución de su dinero; si no, el mensaje genérico.
+ * Reserva cancelada en el Magic Link. Si la canceló la agencia muestra el aviso con el motivo; si la
+ * canceló el cliente, el mensaje genérico. En ambos casos, con dinero abonado, el resumen agregado:
+ * abonado, retenido por la agencia, devuelto y lo que falta por devolver.
  */
 export function CancelledBookingView({ agency, data }: CancelledBookingViewProps) {
   const cancellation = data?.cancellation;
@@ -89,16 +93,14 @@ export function CancelledBookingView({ agency, data }: CancelledBookingViewProps
         ) : (
           <div className="space-y-2">
             <h2 className="text-xl font-bold text-slate-900">Reservación cancelada</h2>
-            {/* Decisión del PM (2026-11-14): si canceló el cliente no hay devolución en efectivo; no
-                se muestran montos para no generar expectativas de reembolso. */}
             <p className="text-sm leading-relaxed text-slate-500">
-              Tu reservación fue cancelada y se aplicó la penalización correspondiente según las
-              políticas de {agency?.name ?? "la agencia"}.
+              Tu reservación fue cancelada conforme a las políticas de{" "}
+              {agency?.name ?? "la agencia"}.
             </p>
           </div>
         )}
 
-        {byAgency && refund && refund.paidAmount > 0 && (
+        {refund && refund.paidAmount > 0 && (
           <dl className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-sm">
             <div className="flex justify-between">
               <dt className="text-slate-500">Total abonado</dt>
@@ -106,9 +108,17 @@ export function CancelledBookingView({ agency, data }: CancelledBookingViewProps
                 {formatCurrency(refund.paidAmount, { currency })}
               </dd>
             </div>
+            {refund.retainedAmount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-slate-500">Retenido por la agencia</dt>
+                <dd className="font-semibold text-amber-700">
+                  {formatCurrency(refund.retainedAmount, { currency })}
+                </dd>
+              </div>
+            )}
             {refund.refundedAmount > 0 && (
               <div className="flex justify-between">
-                <dt className="text-slate-500">Reembolsado</dt>
+                <dt className="text-slate-500">Devuelto</dt>
                 <dd className="font-semibold text-emerald-700">
                   {formatCurrency(refund.refundedAmount, { currency })}
                 </dd>
@@ -124,10 +134,11 @@ export function CancelledBookingView({ agency, data }: CancelledBookingViewProps
                 ) : refund.refundStatus === REFUND_STATUS.PENDING ? (
                   <span className="inline-flex flex-col items-end text-amber-700">
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-4 w-4" /> En proceso de transferencia SPEI
+                      <Clock className="h-4 w-4" />{" "}
+                      {byAgency ? "En proceso de transferencia SPEI" : "Devolución en proceso"}
                     </span>
                     <span className="text-xs font-medium text-slate-500">
-                      Pendiente: {formatCurrency(refund.refundableAmount, { currency })}
+                      Por devolver: {formatCurrency(refund.refundableAmount, { currency })}
                     </span>
                   </span>
                 ) : (
@@ -138,7 +149,7 @@ export function CancelledBookingView({ agency, data }: CancelledBookingViewProps
           </dl>
         )}
 
-        {byAgency && (
+        {(byAgency || (refund?.refundableAmount ?? 0) > 0) && (
           <p className="text-xs text-slate-500">
             Si tienes dudas sobre tu devolución, contacta directamente a{" "}
             {agency?.name ?? "la agencia"}.

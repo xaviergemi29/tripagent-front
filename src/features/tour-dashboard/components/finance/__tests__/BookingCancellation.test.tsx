@@ -1,155 +1,253 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TravelerDetailDrawer } from "../TravelerDetailDrawer";
 
-// Cancelación de la reserva completa desde el drawer del titular (2026-11-17). La baja de un
-// acompañante se prueba en `passengers/__tests__/RemovePassengerDialog.test.tsx`. Las reglas de dinero las aplica la API (`test/financial-flows.test.ts`); aquí se
-// revisa lo que la interfaz envía y lo que le explica al operador.
+// Drawer financiero del titular: libro contable (métricas y línea de tiempo), anular cargos,
+// devolución del saldo a favor y cancelación total con el modal de resolución. Los topes y la
+// ecuación los aplica la API (`test/financial-flows.test.ts`); aquí se revisa lo que se muestra y
+// lo que se envía. El modal de resolución tiene sus propias pruebas.
 
 const cancelFullBooking = vi.fn();
+const voidCharge = vi.fn();
 vi.mock("@/features/tour-dashboard/hooks/useBookingActions", () => ({
   useCancelFullBooking: () => ({ mutate: cancelFullBooking, isPending: false }),
+  useVoidCharge: () => ({ mutate: voidCharge, isPending: false }),
 }));
 vi.mock("@/features/tour-dashboard/hooks/usePayments", () => ({
   useCreatePayment: () => ({ mutate: vi.fn(), isPending: false }),
   useVoidPayment: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-// Reserva de 3 lugares de $1,000 USD ($3,000) con $1,500 abonados.
-const titular = (paidAmount = 1500) =>
+// 2 lugares de $100 con una baja retenida en $50: total $150, pagado neto $200 → $50 a favor.
+const titular = (overrides: Record<string, unknown> = {}) =>
   ({
     id: "trav-1",
     bookingId: "book-1",
     role: "TITULAR",
     fullName: "Ana Torres",
     whatsapp: "+522281234567",
-    payments: [],
-    balance: 3000 - paidAmount,
-    paidAmount,
-    totalPrice: 3000,
-    unitPrice: 1000,
+    bookingStatus: "CONFIRMED",
+    paidAmount: 200,
+    balance: 0,
+    retainedPenaltyTotal: 50,
+    refundableSurplus: 50,
+    unitPrice: 100,
+    groupSize: 1,
     companions: [],
+    payments: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        amount: 250,
+        method: "TRANSFER",
+        type: "PAYMENT",
+        createdAt: "2026-11-20T10:00:00.000Z",
+        referenceInfo: "SPEI 0042",
+        registeredBy: "Laura",
+        amountUSD: null,
+        amountMXN: null,
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        amount: -250,
+        method: "TRANSFER",
+        type: "VOID",
+        voidedPaymentId: "11111111-1111-4111-8111-111111111111",
+        createdAt: "2026-11-20T11:00:00.000Z",
+        referenceInfo: "Anulación: Monto equivocado",
+        amountUSD: null,
+        amountMXN: null,
+      },
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        amount: 200,
+        method: "CASH",
+        type: "PAYMENT",
+        createdAt: "2026-11-20T12:00:00.000Z",
+        referenceInfo: "Recibo 7",
+        amountUSD: null,
+        amountMXN: null,
+      },
+    ],
+    ledger: {
+      seats: 1,
+      unitPrice: 100,
+      baseActive: 100,
+      charges: [
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          type: "CANCELLATION_RETENTION",
+          amount: 50,
+          mxnEquivalent: null,
+          reason: "Política de cancelación",
+          passengerName: "Leo Torres",
+          createdAt: "2026-11-21T09:00:00.000Z",
+          createdBy: "Laura",
+          voidedAt: null,
+        },
+      ],
+      chargesTotal: 50,
+      totalObligation: 150,
+      netPaid: 200,
+      balance: -50,
+      refundableSurplus: 50,
+    },
+    ...overrides,
   }) as never;
 
-const openCancellation = async (user: ReturnType<typeof userEvent.setup>, paidAmount?: number) => {
+const renderDrawer = (props: Partial<Parameters<typeof TravelerDetailDrawer>[0]> = {}) =>
   render(
     <TravelerDetailDrawer
       tourId="t1"
-      tourCurrency="USD"
-      traveler={titular(paidAmount)}
+      tourCurrency="MXN"
+      traveler={titular()}
       isOpen
       onClose={vi.fn()}
+      {...props}
     />,
   );
-  await user.click(screen.getByRole("button", { name: "Cancelar Reserva Completa (Todos)" }));
-};
 
-const confirmButton = () => screen.getByRole("button", { name: "Confirmar Baja" });
+beforeEach(() => {
+  cancelFullBooking.mockClear();
+  voidCharge.mockClear();
+});
 
-beforeEach(() => cancelFullBooking.mockClear());
-
-describe("Cancelar la reserva completa", () => {
-  it('"Sin Devolución" retiene TODO lo abonado del grupo (antes, el precio de un lugar)', async () => {
-    const user = userEvent.setup();
-    await openCancellation(user);
-    expect(screen.getByText(/Se retendrá todo lo abonado \(\$1,500\.00 USD\)/)).toBeInTheDocument();
-
-    await user.click(confirmButton());
-
-    expect(cancelFullBooking).toHaveBeenCalledWith({ bookingId: "book-1", penaltyAmount: 1500 });
+describe("Drawer financiero: libro contable de la reserva", () => {
+  it("muestra 3 métricas: total con lugares + retención, pagado neto y saldo a favor", () => {
+    renderDrawer();
+    const summary = screen.getByLabelText("Resumen de la reserva");
+    expect(within(summary).getByText("$150.00 MXN")).toBeInTheDocument();
+    expect(within(summary).getByText("$200.00 MXN")).toBeInTheDocument();
+    expect(screen.getByText("$100.00 MXN lugares + $50.00 MXN retención")).toBeInTheDocument();
+    expect(screen.getByText("Saldo a favor")).toBeInTheDocument();
   });
 
-  it('"Sin Devolución" sin abonos: se cancela sin retención', async () => {
-    const user = userEvent.setup();
-    await openCancellation(user, 0);
-    expect(
-      screen.getByText(/Sin abonos registrados: se cancela sin retención/),
-    ).toBeInTheDocument();
-
-    await user.click(confirmButton());
-
-    expect(cancelFullBooking).toHaveBeenCalledWith({ bookingId: "book-1", penaltyAmount: 0 });
+  it("línea de tiempo cronológica: abono anulado y su VOID tachados, cargo con pasajero y usuario", () => {
+    renderDrawer();
+    const items = within(
+      screen.getByRole("list", { name: "Movimientos de la reserva" }),
+    ).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Abono"),
+      expect.stringContaining("Anulación de abono"),
+      expect.stringContaining("Abono"),
+      expect.stringContaining("Retención por cancelación"),
+    ]);
+    expect(items[0]).toHaveTextContent("Anulado");
+    expect(items[0]).toHaveTextContent("Ref.: SPEI 0042");
+    expect(items[0]).toHaveTextContent("Laura");
+    expect(items[1]).toHaveTextContent("Anulación: Monto equivocado");
+    expect(items[2]).toHaveTextContent("Ref.: Recibo 7");
+    expect(items[3]).toHaveTextContent("Pasajero: Leo Torres");
+    expect(items[3]).toHaveTextContent("+$50.00 MXN");
+    // Solo el abono vigente se puede anular.
+    expect(screen.getAllByRole("button", { name: "Anular abono" })).toHaveLength(1);
   });
 
-  it("la retención manual parte de lo abonado, en la moneda del tour, y no puede ser menor", async () => {
+  it("anula un cargo con motivo obligatorio", async () => {
     const user = userEvent.setup();
-    await openCancellation(user);
-    await user.click(screen.getByText('Aplicar política "Sin Devolución"'));
+    renderDrawer();
+    await user.click(screen.getByRole("button", { name: "Anular cargo" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Anular cargo" }));
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(/mínimo 3 caracteres/);
+    expect(voidCharge).not.toHaveBeenCalled();
 
-    // Antes decía "(MXN)" aunque el tour fuera en dólares, y partía de $0.
-    const retention = screen.getByLabelText("Retención manual (USD)");
-    expect(retention).toHaveValue(1500);
+    await user.type(within(dialog).getByLabelText("Motivo"), "Capturado por error");
+    await user.click(within(dialog).getByRole("button", { name: "Anular cargo" }));
+    expect(voidCharge).toHaveBeenCalledWith(
+      {
+        bookingId: "book-1",
+        chargeId: "44444444-4444-4444-8444-444444444444",
+        data: { reason: "Capturado por error" },
+      },
+      expect.anything(),
+    );
+  });
 
-    await user.clear(retention);
-    await user.type(retention, "1000");
-    expect(
-      screen.getByText(/No puede ser menor a lo ya abonado \(\$1,500\.00 USD\)/),
-    ).toBeVisible();
-    expect(confirmButton()).toBeDisabled();
+  it("con saldo a favor ofrece Registrar Devolución; en Modo Auditoría, no", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderDrawer();
+    expect(screen.getByRole("note")).toHaveTextContent("A devolver al titular$50.00 MXN");
+    await user.click(screen.getByRole("button", { name: /Registrar Devolución/ }));
+    expect(await screen.findByText("Registrar Reembolso")).toBeInTheDocument();
+    unmount();
 
-    await user.clear(retention);
-    await user.type(retention, "3500");
-    expect(screen.getByText(/No puede superar el total de la reserva/)).toBeVisible();
-    expect(confirmButton()).toBeDisabled();
-
-    await user.clear(retention);
-    await user.type(retention, "2000");
-    await user.click(confirmButton());
-    expect(cancelFullBooking).toHaveBeenCalledWith({ bookingId: "book-1", penaltyAmount: 2000 });
+    renderDrawer({ isAuditMode: true });
+    expect(screen.getByRole("note")).toHaveTextContent("$50.00 MXN");
+    expect(screen.queryByRole("button", { name: /Registrar Devolución/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Anular cargo" })).not.toBeInTheDocument();
   });
 });
 
-describe("Estado de cuenta: retenciones por bajas y saldo a devolver (FLUJO-RES-004)", () => {
-  // Tras una baja con $250 retenidos: total $2,250 con $3,000 abonados → $750 a devolver.
-  const withSurplus = {
-    id: "trav-1",
-    bookingId: "book-1",
-    role: "TITULAR",
-    fullName: "Ana Torres",
-    whatsapp: "+522281234567",
-    payments: [],
-    paidAmount: 3000,
-    balance: 0,
-    retainedPenaltyTotal: 250,
-    refundableSurplus: 750,
-    unitPrice: 1000,
-    companions: [],
-  } as never;
-
-  it("muestra el total ajustado con la retención y el bloque a devolver con su botón", async () => {
+describe("Cancelar la reserva completa (modal de resolución)", () => {
+  it("retener todo lo disponible cierra la reserva en $0 y envía la resolución", async () => {
     const user = userEvent.setup();
-    render(
-      <TravelerDetailDrawer
-        tourId="t1"
-        tourCurrency="MXN"
-        traveler={withSurplus}
-        isOpen
-        onClose={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("$2,250.00 MXN")).toBeInTheDocument();
-    expect(screen.getByText(/Incluye \$250\.00 MXN de/)).toBeInTheDocument();
-    const block = screen.getByRole("note");
-    expect(block).toHaveTextContent("A devolver al titular");
-    expect(block).toHaveTextContent("$750.00 MXN");
+    renderDrawer({
+      traveler: titular({
+        refundableSurplus: 0,
+        retainedPenaltyTotal: 0,
+        ledger: {
+          seats: 2,
+          unitPrice: 100,
+          baseActive: 200,
+          charges: [],
+          chargesTotal: 0,
+          totalObligation: 200,
+          netPaid: 100,
+          balance: 100,
+          refundableSurplus: 0,
+        },
+      }),
+    });
+    await user.click(screen.getByRole("button", { name: "Cancelar Reserva Completa (Todos)" }));
+    const dialog = await screen.findByRole("dialog");
+    // Al cancelar todo no se ofrece "Transferir saldo a la reserva".
+    expect(
+      within(dialog).queryByRole("button", { name: "Transferir saldo a la reserva" }),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Retener como penalización" }));
+    expect(within(dialog).getByTestId("resolution-preview-balance")).toHaveTextContent("$0.00");
 
-    await user.click(screen.getByRole("button", { name: "Registrar devolución" }));
-    expect(await screen.findByText("Registrar Reembolso")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Confirmar cancelación" }));
+    expect(cancelFullBooking).toHaveBeenCalledWith(
+      {
+        bookingId: "book-1",
+        tourId: "t1",
+        resolution: { resolutionType: "RETAIN_PENALTY", retentionAmount: 100 },
+      },
+      expect.anything(),
+    );
   });
 
-  it("en Modo Auditoría muestra el saldo, pero no ofrece registrar la devolución", () => {
-    render(
-      <TravelerDetailDrawer
-        tourId="t1"
-        tourCurrency="MXN"
-        traveler={withSurplus}
-        isOpen
-        isAuditMode
-        onClose={vi.fn()}
-      />,
+  it("sin dinero disponible: confirmación simple sin montos", async () => {
+    const user = userEvent.setup();
+    renderDrawer({
+      traveler: titular({
+        payments: [],
+        refundableSurplus: 0,
+        retainedPenaltyTotal: 0,
+        ledger: {
+          seats: 2,
+          unitPrice: 100,
+          baseActive: 200,
+          charges: [],
+          chargesTotal: 0,
+          totalObligation: 200,
+          netPaid: 0,
+          balance: 200,
+          refundableSurplus: 0,
+        },
+      }),
+    });
+    await user.click(screen.getByRole("button", { name: "Cancelar Reserva Completa (Todos)" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/No hay dinero disponible/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Retención/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Confirmar cancelación" }));
+    expect(cancelFullBooking).toHaveBeenCalledWith(
+      { bookingId: "book-1", tourId: "t1", resolution: {} },
+      expect.anything(),
     );
-    expect(screen.getByRole("note")).toHaveTextContent("$750.00 MXN");
-    expect(screen.queryByRole("button", { name: "Registrar devolución" })).not.toBeInTheDocument();
   });
 });

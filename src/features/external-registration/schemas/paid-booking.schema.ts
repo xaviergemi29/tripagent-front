@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CURRENCIES, PASSENGER_STATUSES } from "@/shared/constants/domain.constants";
 import { publicBankAccountOutputSchema } from "@/shared/schemas/bank-account.schema";
+import { bookingStatementOutputSchema } from "@/shared/schemas/booking-statement.schema";
 
 /**
  * Respuesta de `GET /magic-tokens/:token/validate` cuando `flowState = "PAID"`
@@ -49,6 +50,8 @@ export const paidBookingOutputSchema = z.object({
     remainingBalance: z.number(),
     status: z.string(),
   }),
+  /** Estado de cuenta del libro contable (conceptos y caja); opcional en respuestas anteriores. */
+  statement: bookingStatementOutputSchema.optional(),
   passengers: z.array(paidPassengerOutputSchema),
   /** Algún pasajero activo es Niño o menor de 18 (aviso del Art. 58, fr. X Ter, LGT). */
   hasMinors: z.boolean().optional(),

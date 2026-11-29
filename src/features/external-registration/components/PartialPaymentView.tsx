@@ -23,6 +23,7 @@ export function PartialPaymentView({
   tourInfo,
   groupSize,
   financials,
+  statement,
   paymentHistory = [],
   passengers = [],
   agency,
@@ -87,6 +88,7 @@ export function PartialPaymentView({
         tourInfo={tourInfo}
         groupSize={groupSize}
         financials={financials}
+        statement={statement}
         paymentHistory={paymentHistory}
         passengers={passengers}
         agency={agency}

@@ -130,7 +130,7 @@ describe("PartialPaymentView: dónde hacer tus próximos pagos", () => {
     expect(screen.getByRole("button", { name: "Copiar CLABE Interbancaria" })).toBeInTheDocument();
   });
 
-  it("dos cuentas: ambas en orden, la tarjeta solo en la que la tiene", () => {
+  it("dos cuentas: ambas en orden, sin número de tarjeta (OBS-030)", () => {
     renderView({
       agency: {
         name: "Bruji Tours",
@@ -155,5 +155,65 @@ describe("PartialPaymentView: dónde hacer tus próximos pagos", () => {
   it("sin cuentas no se dibuja la tarjeta de próximos pagos", () => {
     renderView({ agency: { name: "Bruji Tours", phone: "+522288492011", bankAccounts: [] } });
     expect(nextPayments()).not.toBeInTheDocument();
+  });
+});
+
+describe("PartialPaymentView: estado de cuenta y referencias", () => {
+  it("desglose del libro contable, sin nombres del pasajero dado de baja", () => {
+    renderView({
+      financials: {
+        totalAmount: 2250,
+        amountPaid: 1000,
+        remainingBalance: 1250,
+        status: "PARTIAL",
+      },
+      statement: {
+        concepts: {
+          seats: 1,
+          unitPrice: 2000,
+          baseActive: 2000,
+          charges: [
+            { type: "CANCELLATION_RETENTION", amount: 250, createdAt: "2026-11-20T10:00:00Z" },
+          ],
+          totalObligation: 2250,
+        },
+        cash: { paymentsTotal: 1500, refundsTotal: 500, netPaid: 1000 },
+        balance: 1250,
+      },
+    });
+    const breakdown = screen.getByRole("region", { name: "Desglose del estado de cuenta" });
+    expect(breakdown).toHaveTextContent("+ Retención por cancelación$250.00 MXN");
+    expect(breakdown).toHaveTextContent("Pagado neto$1,000.00 MXN");
+    expect(breakdown).toHaveTextContent("Saldo por pagar$1,250.00 MXN");
+  });
+
+  it("saldo a favor: se rotula como tal", () => {
+    renderView({
+      statement: {
+        concepts: { seats: 1, unitPrice: 100, baseActive: 100, charges: [], totalObligation: 100 },
+        cash: { paymentsTotal: 170, refundsTotal: 0, netPaid: 170 },
+        balance: -70,
+      },
+    });
+    expect(screen.getByRole("region", { name: "Desglose del estado de cuenta" })).toHaveTextContent(
+      "Saldo a favor$70.00 MXN",
+    );
+  });
+
+  it("muestra la referencia capturada de cada abono, también en efectivo", () => {
+    renderView({
+      paymentHistory: [
+        {
+          id: "p1",
+          date: "2026-11-01T10:00:00Z",
+          amount: 500,
+          method: "CASH",
+          reference: "Recibo 7",
+        },
+        { id: "p2", date: "2026-11-02T10:00:00Z", amount: 500, method: "TRANSFER", reference: "" },
+      ],
+    });
+    expect(screen.getByText("Ref.: Recibo 7")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Ref\.:/)).toHaveLength(1);
   });
 });

@@ -11,6 +11,7 @@ import {
   PASSENGER_ROLES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
+  PAYMENT_TYPES,
   FORM_STATUSES,
   REFUND_STATUSES,
   TOUR_CANCELLATION_REASONS,
@@ -28,7 +29,8 @@ export const passengerRoleSchema = z.enum(PASSENGER_ROLES);
 // schema esperaba "ACTIVO", que la API nunca envía.
 export const temporalStatusSchema = z.enum(TOUR_TEMPORAL_STATUSES);
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
-export const paymentTypeSchema = z.enum(["PAYMENT", "REFUND"]);
+// VOID = contra-asiento de un abono anulado (`voidedPaymentId` apunta al abono).
+export const paymentTypeSchema = z.enum(PAYMENT_TYPES);
 
 /** Punto de abordaje configurado en el tour, resuelto por la API (regla del manifiesto). */
 export const boardingPointDetailsSchema = z
@@ -47,6 +49,39 @@ export const paymentRecordSchema = z.object({
   amountUSD: z.number().nullable(),
   amountMXN: z.number().nullable(),
   exchangeRate: z.number().nullable().optional(),
+  /** Solo en `type: VOID`: el abono que anula. */
+  voidedPaymentId: z.string().nullable().optional(),
+});
+
+/** Cargo de la reserva (retención por cancelación); `voidedAt` no nulo = anulado. */
+export const bookingChargeSchema = z.object({
+  id: z.uuid(),
+  type: z.string(),
+  amount: z.number(),
+  /** Equivalente en pesos (tours USD). */
+  mxnEquivalent: z.number().nullable().optional(),
+  reason: z.string().nullable().optional(),
+  /** Pasajero dado de baja que originó el cargo (solo lo ve el operador). */
+  passengerName: z.string().nullable().optional(),
+  createdAt: z.string(),
+  createdBy: z.string().nullable().optional(),
+  voidedAt: z.string().nullable().optional(),
+});
+
+/**
+ * Libro contable de la reserva (lo calcula la API): obligación = lugares × precio pactado + cargos
+ * vigentes; pagado neto = abonos vigentes − devoluciones; `balance` < 0 = saldo a favor.
+ */
+export const bookingLedgerSchema = z.object({
+  seats: z.number(),
+  unitPrice: z.number(),
+  baseActive: z.number(),
+  charges: z.array(bookingChargeSchema).default([]),
+  chargesTotal: z.number(),
+  totalObligation: z.number(),
+  netPaid: z.number(),
+  balance: z.number(),
+  refundableSurplus: z.number(),
 });
 
 export const companionSchema = z.object({
@@ -60,6 +95,8 @@ export const companionSchema = z.object({
   seatLabel: z.string().nullable(),
   boardingPoint: z.string().nullable(),
   boardingPointDetails: boardingPointDetailsSchema,
+  /** CHILD o menor de 18 hoy (lo calcula la API); no puede ser titular. Opcional: API anterior. */
+  isMinor: z.boolean().optional(),
 });
 
 export const titularSchema = z.object({
@@ -85,12 +122,11 @@ export const titularSchema = z.object({
   paymentStatus: paymentStatusSchema,
   paidAmount: z.number(),
   balance: z.number(),
-  /**
-   * Bajas de acompañantes (FLUJO-RES-004, 2026-11-17): retenciones acumuladas en el total y saldo a
-   * devolver al titular (abonado − total). Los calcula la API; opcionales por compatibilidad.
-   */
+  /** Cargos vigentes (= `ledger.chargesTotal`) y saldo a favor del titular; los calcula la API. */
   retainedPenaltyTotal: z.number().optional(),
   refundableSurplus: z.number().optional(),
+  /** Libro contable de la reserva (opcional en respuestas anteriores). */
+  ledger: bookingLedgerSchema.optional(),
   equivalentMXN: z.number().nullable().optional(),
 
   payments: z.array(paymentRecordSchema).default([]),
@@ -112,6 +148,25 @@ export const tourMetricsSchema = z.object({
     assigned: z.number(),
     unassigned: z.number(),
   }),
+  /** Corte de caja del tour: obligaciones (lugares, retenciones) separadas de la caja. */
+  cashSummary: z
+    .object({
+      seatObligations: z.number(),
+      retentionCharges: z.number(),
+      paymentsIn: z.number(),
+      refundsOut: z.number(),
+      netCollected: z.number(),
+      /** Equivalentes en pesos (solo tours USD). */
+      mxn: z
+        .object({
+          retentionCharges: z.number(),
+          paymentsIn: z.number(),
+          refundsOut: z.number(),
+          netCollected: z.number(),
+        })
+        .nullable(),
+    })
+    .optional(),
 });
 
 // Unidad de la agencia (`GET /vehicles` y `vehicle` del dashboard). `templateId` = plantilla del
@@ -192,6 +247,9 @@ export const tourDashboardOutputSchema = z.object({
 export type { FormStatus } from "@/shared/constants/domain.constants";
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 export type PaymentRecordOutput = z.infer<typeof paymentRecordSchema>;
+export type BookingChargeOutput = z.infer<typeof bookingChargeSchema>;
+export type BookingLedgerOutput = z.infer<typeof bookingLedgerSchema>;
+export type CashSummaryOutput = NonNullable<z.infer<typeof tourMetricsSchema>["cashSummary"]>;
 export type CompanionOutput = z.infer<typeof companionSchema>;
 export type TitularRowOutput = z.infer<typeof titularSchema>;
 export type TourMetrics = z.infer<typeof tourMetricsSchema>;

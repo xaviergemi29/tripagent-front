@@ -37,9 +37,7 @@ describe("/s/[token]", () => {
     expect(screen.getByRole("heading", { name: "Zacatlán de las manzanas" })).toBeInTheDocument();
     expect(screen.getByText("Viajes Xalapa")).toBeInTheDocument();
     expect(screen.getByText("Enlace para staff")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Vigente hasta 15 de diciembre de 2026 a las 11:59/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Vigente hasta 15 de diciembre de 2026, 11:59 PM/)).toBeInTheDocument();
     expect(screen.getByText("Ana T.")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/2281234567|4321/);
     expect(vi.mocked(fetch).mock.calls[0][1]).toMatchObject({ cache: "no-store" });

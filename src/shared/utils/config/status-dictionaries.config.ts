@@ -1,7 +1,9 @@
 import type { TourCancellationReason } from "@/shared/constants/domain.constants";
 import type {
   AgencyRole,
+  BookingChargeType,
   BookingPaymentStatus,
+  CancellationResolutionType,
   FormStatus,
   PassengerRole,
   PaymentMethod,
@@ -65,6 +67,22 @@ export const PAYMENT_METHOD_LABEL_DICT: Record<PaymentMethod, string> = {
 /** Texto del método de pago para el cliente; tolera valores fuera del enum. */
 export const getPaymentMethodText = (method?: string | null): string =>
   PAYMENT_METHOD_LABEL_DICT[(method ?? "").toUpperCase() as PaymentMethod] ?? (method || "Pago");
+
+/** Concepto de un cargo de la reserva (Drawer financiero, Magic Link y estado de cuenta PDF). */
+export const BOOKING_CHARGE_TYPE_DICT: Record<BookingChargeType, string> = {
+  CANCELLATION_RETENTION: "Retención por cancelación",
+};
+
+/** Texto de un cargo; tolera tipos que el front aún no conoce. */
+export const getBookingChargeText = (type?: string | null): string =>
+  BOOKING_CHARGE_TYPE_DICT[type as BookingChargeType] ?? "Cargo";
+
+/** Presets del modal de resolución al cancelar lugares. */
+export const CANCELLATION_RESOLUTION_DICT: Record<CancellationResolutionType, string> = {
+  RETAIN_PENALTY: "Retener como penalización",
+  TRANSFER_TO_BOOKING: "Transferir saldo a la reserva",
+  REFUND: "Devolver al cliente",
+};
 
 // Rol del pasajero dentro de su reserva (titular o acompañante)
 export const PASSENGER_ROLE_DICT: Record<PassengerRole, string> = {

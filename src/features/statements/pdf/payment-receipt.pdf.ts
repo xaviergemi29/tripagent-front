@@ -4,12 +4,12 @@ import {
   type Currency,
   DEFAULT_CURRENCY,
   PASSENGER_ROLE,
-  PAYMENT_METHOD,
 } from "@/shared/constants/domain.constants";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import { hexToRgb, type RgbTuple } from "@/shared/utils/color.util";
 import {
   formatForDateInput,
+  formatInstantTime,
   formatPickupTime,
   formatShortDateTime,
   formatSpanishLongDate,
@@ -111,8 +111,28 @@ export interface StatementPDFData {
     balanceDue: number;
     /** Solo abonos válidos (sin anulaciones ni el abono anulado), en orden cronológico. */
     payments: PaymentItem[];
+    /**
+     * Desglose del libro contable de la reserva (lo calcula la API): Conceptos (lugares × precio +
+     * cargos = total) y Movimientos de caja (abonos − devoluciones = pagado neto) + saldo. Se
+     * imprime en su propia sección, antes de la tabla de abonos. Omitido → no se dibuja.
+     */
+    ledger?: StatementLedger;
   };
   emissionDate?: Date | string;
+}
+
+/** Desglose del estado de cuenta: los cargos ya traen su concepto (sin nombre del pasajero). */
+export interface StatementLedger {
+  seats: number;
+  unitPrice: number;
+  baseActive: number;
+  charges: Array<{ label: string; amount: number }>;
+  totalObligation: number;
+  paymentsTotal: number;
+  refundsTotal: number;
+  netPaid: number;
+  /** > 0 por pagar, < 0 saldo a favor del cliente. */
+  balance: number;
 }
 
 /**
@@ -193,12 +213,11 @@ const toPdfSafeText = (text: string): string =>
 /** `jspdf-autotable` agrega `lastAutoTable` al documento en runtime, pero no lo declara. */
 type JsPDFWithAutoTable = jsPDF & { lastAutoTable: { finalY: number } };
 
-/** "Jueves, 12 de noviembre • 02:45 PM" con los formateadores del proyecto. */
+/** "Jueves, 12 de noviembre • 2:45 PM" con los formateadores del proyecto. */
 const formatEmission = (value?: Date | string): string => {
   const date = value ? new Date(value) : new Date();
   const safe = isNaN(date.getTime()) ? new Date() : date;
-  const time = `${String(safe.getHours()).padStart(2, "0")}:${String(safe.getMinutes()).padStart(2, "0")}`;
-  return `${formatSpanishLongDate(formatForDateInput(safe))} • ${formatPickupTime(time)}`;
+  return `${formatSpanishLongDate(formatForDateInput(safe))} • ${formatInstantTime(safe)}`;
 };
 
 // ============================================================================
@@ -681,6 +700,84 @@ export function createPaymentReceiptDocument(
   y = cardY + cardHeight + 10;
 
   // ==========================================================================
+  // D.2 Conceptos y movimientos de caja (libro contable de la reserva)
+  // ==========================================================================
+  const ledger = financials.ledger;
+  if (ledger) {
+    if (y > pageHeight - FOOTER_SPACE - 45) {
+      doc.addPage();
+      y = CONTINUATION_TOP + 4;
+    }
+    sectionHeader("CONCEPTOS Y MOVIMIENTOS DE CAJA", "Cómo se forma tu saldo", y);
+    const groupRow = (label: string) => [
+      {
+        content: label,
+        colSpan: 2,
+        styles: { fontStyle: "bold" as const, textColor: SLATE_500, fillColor: SLATE_50 },
+      },
+    ];
+    const totalRow = (label: string, value: string) => [
+      { content: label, styles: { fontStyle: "bold" as const, textColor: SLATE_900 } },
+      { content: value, styles: { fontStyle: "bold" as const, textColor: SLATE_900 } },
+    ];
+    const balanceLabel =
+      ledger.balance > 0 ? "Saldo por pagar" : ledger.balance < 0 ? "Saldo a favor" : "Saldo";
+    autoTable(doc, {
+      startY: y + 8,
+      body: [
+        groupRow("CONCEPTOS"),
+        [
+          `${ledger.seats} ${ledger.seats === 1 ? "lugar" : "lugares"} x ${money(ledger.unitPrice)}`,
+          money(ledger.baseActive),
+        ],
+        ...ledger.charges.map((charge) => [
+          {
+            content: `+ ${toPdfSafeText(charge.label)}`,
+            styles: { textColor: AMBER_600, fillColor: AMBER_50 },
+          },
+          {
+            content: money(charge.amount),
+            styles: { textColor: AMBER_600, fillColor: AMBER_50 },
+          },
+        ]),
+        totalRow("Total de la reserva", money(ledger.totalObligation)),
+        groupRow("MOVIMIENTOS DE CAJA"),
+        [
+          "Abonos recibidos",
+          { content: `+${money(ledger.paymentsTotal)}`, styles: { textColor: EMERALD_600 } },
+        ],
+        ...(ledger.refundsTotal > 0
+          ? [
+              [
+                "Devoluciones",
+                { content: `-${money(ledger.refundsTotal)}`, styles: { textColor: BLUE_600 } },
+              ],
+            ]
+          : []),
+        totalRow("Pagado neto", money(ledger.netPaid)),
+        totalRow(balanceLabel, money(Math.abs(ledger.balance))),
+      ],
+      theme: "plain",
+      styles: {
+        font: "helvetica",
+        fontSize: 8,
+        cellPadding: 2.3,
+        textColor: SLATE_700,
+        lineColor: SLATE_100,
+        lineWidth: 0.2,
+        valign: "middle",
+      },
+      columnStyles: {
+        0: { cellWidth: "auto" },
+        1: { cellWidth: 45, halign: "right", fontStyle: "bold" },
+      },
+      rowPageBreak: "avoid",
+      margin: { left: MARGIN, right: MARGIN, top: CONTINUATION_TOP, bottom: FOOTER_SPACE },
+    });
+    y = (doc as JsPDFWithAutoTable).lastAutoTable.finalY + 9;
+  }
+
+  // ==========================================================================
   // E. Tus abonos registrados (multipágina)
   // ==========================================================================
   if (y > pageHeight - FOOTER_SPACE - 25) {
@@ -688,10 +785,6 @@ export function createPaymentReceiptDocument(
     y = CONTINUATION_TOP + 4;
   }
   sectionHeader("TUS ABONOS REGISTRADOS", "Movimientos verificados por la agencia", y);
-
-  /** Sin referencia: nula, vacía o pago en efectivo. */
-  const isMissingReference = (p: PaymentItem) =>
-    !p.reference?.trim() || p.method?.toUpperCase() === PAYMENT_METHOD.CASH;
 
   autoTable(doc, {
     startY: y + 8,
@@ -705,7 +798,8 @@ export function createPaymentReceiptDocument(
             formatShortDateTime(typeof p.date === "string" ? p.date : p.date.toISOString()),
             p.concept?.trim() || "Abono a Cuenta",
             getPaymentMethodText(p.method),
-            isMissingReference(p) ? "- Sin referencia -" : (p.reference ?? "").trim(),
+            // La referencia capturada, con cualquier método (también efectivo); vacía → leyenda.
+            toPdfSafeText(p.reference?.trim() ?? "") || "- Sin referencia -",
             `+${money(p.amount)}`,
           ])
         : [

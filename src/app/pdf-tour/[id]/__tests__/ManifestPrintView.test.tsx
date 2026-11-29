@@ -100,8 +100,8 @@ describe("ManifestPrintView", () => {
       await renderView();
     });
 
-    expect(await screen.findByText(/Plaza Américas - 06:30 PM/)).toBeInTheDocument();
-    expect(screen.getByText(/Centro - 06:00 AM/)).toBeInTheDocument();
+    expect(await screen.findByText(/Plaza Américas - 6:30 PM/)).toBeInTheDocument();
+    expect(screen.getByText(/Centro - 6:00 AM/)).toBeInTheDocument();
     expect(screen.getAllByText("Ana Torres").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Beto Ruiz").length).toBeGreaterThan(0);
     const duplicateKey = consoleError.mock.calls.some((call) =>

@@ -8,6 +8,7 @@ import { PaymentOptionsCard } from "./booking-success/PaymentOptionsCard";
 import { SendReceiptCard } from "./booking-success/SendReceiptCard";
 import type { BookingSuccessViewProps, PassengerDTO } from "./booking-success/types";
 import { getActivePassengersTitularFirst } from "@/shared/utils/passenger-status.util";
+import { BookingStatementBreakdown } from "@/components/shared/BookingStatementBreakdown";
 
 /**
  * Vista del Magic Link para `flowState = "PENDING_PAYMENT"`: lugares apartados y cómo pagar.
@@ -16,6 +17,7 @@ import { getActivePassengersTitularFirst } from "@/shared/utils/passenger-status
 export function BookingSuccessView({
   booking,
   tourInfo,
+  statement,
   titularName,
   agencyLogoPath,
 }: BookingSuccessViewProps) {
@@ -63,6 +65,8 @@ export function BookingSuccessView({
           hasAdvancePayment={hasAdvancePayment}
         />
         {booking.hasMinors && <MinorTravelAlert />}
+        {/* Conceptos (lugares + cargos) y caja (abonos − devoluciones), calculados por la API. */}
+        <BookingStatementBreakdown statement={statement} currency={currency} />
 
         <PaymentOptionsCard
           booking={booking}

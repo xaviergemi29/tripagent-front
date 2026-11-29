@@ -23,8 +23,8 @@ export function PickupPointSelector({ points, value, onChange, error }: PickupPo
     <div className="space-y-2">
       {/* Label del Header */}
       <div className="flex items-center justify-between">
-        <label className="text-xs font-bold text-slate-700">Selecciona tu Punto de Abordaje</label>
-        <span className="text-xs font-semibold text-indigo-600">Requerido</span>
+        <span className="text-sm font-bold text-slate-700">Selecciona tu Punto de Abordaje</span>
+        <span className="text-sm font-semibold text-indigo-600">Requerido</span>
       </div>
 
       {/* Lista de Opciones */}
@@ -65,20 +65,20 @@ export function PickupPointSelector({ points, value, onChange, error }: PickupPo
 
                 <div className="flex flex-col">
                   <span
-                    className={`text-sm leading-tight ${
+                    className={`text-base leading-tight ${
                       isSelected ? "font-bold text-slate-900" : "font-semibold text-slate-700"
                     }`}
                   >
                     {point.name}
                   </span>
-                  <span className="text-xs text-slate-500">{point.reference}</span>
+                  <span className="text-sm text-slate-500">{point.reference}</span>
                 </div>
               </div>
 
               {/* Lado Derecho: Horario y Tag */}
               <div className="flex items-center gap-2 pl-2 text-right">
                 <span
-                  className={`text-sm ${
+                  className={`text-base ${
                     isSelected ? "font-bold text-indigo-700" : "font-semibold text-slate-600"
                   }`}
                 >

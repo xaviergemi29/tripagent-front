@@ -9,10 +9,11 @@ import type { Currency } from "@/shared/constants/domain.constants";
 import { DownloadStatementButton } from "../DownloadStatementButton";
 import { buildStatementPayments } from "@/features/statements/pdf/payment-receipt.pdf";
 import type { PartialPaymentViewProps } from "./types";
+import { BookingStatementBreakdown } from "@/components/shared/BookingStatementBreakdown";
 
 type PaymentSummaryCardProps = Pick<
   PartialPaymentViewProps,
-  "tourInfo" | "groupSize" | "financials" | "paymentHistory" | "passengers" | "agency"
+  "tourInfo" | "groupSize" | "financials" | "statement" | "paymentHistory" | "passengers" | "agency"
 > & {
   tourCurrency: Currency;
   totalCost: number;
@@ -27,6 +28,7 @@ export function PaymentSummaryCard({
   tourInfo,
   groupSize,
   financials,
+  statement,
   paymentHistory,
   passengers,
   agency,
@@ -121,6 +123,9 @@ export function PaymentSummaryCard({
           </div>
         </div>
 
+        {/* Conceptos (lugares + cargos) y caja (abonos − devoluciones), calculados por la API. */}
+        <BookingStatementBreakdown statement={statement} currency={tourCurrency} />
+
         {/* Barra de progreso */}
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-xs font-semibold">
@@ -170,6 +175,11 @@ export function PaymentSummaryCard({
                       <p className="text-[11px] text-slate-500 capitalize">
                         {formatSpanishLongDate(formatForDateInput(p.date))}
                       </p>
+                      {p.reference?.trim() && (
+                        <p className="text-[11px] break-words text-slate-500">
+                          Ref.: {p.reference.trim()}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="text-xs font-bold whitespace-nowrap text-emerald-600">
@@ -187,6 +197,7 @@ export function PaymentSummaryCard({
                 tourInfo,
                 groupSize,
                 financials,
+                statement,
                 paymentHistory,
                 passengers,
                 agency,

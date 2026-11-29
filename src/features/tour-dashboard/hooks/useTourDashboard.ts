@@ -18,7 +18,11 @@ import {
   VEHICLE_KEYS,
 } from "@/shared/api/query-keys";
 import { invalidateBookingChange } from "@/shared/api/invalidate-booking-change";
-import { formatCurrency } from "@/shared/utils/currency.util";
+import type {
+  BookingResolutionInput,
+  BookingResolutionOutput,
+} from "../schemas/booking-resolution.schema";
+import { notifyRefundableSurplus } from "./useBookingActions";
 
 /** Se envía una unidad de la agencia (`vehicleId`) o una plantilla del catálogo (`templateId`). */
 export type AssignVehicleInput =
@@ -174,54 +178,35 @@ export function useTransferPassenger() {
   });
 }
 
-/** Resumen de la baja que devuelve la API (`financialSummary`, ya desenvuelto). */
-export interface CompanionDropSummary {
-  previousTotal: number;
-  newTotal: number;
-  unitPrice: number;
-  penaltyAmount: number;
-  nonRetainedAmount: number;
-  pendingBalance: number;
-  refundableSurplus: number;
-  amountPaid: number;
+export interface RemovePassengerVariables {
+  bookingId: string;
+  passengerId: string;
+  /** Tour del Centro de Control (para invalidar solo su caché). */
+  tourId?: string;
+  resolution: BookingResolutionInput;
+  /** Divisa del tour, solo para el aviso del saldo a favor (no se envía a la API). */
+  currency?: Currency;
 }
 
-// Baja de un acompañante con retención para la agencia (FLUJO-RES-004 / PQ-C5, 2026-11-17):
-// nuevo total = total − precio pactado del lugar + retención (0 … precio del lugar; la API valida
-// el tope → 400). El titular no se da de baja por aquí (409): se transfiere o se cancela la reserva.
+// Baja de un pasajero con resolución del dinero disponible (libro contable): retención y devolución
+// combinables (tope: min(disponible, precio pactado); la API lo valida → 400). El titular no se da
+// de baja por aquí (409): primero se promueve a otro titular o se cancela la reserva completa.
 export function useQuickRemovePassenger() {
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useMutation<BookingResolutionOutput, ApiError, RemovePassengerVariables>({
     mutationKey: MUTATION_KEYS.bookingGroupChange,
-    mutationFn: ({
-      bookingId,
-      passengerId,
-      penaltyAmount = 0,
-    }: {
-      bookingId: string;
-      passengerId: string;
-      penaltyAmount?: number;
-      /** Divisa del tour, solo para el aviso del saldo a favor (no se envía a la API). */
-      currency?: Currency;
-    }) =>
-      apiClient.patch<never, { financialSummary?: CompanionDropSummary }>(
+    mutationFn: ({ bookingId, passengerId, resolution }) =>
+      apiClient.patch<never, BookingResolutionOutput>(
         `/bookingPassengers/${bookingId}/passengers/${passengerId}/cancel`,
-        { penaltyAmount },
+        resolution,
       ),
-    onSuccess: (result, variables) => {
-      invalidateBookingChange(queryClient);
-      // El monto lo calcula la API (`financialSummary`), no la vista previa del diálogo.
-      const surplus = result?.financialSummary?.refundableSurplus ?? 0;
-      if (surplus > 0) {
-        toast.info(
-          `Baja confirmada. El grupo tiene un saldo a favor de ${formatCurrency(surplus, { currency: variables.currency })}. Puedes registrar la devolución o ajuste en el historial financiero.`,
-        );
-        return;
-      }
+    onSuccess: (result, { tourId, currency }) => {
+      invalidateBookingChange(queryClient, tourId);
+      if (notifyRefundableSurplus(result, currency)) return;
       toast.success("Pasajero dado de baja", { description: "El asiento ha sido liberado." });
     },
-    onError: (error: ApiError) => {
+    onError: (error) => {
       toast.error("Error al dar de baja", {
         description: error.message || "No se pudo cancelar al pasajero.",
       });

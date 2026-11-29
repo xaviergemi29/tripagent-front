@@ -11,6 +11,7 @@ import { StaffShareDialog } from "@/features/tour-dashboard/components/header/St
 import { CancelTourDialog } from "@/features/tour-dashboard/components/header/CancelTourDialog";
 import { CancelledTourBanner } from "@/features/tour-dashboard/components/header/CancelledTourBanner";
 import { RefundsPanel } from "@/features/tour-dashboard/components/finance/RefundsPanel";
+import { CashSummaryCard } from "@/features/tour-dashboard/components/finance/CashSummaryCard";
 import { useSubscriptionAccess } from "@/features/settings/hooks/useSubscriptionAccess";
 import { TourDashboardHeader } from "@/features/tour-dashboard/components/header/TourDashboardHeader";
 import { useTourDashboardByTourId } from "../hooks/useTourDashboard";
@@ -296,12 +297,15 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     tourCurrency: tour.currency,
   };
   const refundsPanel = (
-    <RefundsPanel
-      tourId={tourId}
-      currency={tour.currency}
-      refunds={tour.refunds}
-      canRegisterRefunds={canRegisterRefunds}
-    />
+    <>
+      <CashSummaryCard cashSummary={tour.metrics.cashSummary} currency={tour.currency} />
+      <RefundsPanel
+        tourId={tourId}
+        currency={tour.currency}
+        refunds={tour.refunds}
+        canRegisterRefunds={canRegisterRefunds}
+      />
+    </>
   );
 
   return (

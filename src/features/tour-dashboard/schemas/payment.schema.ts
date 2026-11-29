@@ -3,7 +3,7 @@ import {
   CURRENCIES,
   DEFAULT_CURRENCY,
   PAYMENT_METHODS,
-  PAYMENT_TYPES,
+  PAYMENT_TYPE,
 } from "@/shared/constants/domain.constants";
 import {
   EXCHANGE_RATE_DECIMALS,
@@ -15,7 +15,7 @@ export const paymentFormSchema = z.object({
   amount: z.number("Ingresa un monto").positive("El monto debe ser mayor a $0"),
   method: z.enum(PAYMENT_METHODS, "Selecciona un método"),
   // REFUND: devolución al cliente (monto positivo; la API lo guarda en negativo).
-  type: z.enum(PAYMENT_TYPES),
+  type: z.enum([PAYMENT_TYPE.PAYMENT, PAYMENT_TYPE.REFUND]),
   referenceInfo: z.string().optional(),
   // Solo tours en USD (RB-PAG-004). `0` = campo vacío (`NumericInput`).
   collectedAmount: z.number().optional(),

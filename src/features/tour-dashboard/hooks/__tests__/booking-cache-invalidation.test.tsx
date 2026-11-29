@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useCancelFullBooking, useQuickReservation } from "../useBookingActions";
+import {
+  useCancelFullBooking,
+  usePromoteTitular,
+  useQuickReservation,
+  useVoidCharge,
+} from "../useBookingActions";
 import { useCreatePayment, useVoidPayment } from "../usePayments";
 import {
   useAddPassengerToBooking,
@@ -51,10 +56,32 @@ type AnyMutation = {
 
 const cases: [string, () => AnyMutation, unknown, boolean][] = [
   ["apartado rápido", useQuickReservation, { tourId: TOUR_ID, fullName: "Ana" }, true],
-  ["cancelar reserva", useCancelFullBooking, { bookingId: "b1", penaltyAmount: 0 }, false],
+  [
+    "cancelar reserva",
+    useCancelFullBooking,
+    { bookingId: "b1", tourId: TOUR_ID, resolution: {} },
+    true,
+  ],
   ["agregar lugar", useAddPassengerToBooking, { bookingId: "b1", tourId: TOUR_ID }, true],
   ["liberar lugar", useRemovePendingSlot, { bookingId: "b1" }, false],
-  ["dar de baja", useQuickRemovePassenger, { bookingId: "b1", passengerId: "p1" }, false],
+  [
+    "dar de baja",
+    useQuickRemovePassenger,
+    { bookingId: "b1", passengerId: "p1", tourId: TOUR_ID, resolution: {} },
+    true,
+  ],
+  [
+    "promover titular",
+    usePromoteTitular,
+    { bookingId: "b1", travelerId: "p2", tourId: TOUR_ID },
+    true,
+  ],
+  [
+    "anular cargo",
+    () => useVoidCharge(TOUR_ID),
+    { bookingId: "b1", chargeId: "c1", data: { reason: "Error" } },
+    true,
+  ],
   ["transferir", useTransferPassenger, { bookingId: "b1", data: {} }, true],
   [
     "abono",

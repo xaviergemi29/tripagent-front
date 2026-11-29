@@ -2,11 +2,11 @@
 
 import type { TravelerGroupActions } from "@/features/tour-dashboard/hooks/useTravelerGroupActions";
 import type { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
-import { getGroupTotal } from "@/features/tour-dashboard/utils/dashboard-travelers.util";
+import { RESOLUTION_MODE } from "@/features/tour-dashboard/utils/booking-resolution.util";
 import type { Currency } from "@/shared/constants/domain.constants";
 import { AddPassengerDialog } from "./AddPassengerDialog";
 import { ReleaseSlotDialog } from "./ReleaseSlotDialog";
-import { RemovePassengerDialog } from "./RemovePassengerDialog";
+import { BookingResolutionDialog } from "./BookingResolutionDialog";
 import { TransferPassengerModal } from "./TransferPassengerModal";
 
 /**
@@ -22,16 +22,20 @@ export function TravelerGroupDialogs({
   actions: TravelerGroupActions;
   tourCurrency?: Currency;
   freeSeatsCount?: number;
-  /** Grupos de la lista: la baja de un acompañante muestra el desglose con los montos del grupo. */
+  /** Grupos de la lista: la baja muestra la vista previa con el libro contable del grupo. */
   travelers?: TitularRowOutput[];
 }) {
-  const { titularToGrow, passengerToRemove, slotToRelease, transferTarget } = actions;
+  const { titularToGrow, passengerToRemove, bookingToCancel, slotToRelease, transferTarget } =
+    actions;
   const groupOfRemoved = passengerToRemove
     ? travelers.find((titular) => titular.bookingId === passengerToRemove.bookingId)
     : undefined;
-  const removedCompanion = groupOfRemoved?.companions.find(
-    (companion) => companion.id === passengerToRemove?.passengerId,
-  );
+  const removedSeatLabel =
+    groupOfRemoved?.id === passengerToRemove?.passengerId
+      ? groupOfRemoved?.seatLabel
+      : groupOfRemoved?.companions.find(
+          (companion) => companion.id === passengerToRemove?.passengerId,
+        )?.seatLabel;
 
   return (
     <>
@@ -52,24 +56,37 @@ export function TravelerGroupDialogs({
         onConfirm={actions.confirmReleaseSlot}
       />
 
-      {/* `key`: cada baja empieza con la retención en $0. */}
-      <RemovePassengerDialog
-        key={
-          passengerToRemove
-            ? `${passengerToRemove.bookingId}-${passengerToRemove.passengerId}`
-            : "none"
-        }
+      <BookingResolutionDialog
         isOpen={!!passengerToRemove}
-        onClose={actions.closeRemovePassenger}
-        onConfirm={actions.confirmRemovePassenger}
+        mode={RESOLUTION_MODE.REMOVE_PASSENGER}
+        titular={groupOfRemoved}
         passengerName={passengerToRemove?.name}
-        seatLabel={removedCompanion?.seatLabel ?? null}
-        unitPrice={groupOfRemoved?.unitPrice}
-        currentTotal={groupOfRemoved ? getGroupTotal(groupOfRemoved) : undefined}
-        paidAmount={groupOfRemoved?.paidAmount}
-        passengersCount={groupOfRemoved?.groupSize}
-        isSubmitting={actions.isRemoving}
+        seatLabel={removedSeatLabel ?? null}
         tourCurrency={tourCurrency}
+        isSubmitting={actions.isRemoving}
+        onConfirm={(resolution) => actions.confirmRemovePassenger(resolution, tourCurrency)}
+        onClose={actions.closeRemovePassenger}
+        promoteCandidates={passengerToRemove?.promoteCandidates}
+        onPromote={actions.promoteToTitular}
+        isPromoting={actions.isPromoting}
+        onCancelBookingInstead={
+          groupOfRemoved ? () => actions.cancelBookingInstead(groupOfRemoved) : undefined
+        }
+      />
+
+      <BookingResolutionDialog
+        isOpen={!!bookingToCancel}
+        mode={RESOLUTION_MODE.CANCEL_BOOKING}
+        titular={
+          travelers.find((titular) => titular.bookingId === bookingToCancel?.bookingId) ??
+          bookingToCancel ??
+          undefined
+        }
+        passengerName={bookingToCancel?.fullName}
+        tourCurrency={tourCurrency}
+        isSubmitting={actions.isCancellingBooking}
+        onConfirm={actions.confirmCancelBooking}
+        onClose={actions.closeCancelBooking}
       />
 
       {transferTarget && (

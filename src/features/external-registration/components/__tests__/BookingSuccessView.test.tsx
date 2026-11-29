@@ -47,7 +47,8 @@ const renderView = (over?: Record<string, unknown>) =>
   );
 
 describe("BookingSuccessView: métodos y opciones de pago", () => {
-  it("muestra la CLABE y el número de tarjeta formateados y copia los dígitos", async () => {
+  it("muestra la CLABE formateada y la copia; nunca el número de tarjeta (OBS-030)", async () => {
+    // Aunque un payload anterior trajera la tarjeta, la pantalla no la dibuja.
     renderView();
 
     expect(screen.getByText("012 345 67890123456 7")).toBeInTheDocument();
@@ -148,5 +149,45 @@ describe("BookingSuccessView: solo pasajeros vigentes", () => {
     expect(screen.getByText("Viajeros Registrados (2)")).toBeInTheDocument();
     const names = screen.getAllByText(/^(Ana|Luis) Torres$/).map((el) => el.textContent);
     expect(names).toEqual(["Ana Torres", "Luis Torres"]);
+  });
+});
+
+describe("BookingSuccessView: estado de cuenta (conceptos y caja)", () => {
+  it("lugares × precio + retención = total; abonos − devoluciones = pagado neto; saldo", () => {
+    render(
+      <BookingSuccessView
+        booking={booking()}
+        statement={{
+          concepts: {
+            seats: 1,
+            unitPrice: 2000,
+            baseActive: 2000,
+            charges: [
+              { type: "CANCELLATION_RETENTION", amount: 250, createdAt: "2026-11-20T10:00:00Z" },
+            ],
+            totalObligation: 2250,
+          },
+          cash: { paymentsTotal: 1500, refundsTotal: 500, netPaid: 1000 },
+          balance: 1250,
+        }}
+        tourInfo={{ title: "Cuetzalan", departureDateTime: "2026-12-20", currency: "MXN" }}
+        titularName="Ana Torres"
+      />,
+    );
+    const breakdown = screen.getByRole("region", { name: "Desglose del estado de cuenta" });
+    expect(breakdown).toHaveTextContent("1 lugar × $2,000.00 MXN$2,000.00 MXN");
+    expect(breakdown).toHaveTextContent("+ Retención por cancelación$250.00 MXN");
+    expect(breakdown).toHaveTextContent("Total de la reserva$2,250.00 MXN");
+    expect(breakdown).toHaveTextContent("Abonos recibidos+$1,500.00 MXN");
+    expect(breakdown).toHaveTextContent("Devoluciones−$500.00 MXN");
+    expect(breakdown).toHaveTextContent("Pagado neto$1,000.00 MXN");
+    expect(breakdown).toHaveTextContent("Saldo por pagar$1,250.00 MXN");
+  });
+
+  it("sin statement (API anterior) no dibuja el desglose", () => {
+    renderView();
+    expect(
+      screen.queryByRole("region", { name: "Desglose del estado de cuenta" }),
+    ).not.toBeInTheDocument();
   });
 });

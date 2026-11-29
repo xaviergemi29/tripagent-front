@@ -5,7 +5,7 @@ import { BedDouble, Check, Lock, MapPin, Search, Armchair } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MinorBadge } from "@/components/shared/MinorTravelAlert";
 import { cn } from "@/lib/utils";
-import { formatPickupTime } from "@/shared/utils/tour-date.util";
+import { formatInstantTime, formatPickupTime } from "@/shared/utils/tour-date.util";
 import type { BoardingListItem, BoardingPointOutput } from "../schemas/boarding.schema";
 import {
   BOARDING_FILTER_LABELS,
@@ -27,13 +27,6 @@ interface BoardingListProps {
   /** Motivo del modo consulta, para explicarlo arriba de la lista. */
   readOnlyMessage?: string;
 }
-
-const boardedTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString("es-MX", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Mexico_City",
-  });
 
 /**
  * Pase de lista de abordaje (RB-MAN-002): contador en vivo, búsqueda, filtros Faltan / Abordados /
@@ -184,7 +177,7 @@ export function BoardingList({
                   </div>
                   {isBoarded && item.boardedAt && (
                     <p className="text-xs font-semibold text-emerald-700">
-                      Abordó {boardedTime(item.boardedAt)}
+                      Abordó {formatInstantTime(item.boardedAt, "America/Mexico_City")}
                     </p>
                   )}
                 </div>

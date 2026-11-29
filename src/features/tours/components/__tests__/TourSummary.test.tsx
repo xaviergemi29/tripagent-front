@@ -46,8 +46,8 @@ describe("TourSummaryView", () => {
     expect(card).toHaveTextContent("20");
     expect(card).toHaveTextContent("(2 paradas)");
     expect(card).toHaveTextContent("Terminal TAPO");
-    expect(card).toHaveTextContent("06:00 AM");
-    expect(card).toHaveTextContent("07:30 AM");
+    expect(card).toHaveTextContent("6:00 AM");
+    expect(card).toHaveTextContent("7:30 AM");
     expect(card).toHaveTextContent("$1,200.00 MXN");
     expect(card).toHaveTextContent("25% para apartar lugar");
     expect(card).toHaveTextContent("$900.00 MXN");

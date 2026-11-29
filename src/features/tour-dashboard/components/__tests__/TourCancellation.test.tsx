@@ -154,7 +154,7 @@ describe("Magic Link de una reserva cancelada", () => {
     );
     expect(screen.getByText("$2,000.00 MXN")).toBeInTheDocument();
     expect(screen.getByText("En proceso de transferencia SPEI")).toBeInTheDocument();
-    expect(screen.getByText(/Pendiente: \$1,200\.00 MXN/)).toBeInTheDocument();
+    expect(screen.getByText(/Por devolver: \$1,200\.00 MXN/)).toBeInTheDocument();
   });
 
   it("devolución completa: 'Reembolsado con éxito'", () => {
@@ -177,21 +177,51 @@ describe("Magic Link de una reserva cancelada", () => {
     expect(screen.getByText(/Reembolsado con éxito/)).toBeInTheDocument();
   });
 
-  it("cancelada por el cliente: penalización según políticas, sin montos ni promesa de devolución", () => {
+  it("cancelada por el cliente: montos agregados de lo retenido, devuelto y por devolver", () => {
     render(
       <CancelledBookingView
         agency={agency}
-        data={{ cancellation: { byAgency: false, reason: null, cancelledAt: null }, refund: null }}
+        data={{
+          cancellation: { byAgency: false, reason: null, cancelledAt: null },
+          refund: {
+            paidAmount: 1000,
+            retainedAmount: 400,
+            refundedAmount: 500,
+            refundableAmount: 100,
+            refundStatus: "PENDING",
+          },
+        }}
       />,
     );
 
     expect(screen.getByText("Reservación cancelada")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /se aplicó la penalización correspondiente según las políticas de Viajes Xalapa/,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/saldo|devoluci|reembols/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/conforme a las políticas de\s+Viajes Xalapa/)).toBeInTheDocument();
+    expect(screen.getByText("Total abonado").nextSibling).toHaveTextContent("$1,000.00 MXN");
+    expect(screen.getByText("Retenido por la agencia").nextSibling).toHaveTextContent(
+      "$400.00 MXN",
+    );
+    expect(screen.getByText("Devuelto").nextSibling).toHaveTextContent("$500.00 MXN");
+    expect(screen.getByText("Devolución en proceso")).toBeInTheDocument();
+    expect(screen.getByText(/Por devolver: \$100\.00 MXN/)).toBeInTheDocument();
+    expect(screen.queryByText(/SPEI/)).not.toBeInTheDocument();
+  });
+
+  it("cancelada por el cliente sin abonos: sin montos", () => {
+    render(
+      <CancelledBookingView
+        agency={agency}
+        data={{
+          cancellation: { byAgency: false, reason: null, cancelledAt: null },
+          refund: {
+            paidAmount: 0,
+            retainedAmount: 0,
+            refundedAmount: 0,
+            refundableAmount: 0,
+            refundStatus: "NONE",
+          },
+        }}
+      />,
+    );
     expect(screen.queryByText("Total abonado")).not.toBeInTheDocument();
   });
 });

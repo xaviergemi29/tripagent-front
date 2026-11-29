@@ -87,28 +87,48 @@ export const formatSpanishLongDate = (dateString?: string | null): string => {
 };
 
 /**
- * @description Convierte una hora en formato militar (24h) a formato estándar de 12h (AM/PM).
- * @param {string | null | undefined} timeStr - Hora en formato "HH:mm" (ej. "15:30").
- * @returns {string} Hora formateada (ej. "03:30 PM"). Si es nulo o inválido, devuelve "--:--".
+ * @description Única función de presentación de horas del front: formato de 12 horas sin cero a la
+ * izquierda, minutos siempre y AM/PM en mayúsculas ("6:00 PM", "8:05 AM", "12:30 PM"). Recibe la
+ * hora tal como la guardan los formularios (`<input type="time">`, "HH:mm" de 24 h); también acepta
+ * solo la hora ("9") o una hora que ya trae AM/PM ("7:00 am"). Los valores de los formularios y
+ * del contrato siguen en "HH:mm": esto solo cambia lo que se muestra.
+ * @returns Hora formateada; "--:--" si está vacía o no es una hora válida.
  * @example
- * formatPickupTime("15:30") // "03:30 PM"
- * formatPickupTime("06:00") // "06:00 AM"
+ * formatPickupTime("18:00") // "6:00 PM"
+ * formatPickupTime("00:00") // "12:00 AM"
+ * formatPickupTime("08:05") // "8:05 AM"
  */
 export const formatPickupTime = (timeStr?: string | null): string => {
-  if (!timeStr) return "--:--";
-  if (/am|pm/i.test(timeStr)) return timeStr.toUpperCase();
+  const match = timeStr?.trim().match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])?\.?\s*m?\.?$/i);
+  if (!match) return "--:--";
 
-  const [hoursStr, minutesStr] = timeStr.split(":");
-  let hours = parseInt(hoursStr, 10);
-  const minutes = minutesStr ? minutesStr.slice(0, 2) : "00";
+  const [, hoursStr, minutesStr = "00", meridiem] = match;
+  const hours = Number(hoursStr);
+  const minutes = Number(minutesStr);
+  const isValid = meridiem ? hours >= 1 && hours <= 12 : hours <= 23;
+  if (!isValid || minutes > 59) return "--:--";
 
-  if (isNaN(hours)) return timeStr;
+  const isPM = meridiem ? meridiem.toLowerCase() === "p" : hours >= 12;
+  return `${hours % 12 || 12}:${minutesStr} ${isPM ? "PM" : "AM"}`;
+};
 
-  const ampm = hours >= 12 ? "PM" : "AM";
-  hours = hours % 12 || 12; // Transforma 0 y 12 a 12
-  const formattedHours = hours < 10 ? `0${hours}` : `${hours}`;
-
-  return `${formattedHours}:${minutes} ${ampm}`;
+/**
+ * @description Hora de un instante (timestamp ISO o `Date`) con `formatPickupTime`. Con `timeZone`
+ * se lee en esa zona (p. ej. "America/Mexico_City"); sin ella, en la del navegador.
+ * @returns "6:00 PM", o "" si la fecha no es válida.
+ */
+export const formatInstantTime = (value: string | Date, timeZone?: string): string => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).formatToParts(date);
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "";
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "";
+  return formatPickupTime(`${hour}:${minute}`);
 };
 
 /**
@@ -117,7 +137,7 @@ export const formatPickupTime = (timeStr?: string | null): string => {
  * @param {Array<{ time?: string }>} [boardingPoints] - Arreglo de puntos de abordaje de la base de datos.
  * @returns {string} String compuesto.
  * @example
- * formatTourDateTime("2026-10-23", [{ time: "15:30" }]) // "Viernes, 23 de octubre • 03:30 PM"
+ * formatTourDateTime("2026-10-23", [{ time: "15:30" }]) // "Viernes, 23 de octubre • 3:30 PM"
  */
 /**
  * @description Hora de abordaje más temprana ("HH:mm", 24 h) entre los puntos del tour, sin
@@ -149,39 +169,37 @@ export const formatTourDateTime = (
 };
 
 /**
- * @description Formatea un timestamp a una representación de fecha y hora corta y amigable.
- * Útil para historiales, logs o timestamps de creación (ej. "sáb., 21 sept. 15:30").
- *
- * @param {string} dateString - Cadena de texto que representa una fecha válida.
- * @returns {string} La fecha y hora formateada, o string vacío si la entrada es nula.
+ * @description Fecha y hora corta de un timestamp, para historiales y movimientos
+ * ("mié 25 de nov, 6:05 PM"), en la zona del navegador. La hora sale de `formatInstantTime`.
+ * @returns La fecha y hora formateada, o "" si la entrada es nula o no es válida.
  */
 export const formatShortDateTime = (dateString: string): string => {
   if (!dateString) return "";
-  return new Date(dateString).toLocaleString("es-MX", {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = date.toLocaleDateString("es-MX", {
     weekday: "short",
     day: "2-digit",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
   });
+  return `${day}, ${formatInstantTime(date)}`;
 };
 
 /**
  * @description Fecha y hora de un instante ISO en la zona de referencia del producto
  * (`America/Mexico_City`), sin depender de la zona del navegador o del servidor.
- * @example formatMexicoDateTime("2026-11-25T18:30:00.000Z") // "25 de noviembre de 2026, 12:30 p.m."
+ * @example formatMexicoDateTime("2026-11-25T18:30:00.000Z") // "25 de noviembre de 2026, 12:30 PM"
  */
 export const formatMexicoDateTime = (isoDate: string): string => {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("es-MX", {
+  const day = new Intl.DateTimeFormat("es-MX", {
     timeZone: "America/Mexico_City",
     day: "numeric",
     month: "long",
     year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
   }).format(date);
+  return `${day}, ${formatInstantTime(date, "America/Mexico_City")}`;
 };
 
 /**

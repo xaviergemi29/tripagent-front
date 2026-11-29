@@ -12,6 +12,7 @@ import type { PaidBookingOutput } from "@/features/external-registration/schemas
 import { TravelerTicketCard } from "@/features/external-registration/components/TravelerTicketCard";
 import { TourInstructionsCard } from "@/features/external-registration/components/TourInstructionsCard";
 import { DownloadStatementButton } from "@/features/external-registration/components/DownloadStatementButton";
+import { BookingStatementBreakdown } from "@/components/shared/BookingStatementBreakdown";
 
 type PaidBookingViewProps = PaidBookingOutput & {
   token?: string;
@@ -29,6 +30,7 @@ const BARCODE_PATTERN = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 1, 2, 4, 1, 2, 3, 1, 1, 2
 export function PaidBookingView({
   tourInfo,
   financials,
+  statement,
   passengers = [],
   agency,
   groupSize,
@@ -133,6 +135,7 @@ export function PaidBookingView({
 
       {/* Estado de pago */}
       <PaymentSettledBadge amountLabel={formatCurrency(financials.totalAmount, { currency })} />
+      <BookingStatementBreakdown statement={statement} currency={currency} />
 
       {/* Estado de cuenta PDF (100% liquidado) */}
       <DownloadStatementButton
@@ -141,6 +144,7 @@ export function PaidBookingView({
           tourInfo,
           groupSize,
           financials,
+          statement,
           paymentHistory,
           passengers,
           agency,

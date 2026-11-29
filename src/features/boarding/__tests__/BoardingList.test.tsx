@@ -55,10 +55,12 @@ describe("BoardingList", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "50");
     const row = screen.getByText("Mariana Ruiz", { selector: "span" }).closest("li")!;
     expect(within(row).getByText("Titular de la reserva")).toBeInTheDocument();
-    expect(within(row).getByText(/P1 · Plaza Xalapa · 06:00 AM/)).toBeInTheDocument();
+    expect(within(row).getByText(/P1 · Plaza Xalapa · 6:00 AM/)).toBeInTheDocument();
     expect(within(row).getByText("Asiento 4")).toBeInTheDocument();
     expect(within(row).getByText("Hab. 102")).toBeInTheDocument();
     expect(screen.getByText("Titular: Mariana Ruiz")).toBeInTheDocument();
+    // Hora del abordaje en CDMX, formato de 12 h.
+    expect(screen.getByText("Abordó 6:05 AM")).toBeInTheDocument();
   });
 
   it("con el tour EN CURSO abre en 'Faltan'; los filtros cambian la lista", async () => {

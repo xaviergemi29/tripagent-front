@@ -27,7 +27,7 @@ import {
   formatExchangeRate,
 } from "@/features/tour-dashboard/utils/exchange-rate.util";
 import { formatCurrency } from "@/shared/utils/currency.util";
-import type { Currency, PaymentMethod, PaymentType } from "@/shared/constants/domain.constants";
+import type { Currency, PaymentMethod } from "@/shared/constants/domain.constants";
 import { CURRENCY, PAYMENT_METHOD, PAYMENT_TYPE } from "@/shared/constants/domain.constants";
 
 interface RegisterPaymentModalProps {
@@ -38,7 +38,8 @@ interface RegisterPaymentModalProps {
   tourId: string;
   balance: number;
   correctionData?: { amount: number; method: PaymentMethod } | null;
-  mode?: PaymentType;
+  /** Abono o devolución (un VOID nunca se captura aquí). */
+  mode?: typeof PAYMENT_TYPE.PAYMENT | typeof PAYMENT_TYPE.REFUND;
   /** Titular de la reserva: subtítulo del modal en tours USD. */
   holderName?: string;
 }

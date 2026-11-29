@@ -284,6 +284,7 @@ describe("TourDashboardView", () => {
             paymentStatus: "PAID",
             paidAmount: 1500,
             balance: 0,
+            retainedPenaltyTotal: 1500,
             payments: [
               {
                 id: "pay-1",
@@ -321,7 +322,9 @@ describe("TourDashboardView", () => {
 
     // Ya no acepta abonos: no se ofrece volver a capturar, y se explica el efecto en la retención.
     expect(screen.queryByText("Anular y volver a capturar")).not.toBeInTheDocument();
-    expect(screen.getByText(/la retención bajará a lo que realmente se abonó/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/la retención se ajustará a lo que realmente se pagó/),
+    ).toBeInTheDocument();
   });
 
   it("filtro «Canceladas» sin reservas canceladas: lo dice en lugar de una lista vacía", async () => {

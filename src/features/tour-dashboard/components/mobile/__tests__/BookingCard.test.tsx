@@ -186,8 +186,31 @@ describe("BookingCard (celular): acciones del grupo, como en escritorio", () => 
   });
 });
 
+describe("BookingCard (celular): libro contable", () => {
+  it("badges compactos: retención y saldo a favor, sin detalle de movimientos", () => {
+    renderCard({}, titular({ retainedPenaltyTotal: 50, refundableSurplus: 70 }));
+    expect(screen.getByText(/Retención \$50\.00 MXN/)).toBeInTheDocument();
+    expect(screen.getByText(/A devolver:\s*\$70\.00 MXN/)).toBeInTheDocument();
+  });
+
+  it("sin cargos no muestra la insignia de retención", () => {
+    renderCard();
+    expect(screen.queryByText(/Retención \$/)).not.toBeInTheDocument();
+  });
+
+  it("el menú del titular ofrece «Dar de baja»", async () => {
+    const user = userEvent.setup();
+    const onRemoveTitularClick = vi.fn();
+    const data = titular();
+    renderCard({ onRemoveTitularClick }, data);
+    await user.click(screen.getByRole("button", { name: "Más acciones del titular" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Dar de baja" }));
+    expect(onRemoveTitularClick).toHaveBeenCalledWith(data);
+  });
+});
+
 describe("buildOperatorStatement", () => {
-  it("solo incluye abonos válidos: sin reembolsos ni el abono anulado", () => {
+  it("solo incluye abonos válidos (sin VOID ni el abono que anula) y el desglose sin nombres", () => {
     const pdf = buildOperatorStatement(
       titular({
         payments: [
@@ -209,13 +232,50 @@ describe("buildOperatorStatement", () => {
           },
           {
             id: "v1",
-            type: "REFUND",
+            type: "VOID",
+            voidedPaymentId: "p2",
             amount: -300,
             method: "TRANSFER",
             createdAt: "2026-11-03T10:00:00Z",
-            referenceInfo: "Anulación (Ref: p2)",
+            referenceInfo: "Anulación: monto equivocado",
+          },
+          {
+            id: "r1",
+            type: "REFUND",
+            amount: -100,
+            method: "TRANSFER",
+            createdAt: "2026-11-04T10:00:00Z",
+            referenceInfo: "SPEI devolución",
           },
         ] as TitularRowOutput["payments"],
+        ledger: {
+          seats: 1,
+          unitPrice: 400,
+          baseActive: 400,
+          charges: [
+            {
+              id: "c1",
+              type: "CANCELLATION_RETENTION",
+              amount: 50,
+              passengerName: "Leo",
+              createdAt: "2026-11-03T12:00:00Z",
+              voidedAt: null,
+            },
+            {
+              id: "c2",
+              type: "CANCELLATION_RETENTION",
+              amount: 30,
+              passengerName: "Leo",
+              createdAt: "2026-11-03T12:00:00Z",
+              voidedAt: "2026-11-04T12:00:00Z",
+            },
+          ],
+          chargesTotal: 50,
+          totalObligation: 450,
+          netPaid: 400,
+          balance: 50,
+          refundableSurplus: 0,
+        },
       }),
       {
         agency: { name: "Brújula" } as never,
@@ -226,6 +286,17 @@ describe("buildOperatorStatement", () => {
     );
 
     expect(pdf.financials.payments.map((p) => p.id)).toEqual(["p1"]);
+    expect(pdf.financials.ledger).toEqual({
+      seats: 1,
+      unitPrice: 400,
+      baseActive: 400,
+      charges: [{ label: "Retención por cancelación", amount: 50 }],
+      totalObligation: 450,
+      paymentsTotal: 500,
+      refundsTotal: 100,
+      netPaid: 400,
+      balance: 50,
+    });
     expect(pdf.passengers[0]).toMatchObject({ fullName: "Ana Torres", isMainPassenger: true });
     expect(pdf.tour).toMatchObject({ title: "Zacatlán", returnDate: null });
   });

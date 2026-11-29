@@ -33,12 +33,6 @@ export const quickBookingOutputSchema = quickBookingFields.extend({
   availableSeats: z.number().positive(),
 });
 
-export const cancelFullBookingInputSchema = z.object({
-  bookingId: z.uuid(),
-  penaltyAmount: z.number().positive("El monto no debe ser negativo"),
-});
-
 export type QuickBookingInput = z.input<typeof quickBookingInputSchema>;
 export type QuickBookingFormInput = z.infer<typeof quickBookingSchema>;
 export type QuickBookingOutput = z.infer<typeof quickBookingOutputSchema>;
-export type CancelFullBookingInput = z.infer<typeof cancelFullBookingInputSchema>;

@@ -8,6 +8,7 @@ import {
 import type { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import { buildApiPublicFileUrl } from "@/shared/utils/share-links.util";
 import { resolveBoardingPointDisplay } from "@/shared/utils/boarding-point.util";
+import { getBookingChargeText } from "@/shared/utils/config/status-dictionaries.config";
 import {
   type Currency,
   DEFAULT_CURRENCY,
@@ -92,24 +93,28 @@ const toStatementPassenger = (passenger: StatementSourcePassenger) => {
 
 /**
  * Estado de cuenta PDF de una reserva desde el Centro de Control (escritorio y celular). El
- * cliente solo ve abonos válidos (decisión del PM): sin REFUND ni el abono que una anulación
- * referencia con `(Ref: <id>)`.
+ * cliente solo ve abonos válidos (decisión del PM): sin REFUND, VOID ni el abono que un VOID anula
+ * (`voidedPaymentId`). Los cargos van sin el nombre del pasajero (lo recibe el cliente).
  */
 export function buildOperatorStatement(
   titular: TitularRowOutput,
   context: OperatorStatementContext,
 ): StatementPDFData {
   const payments = titular.payments || [];
+  const voidedIds = new Set(
+    payments
+      .filter((payment) => payment.type === PAYMENT_TYPE.VOID && payment.voidedPaymentId)
+      .map((payment) => payment.voidedPaymentId),
+  );
+  const refundsTotal =
+    Math.round(
+      payments
+        .filter((payment) => payment.type === PAYMENT_TYPE.REFUND)
+        .reduce((sum, payment) => sum + Math.abs(payment.amount), 0) * 100,
+    ) / 100;
+  const ledger = titular.ledger;
   const validPayments = payments
-    .filter(
-      (payment) =>
-        payment.type === PAYMENT_TYPE.PAYMENT &&
-        !payments.some(
-          (refund) =>
-            refund.type === PAYMENT_TYPE.REFUND &&
-            refund.referenceInfo?.includes(`(Ref: ${payment.id})`),
-        ),
-    )
+    .filter((payment) => payment.type === PAYMENT_TYPE.PAYMENT && !voidedIds.has(payment.id))
     .map((payment) => ({
       id: payment.id,
       date: payment.createdAt,
@@ -137,6 +142,25 @@ export function buildOperatorStatement(
       paidAmount: titular.paidAmount,
       balanceDue: titular.balance,
       payments: buildStatementPayments(validPayments),
+      ledger: ledger
+        ? {
+            seats: ledger.seats,
+            unitPrice: ledger.unitPrice,
+            baseActive: ledger.baseActive,
+            charges: ledger.charges
+              .filter((charge) => !charge.voidedAt)
+              .map((charge) => ({
+                label: getBookingChargeText(charge.type),
+                amount: charge.amount,
+              })),
+            totalObligation: ledger.totalObligation,
+            // Pagado neto = abonos vigentes − devoluciones (la API da el neto; aquí se separa).
+            paymentsTotal: Math.round((ledger.netPaid + refundsTotal) * 100) / 100,
+            refundsTotal,
+            netPaid: ledger.netPaid,
+            balance: ledger.balance,
+          }
+        : undefined,
     },
   };
 }

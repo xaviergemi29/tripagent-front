@@ -1,5 +1,6 @@
 import type { Currency, PassengerStatus } from "@/shared/constants/domain.constants";
 import type { PublicBankAccountOutput } from "@/shared/schemas/bank-account.schema";
+import type { BookingStatementOutput } from "@/shared/schemas/booking-statement.schema";
 
 export interface PassengerDTO {
   name: string;
@@ -29,6 +30,8 @@ export interface BookingSuccessViewProps {
     hasMinors?: boolean;
   };
   tourInfo: { title: string; departureDateTime: string; currency?: Currency };
+  /** Estado de cuenta del libro contable (raíz del payload PENDING_PAYMENT, no dentro de `booking`). */
+  statement?: BookingStatementOutput;
   titularName: string;
   agencyLogoPath?: string | null;
 }

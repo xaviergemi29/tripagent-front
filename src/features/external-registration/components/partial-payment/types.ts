@@ -1,5 +1,6 @@
 import type { Currency } from "@/shared/constants/domain.constants";
 import type { PublicBankAccountOutput } from "@/shared/schemas/bank-account.schema";
+import type { BookingStatementOutput } from "@/shared/schemas/booking-statement.schema";
 
 /** Payload del Magic Link en PARTIAL_PAYMENT (`GET /magic-tokens/:token/validate`). */
 export interface PartialPaymentViewProps {
@@ -19,6 +20,8 @@ export interface PartialPaymentViewProps {
     remainingBalance: number;
     status: string;
   };
+  /** Estado de cuenta del libro contable (conceptos y caja). */
+  statement?: BookingStatementOutput;
   paymentHistory: {
     id: string;
     date: string;

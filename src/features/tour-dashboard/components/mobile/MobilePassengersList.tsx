@@ -74,6 +74,7 @@ export function MobilePassengersList({
               onDownloadReceiptClick={(t) => void downloadOperatorStatement(t, statementContext)}
               onTransferPassengerClick={groupActions.openTransfer}
               onRemovePassengerClick={groupActions.openRemovePassenger}
+              onRemoveTitularClick={groupActions.openRemoveTitular}
               isHighlighted={titular.bookingId === highlightedBookingId}
               onRemoveGhostSlotClick={(bookingId) =>
                 groupActions.openReleaseSlot(bookingId, titular.fullName)

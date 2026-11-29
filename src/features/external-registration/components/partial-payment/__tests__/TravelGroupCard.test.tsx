@@ -23,8 +23,8 @@ describe("TravelGroupCard: hora de abordaje en 12 h", () => {
       />,
     );
 
-    expect(screen.getByText("Autozone 1 Xalapa • Salida: 06:00 AM")).toBeInTheDocument();
-    expect(screen.getByText("Plaza Américas • Salida: 03:30 PM")).toBeInTheDocument();
+    expect(screen.getByText("Autozone 1 Xalapa • Salida: 6:00 AM")).toBeInTheDocument();
+    expect(screen.getByText("Plaza Américas • Salida: 3:30 PM")).toBeInTheDocument();
   });
 
   it("sin punto reconocible: por coordinar (nunca un identificador)", () => {

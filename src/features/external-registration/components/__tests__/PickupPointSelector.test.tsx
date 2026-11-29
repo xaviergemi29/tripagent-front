@@ -16,8 +16,8 @@ describe("PickupPointSelector", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByText("06:30 PM")).toBeInTheDocument();
-    expect(screen.getByText("06:00 AM")).toBeInTheDocument();
+    expect(screen.getByText("6:30 PM")).toBeInTheDocument();
+    expect(screen.getByText("6:00 AM")).toBeInTheDocument();
     expect(screen.queryByText("18:30")).not.toBeInTheDocument();
   });
 });

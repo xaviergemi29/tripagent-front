@@ -1,5 +1,5 @@
 import type { ReactNode, MouseEvent } from "react";
-import { ArrowLeftRight, Lock, MoreVertical } from "lucide-react";
+import { ArrowLeftRight, Lock, MoreVertical, UserMinus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -202,18 +202,21 @@ export function RowActionButton({
   );
 }
 
-/** Menú ⋮ con la única acción "Transferir…" (titular o acompañante). */
+/** Menú ⋮ con "Transferir…" (titular o acompañante) y, si se pasa `onRemove`, "Dar de baja". */
 export function TransferMenu({
   label,
   triggerAriaLabel,
   guideTarget,
   onSelect,
+  onRemove,
 }: {
   label: string;
   triggerAriaLabel?: string;
   /** Marca para la guía interactiva (`data-tour`, ver `features/onboarding`). */
   guideTarget?: string;
   onSelect: () => void;
+  /** Baja del titular (elige nuevo titular o cancela la reserva completa). */
+  onRemove?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -242,6 +245,18 @@ export function TransferMenu({
           <ArrowLeftRight className="h-4 w-4 text-indigo-600" />
           <span>{label}</span>
         </DropdownMenuItem>
+        {onRemove && (
+          <DropdownMenuItem
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+            onClick={(event) => {
+              event.stopPropagation();
+              onRemove();
+            }}
+          >
+            <UserMinus className="h-4 w-4" />
+            <span>Dar de baja</span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

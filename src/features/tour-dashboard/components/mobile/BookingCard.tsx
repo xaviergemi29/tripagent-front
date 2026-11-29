@@ -32,6 +32,7 @@ import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
 import { SeatWithoutDepositBadge } from "@/features/tour-dashboard/components/passengers/SeatWithoutDepositBadge";
 import { UnpaidHoldAge } from "@/features/tour-dashboard/components/passengers/UnpaidHoldAge";
 import { RefundableSurplusBadge } from "@/features/tour-dashboard/components/passengers/RefundableSurplusBadge";
+import { RetentionChargeBadge } from "@/features/tour-dashboard/components/passengers/RetentionChargeBadge";
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 import {
   copyMagicLink,
@@ -40,6 +41,7 @@ import {
 } from "@/features/tour-dashboard/components/passengers/traveler-row-cells";
 import { hasRegisteredPayments } from "@/features/tour-dashboard/utils/dashboard-travelers.util";
 import { buildTelUrl, formatPhoneForDisplay } from "@/shared/utils/phone.util";
+import { formatBoardingPointLabel } from "@/shared/utils/boarding-point.util";
 
 interface BookingCardProps {
   titular: TitularRowOutput;
@@ -68,6 +70,8 @@ interface BookingCardProps {
   ) => void;
   /** «Dar de baja pasajero» de un acompañante. */
   onRemovePassengerClick?: (bookingId: string, passengerId: string, name: string) => void;
+  /** «Dar de baja» del titular (elige nuevo titular o cancela la reserva completa). */
+  onRemoveTitularClick?: (titular: TitularRowOutput) => void;
   /** «Liberar lugar apartado» de un lugar pendiente de registro. */
   onRemoveGhostSlotClick?: (bookingId: string) => void;
   /** «+ Agregar lugar al grupo» (solo con el formulario pendiente, igual que en escritorio). */
@@ -92,6 +96,7 @@ export function BookingCard({
   onDownloadReceiptClick,
   onTransferPassengerClick,
   onRemovePassengerClick,
+  onRemoveTitularClick,
   onRemoveGhostSlotClick,
   onAddPassengerClick,
   isAdding = false,
@@ -142,7 +147,8 @@ export function BookingCard({
                 CANCELADA
               </span>
               <span className="mt-0.5 text-xs font-bold whitespace-nowrap text-slate-500">
-                Retenido: {formatCurrency(titular.paidAmount, { currency: tourCurrency })}
+                Retenido:{" "}
+                {formatCurrency(titular.retainedPenaltyTotal ?? 0, { currency: tourCurrency })}
               </span>
             </>
           ) : isPaid ? (
@@ -169,7 +175,15 @@ export function BookingCard({
       {titular.paidAmount <= 0 && titular.balance > 0 && (
         <UnpaidHoldAge bookedAt={titular.bookedAt} />
       )}
-      {/* Saldo a devolver al titular (baja de un acompañante con retención menor al lugar). */}
+      {(titular.retainedPenaltyTotal ?? 0) > 0 &&
+        titular.bookingStatus !== BOOKING_STATUS.CANCELLED && (
+          <RetentionChargeBadge
+            amount={titular.retainedPenaltyTotal ?? 0}
+            tourCurrency={tourCurrency}
+            className="self-start"
+          />
+        )}
+      {/* Saldo a favor del titular: se devuelve con "Registrar Devolución". */}
       {(titular.refundableSurplus ?? 0) > 0 && (
         <RefundableSurplusBadge
           amount={titular.refundableSurplus ?? 0}
@@ -236,7 +250,7 @@ export function BookingCard({
       <div className="flex flex-col gap-1.5 text-xs">
         <div className="flex items-center gap-1.5 text-slate-600">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <span className="truncate">{titular.boardingPoint || "Por definir"}</span>
+          <span className="truncate">{formatBoardingPointLabel(titular) ?? "Por definir"}</span>
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-slate-600">
@@ -448,6 +462,7 @@ export function BookingCard({
                 titular.whatsapp,
               )
             }
+            onRemove={onRemoveTitularClick ? () => onRemoveTitularClick(titular) : undefined}
           />
         )}
       </div>

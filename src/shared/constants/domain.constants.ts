@@ -41,15 +41,47 @@ export const FORM_STATUS = {
   PENDING: "PENDING",
 } as const satisfies Record<string, FormStatus>;
 
-/** Tipo de movimiento del libro de pagos (enum `payment_type` de la API). */
-export const PAYMENT_TYPES = ["PAYMENT", "REFUND"] as const;
+/**
+ * Tipo de movimiento del libro de pagos (enum `payment_type` de la API). `VOID` es el contra-asiento
+ * de un abono anulado (`voidedPaymentId`); el operador solo captura `PAYMENT` y `REFUND`.
+ */
+export const PAYMENT_TYPES = ["PAYMENT", "REFUND", "VOID"] as const;
 export type PaymentType = (typeof PAYMENT_TYPES)[number];
 
 /** Acceso por nombre: `payment.type === PAYMENT_TYPE.REFUND`. */
 export const PAYMENT_TYPE = {
   PAYMENT: "PAYMENT",
   REFUND: "REFUND",
+  VOID: "VOID",
 } as const satisfies Record<string, PaymentType>;
+
+/** Cargos de la reserva distintos al precio de los lugares (enum `booking_charge_type` de la API). */
+export const BOOKING_CHARGE_TYPES = ["CANCELLATION_RETENTION"] as const;
+export type BookingChargeType = (typeof BOOKING_CHARGE_TYPES)[number];
+
+/** Acceso por nombre: `charge.type === BOOKING_CHARGE_TYPE.CANCELLATION_RETENTION`. */
+export const BOOKING_CHARGE_TYPE = {
+  CANCELLATION_RETENTION: "CANCELLATION_RETENTION",
+} as const satisfies Record<string, BookingChargeType>;
+
+/**
+ * Qué se hace con el dinero disponible al cancelar lugares (baja de acompañante o cancelación total;
+ * `CANCELLATION_RESOLUTION_TYPES` de la API). Es el preset elegido en el modal; los montos de
+ * retención y devolución son combinables.
+ */
+export const CANCELLATION_RESOLUTION_TYPES = [
+  "TRANSFER_TO_BOOKING",
+  "RETAIN_PENALTY",
+  "REFUND",
+] as const;
+export type CancellationResolutionType = (typeof CANCELLATION_RESOLUTION_TYPES)[number];
+
+/** Acceso por nombre: `resolutionType === CANCELLATION_RESOLUTION_TYPE.REFUND`. */
+export const CANCELLATION_RESOLUTION_TYPE = {
+  TRANSFER_TO_BOOKING: "TRANSFER_TO_BOOKING",
+  RETAIN_PENALTY: "RETAIN_PENALTY",
+  REFUND: "REFUND",
+} as const satisfies Record<string, CancellationResolutionType>;
 
 /**
  * Estado de pago de una reserva (enum `payment_status` de la API). `paymentStatusSchema` del

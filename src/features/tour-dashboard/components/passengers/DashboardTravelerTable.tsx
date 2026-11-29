@@ -132,6 +132,7 @@ export function DashboardTravelerTable({
                   isRemovingGhost={groupActions.isRemovingGhost}
                   onAddPassengerClick={groupActions.openAddPassenger}
                   onRemovePassengerClick={groupActions.openRemovePassenger}
+                  onRemoveTitularClick={groupActions.openRemoveTitular}
                   onRemoveGhostSlotClick={(bookingId) =>
                     groupActions.openReleaseSlot(bookingId, titular.fullName)
                   }

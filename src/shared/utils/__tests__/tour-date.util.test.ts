@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatBirthdateAndAge,
   formatForDateInput,
+  formatInstantTime,
   formatLocalDate,
+  formatMexicoDateTime,
   formatPickupTime,
+  formatShortDateTime,
   formatSpanishLongDate,
   formatTourDateTime,
   getEarliestBoardingTime,
@@ -59,27 +62,67 @@ describe("formatLocalDate", () => {
 
 describe("formatPickupTime", () => {
   it.each([
-    ["06:00", "06:00 AM"],
-    ["15:30", "03:30 PM"],
+    ["00:00", "12:00 AM"],
     ["00:15", "12:15 AM"],
+    ["06:00", "6:00 AM"],
+    ["08:05", "8:05 AM"],
     ["12:00", "12:00 PM"],
-    ["9", "09:00 AM"],
+    ["12:30", "12:30 PM"],
+    ["15:30", "3:30 PM"],
+    ["18:00", "6:00 PM"],
+    ["23:59", "11:59 PM"],
+    ["9", "9:00 AM"],
+    ["06:00:00", "6:00 AM"],
   ])("%s → %s", (input, expected) => {
     expect(formatPickupTime(input)).toBe(expected);
   });
 
-  it("respeta una hora que ya trae AM/PM y usa --:-- sin hora", () => {
+  it("normaliza una hora que ya trae AM/PM", () => {
     expect(formatPickupTime("7:00 am")).toBe("7:00 AM");
+    expect(formatPickupTime("06:30 PM")).toBe("6:30 PM");
+    expect(formatPickupTime("12:00 a.m.")).toBe("12:00 AM");
+  });
+
+  it("vacía o inválida → --:--", () => {
     expect(formatPickupTime(null)).toBe("--:--");
+    expect(formatPickupTime(undefined)).toBe("--:--");
     expect(formatPickupTime("")).toBe("--:--");
-    expect(formatPickupTime("xx")).toBe("xx");
+    expect(formatPickupTime("   ")).toBe("--:--");
+    expect(formatPickupTime("xx")).toBe("--:--");
+    expect(formatPickupTime("24:00")).toBe("--:--");
+    expect(formatPickupTime("10:75")).toBe("--:--");
+    expect(formatPickupTime("13:00 PM")).toBe("--:--");
+  });
+});
+
+describe("formatInstantTime / formatMexicoDateTime / formatShortDateTime", () => {
+  it("lee la hora del instante en CDMX con formato de 12 h", () => {
+    expect(formatInstantTime("2026-11-25T18:30:00.000Z", "America/Mexico_City")).toBe("12:30 PM");
+    expect(formatInstantTime("2026-11-25T06:00:00.000Z", "America/Mexico_City")).toBe("12:00 AM");
+    expect(formatInstantTime("2026-11-26T00:05:00.000Z", "America/Mexico_City")).toBe("6:05 PM");
+    expect(formatInstantTime("no-es-fecha")).toBe("");
+  });
+
+  it("fecha larga en CDMX + hora de 12 h", () => {
+    expect(formatMexicoDateTime("2026-11-25T18:30:00.000Z")).toBe(
+      "25 de noviembre de 2026, 12:30 PM",
+    );
+    expect(formatMexicoDateTime("x")).toBe("");
+  });
+
+  it("fecha corta + hora de 12 h, sin p.m. ni horas de 24", () => {
+    const formatted = formatShortDateTime("2026-11-25T18:30:00.000Z");
+    expect(formatted).toMatch(/, \d{1,2}:\d{2} [AP]M$/);
+    expect(formatted).not.toMatch(/[ap]\.\s?m\./);
+    expect(formatShortDateTime("")).toBe("");
+    expect(formatShortDateTime("x")).toBe("");
   });
 });
 
 describe("formatTourDateTime", () => {
   it("usa la hora más temprana aunque los puntos se hayan capturado en desorden", () => {
     const points = [{ time: "07:00" }, { time: "" }, { time: "06:00" }];
-    expect(formatTourDateTime("2026-11-14", points)).toBe("Sábado, 14 de noviembre • 06:00 AM");
+    expect(formatTourDateTime("2026-11-14", points)).toBe("Sábado, 14 de noviembre • 6:00 AM");
     expect(points.map((p) => p.time)).toEqual(["07:00", "", "06:00"]); // no reordena
     expect(getEarliestBoardingTime(points)).toBe("06:00");
     expect(getEarliestBoardingTime([])).toBeNull();
@@ -87,7 +130,7 @@ describe("formatTourDateTime", () => {
 
   it("agrega la hora del primer punto de abordaje", () => {
     expect(formatTourDateTime("2026-11-14", [{ time: "06:30" }, { time: "08:00" }])).toBe(
-      "Sábado, 14 de noviembre • 06:30 AM",
+      "Sábado, 14 de noviembre • 6:30 AM",
     );
   });
 

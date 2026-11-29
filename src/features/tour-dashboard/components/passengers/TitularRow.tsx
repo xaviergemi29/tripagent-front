@@ -2,6 +2,7 @@ import { ChevronDown, FileDown, Link2, User, Users, Wallet } from "lucide-react"
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { UnpaidHoldAge } from "@/features/tour-dashboard/components/passengers/UnpaidHoldAge";
 import { RefundableSurplusBadge } from "@/features/tour-dashboard/components/passengers/RefundableSurplusBadge";
+import { RetentionChargeBadge } from "@/features/tour-dashboard/components/passengers/RetentionChargeBadge";
 import type { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import {
   BOOKING_STATUS,
@@ -23,6 +24,7 @@ import { canSendBookingWhatsApp, SendBookingWhatsAppAction } from "./SendBooking
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 import { hasRegisteredPayments } from "@/features/tour-dashboard/utils/dashboard-travelers.util";
 import { formatPhoneForDisplay } from "@/shared/utils/phone.util";
+import { formatBoardingPointLabel } from "@/shared/utils/boarding-point.util";
 
 interface TitularRowProps {
   titular: TitularRowOutput;
@@ -38,6 +40,8 @@ interface TitularRowProps {
   onRowClick: (id: string) => void;
   onAssignSeatClick: (passengerId: string) => void;
   onTransferClick: () => void;
+  /** "Dar de baja" del menú ⋮ (nuevo titular o cancelación total). */
+  onRemoveClick?: () => void;
   onDownloadReceiptClick?: (titular: TitularRowOutput) => void;
   /** Grupo al que llevó una notificación (`?bookingId=`): se resalta unos segundos. */
   isHighlighted?: boolean;
@@ -57,6 +61,7 @@ export function TitularRow({
   onRowClick,
   onAssignSeatClick,
   onTransferClick,
+  onRemoveClick,
   onDownloadReceiptClick,
   isHighlighted = false,
 }: TitularRowProps) {
@@ -125,8 +130,10 @@ export function TitularRow({
         </td>
       )}
       <td className="px-6 py-3.5">
-        {titular.boardingPoint ? (
-          <span className="text-xs font-medium text-slate-700">{titular.boardingPoint}</span>
+        {formatBoardingPointLabel(titular) ? (
+          <span className="text-xs font-medium text-slate-700">
+            {formatBoardingPointLabel(titular)}
+          </span>
         ) : (
           <span className="text-xs font-medium text-slate-400">Por definir</span>
         )}
@@ -146,7 +153,9 @@ export function TitularRow({
             </span>
             <span className="text-[11px] font-bold whitespace-nowrap text-slate-500">
               Retenido:{" "}
-              {formatCurrency(titular.paidAmount, { currency: tourCurrency || DEFAULT_CURRENCY })}
+              {formatCurrency(titular.retainedPenaltyTotal ?? 0, {
+                currency: tourCurrency || DEFAULT_CURRENCY,
+              })}
             </span>
           </div>
         ) : (
@@ -167,6 +176,12 @@ export function TitularRow({
             {/* Revisión manual de las 48 h (regla 13): solo apartados sin ningún pago. */}
             {titular.paidAmount <= 0 && titular.balance > 0 && (
               <UnpaidHoldAge bookedAt={titular.bookedAt} />
+            )}
+            {(titular.retainedPenaltyTotal ?? 0) > 0 && (
+              <RetentionChargeBadge
+                amount={titular.retainedPenaltyTotal ?? 0}
+                tourCurrency={tourCurrency || DEFAULT_CURRENCY}
+              />
             )}
             {(titular.refundableSurplus ?? 0) > 0 && (
               <RefundableSurplusBadge
@@ -234,6 +249,7 @@ export function TitularRow({
                 triggerAriaLabel="Más acciones del titular"
                 guideTarget={TOUR_TARGET.DASHBOARD_ACTION_TRANSFER}
                 onSelect={onTransferClick}
+                onRemove={onRemoveClick}
               />
             )}
           </div>
