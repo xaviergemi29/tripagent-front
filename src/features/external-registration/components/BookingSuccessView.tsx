@@ -8,7 +8,7 @@ import { PaymentOptionsCard } from "./booking-success/PaymentOptionsCard";
 import { SendReceiptCard } from "./booking-success/SendReceiptCard";
 import type { BookingSuccessViewProps, PassengerDTO } from "./booking-success/types";
 import { getActivePassengersTitularFirst } from "@/shared/utils/passenger-status.util";
-import { BookingStatementBreakdown } from "@/components/shared/BookingStatementBreakdown";
+import { PendingAccountSummaryCard } from "./booking-success/PendingAccountSummaryCard";
 
 /**
  * Vista del Magic Link para `flowState = "PENDING_PAYMENT"`: lugares apartados y cómo pagar.
@@ -22,8 +22,6 @@ export function BookingSuccessView({
   agencyLogoPath,
 }: BookingSuccessViewProps) {
   const hasAdvancePayment = Boolean(booking.depositAmount && booking.depositAmount > 0);
-  const amountDueToday = hasAdvancePayment ? booking.depositAmount! : booking.totalAmount;
-  const remainingBalance = hasAdvancePayment ? booking.totalAmount - booking.depositAmount! : 0;
 
   const agencyPhone = booking.agencyPhone;
   const mainTitular = booking.titularName || titularName;
@@ -65,15 +63,16 @@ export function BookingSuccessView({
           hasAdvancePayment={hasAdvancePayment}
         />
         {booking.hasMinors && <MinorTravelAlert />}
-        {/* Conceptos (lugares + cargos) y caja (abonos − devoluciones), calculados por la API. */}
-        <BookingStatementBreakdown statement={statement} currency={currency} />
+        {/* Resumen llano: total, anticipo de hoy y restante, a partir de lo que calcula la API. */}
+        <PendingAccountSummaryCard
+          totalAmount={booking.totalAmount}
+          depositAmount={booking.depositAmount}
+          statement={statement}
+          currency={currency}
+        />
 
         <PaymentOptionsCard
           booking={booking}
-          currency={currency}
-          hasAdvancePayment={hasAdvancePayment}
-          amountDueToday={amountDueToday}
-          remainingBalance={remainingBalance}
           agencyPhone={agencyPhone}
           tourTitle={tourInfo.title}
         />

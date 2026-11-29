@@ -3,6 +3,7 @@ import { TourDashboardOutput, VehicleOutput } from "../schemas/tour-dashboard.sc
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import {
+  CONFLICT_CODE,
   type Currency,
   PASSENGER_ROLE,
   type TourCancellationReason,
@@ -14,6 +15,7 @@ import type {
 import {
   MUTATION_KEYS,
   TOUR_DASHBOARD_KEYS,
+  TOUR_KEYS,
   TOUR_SEAT_KEYS,
   VEHICLE_KEYS,
 } from "@/shared/api/query-keys";
@@ -30,10 +32,14 @@ export type AssignVehicleInput =
   | { tourId: string; templateId: string; vehicleId?: never };
 
 /** Respuesta (ya desenvuelta) de `PATCH /tours/:id/vehicle`: el tour + asientos liberados. */
-interface AssignVehicleOutput {
+export interface AssignVehicleOutput {
   id: string;
   vehicleId: string | null;
+  /** Capacidad total del tour ya ajustada a la unidad (2026-11-29). */
+  maxCapacity?: number;
   releasedSeats?: { passengers: number; blocked: number };
+  /** `null` si la unidad no obligó a bajar la capacidad total del tour. */
+  capacityAdjustment?: { previousMaxCapacity: number; newMaxCapacity: number } | null;
 }
 
 // ============================================================================
@@ -73,8 +79,9 @@ export function useAssignVehicleToTour() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    // La API libera siempre los asientos y bloqueos cuya etiqueta no existe en el nuevo layout
-    // y responde 409 si el vehículo no alcanza para los pasajeros con derecho a asiento.
+    // La API libera siempre los asientos y bloqueos cuya etiqueta no existe en el nuevo layout,
+    // responde 409 `VEHICLE_CAPACITY_INSUFFICIENT` si la unidad no alcanza para los lugares ocupados
+    // + staff y baja `maxCapacity` al tamaño de la unidad si es menor (`capacityAdjustment`).
     mutationFn: ({ tourId, vehicleId, templateId }: AssignVehicleInput) =>
       apiClient.patch<never, AssignVehicleOutput>(
         `/tours/${tourId}/vehicle`,
@@ -85,6 +92,9 @@ export function useAssignVehicleToTour() {
       // Con templateId la API pudo crear la unidad de la agencia para esa plantilla.
       queryClient.invalidateQueries({ queryKey: VEHICLE_KEYS.all });
       queryClient.invalidateQueries({ queryKey: TOUR_SEAT_KEYS.byTour(variables.tourId) });
+      // `maxCapacity` pudo cambiar: el formulario de edición y el listado de tours lo muestran.
+      queryClient.invalidateQueries({ queryKey: TOUR_KEYS.detail(variables.tourId) });
+      queryClient.invalidateQueries({ queryKey: TOUR_KEYS.lists() });
 
       const released = data?.releasedSeats;
       const parts = [
@@ -93,13 +103,24 @@ export function useAssignVehicleToTour() {
           : null,
         released?.blocked ? `${released.blocked} bloqueo(s) de staff se quitaron` : null,
       ].filter(Boolean);
-      toast.success("Vehículo asignado y mapa actualizado", {
-        description: parts.length
-          ? `${parts.join(" y ")} porque su asiento no existe en la nueva unidad.`
-          : undefined,
-      });
+      const adjustment = data?.capacityAdjustment;
+      toast.success(
+        adjustment
+          ? `Vehículo asignado. La capacidad del tour se ajustó a ${adjustment.newMaxCapacity} lugares.`
+          : "Vehículo asignado correctamente.",
+        {
+          description: parts.length
+            ? `${parts.join(" y ")} porque su asiento no existe en la nueva unidad.`
+            : undefined,
+        },
+      );
     },
-    onError: (error: ApiError) => {
+    onError: (error: ApiError, variables) => {
+      if (error?.code === CONFLICT_CODE.VEHICLE_CAPACITY_INSUFFICIENT) {
+        // El modal muestra el mensaje en línea; los datos del Centro de Control estaban desfasados.
+        queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(variables.tourId) });
+        return;
+      }
       toast.error("Error al asignar el vehículo", {
         description: error.message || "No se pudo completar la asignación",
       });

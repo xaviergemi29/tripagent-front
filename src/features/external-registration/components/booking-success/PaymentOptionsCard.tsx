@@ -2,35 +2,21 @@
 
 import { AlertCircle, Banknote, Building2, CreditCard, MessageCircle } from "lucide-react";
 import { buildWhatsAppUrl } from "@/shared/utils/share-links.util";
-import { formatCurrency } from "@/shared/utils/currency.util";
-import type { Currency } from "@/shared/constants/domain.constants";
 import type { BookingSuccessViewProps } from "./types";
 import { BankTransferDetails } from "../BankTransferDetails";
 
 interface PaymentOptionsCardProps {
   booking: BookingSuccessViewProps["booking"];
-  currency: Currency;
-  hasAdvancePayment: boolean;
-  amountDueToday: number;
-  remainingBalance: number;
   /** WhatsApp de la agencia: pedir los datos de transferencia si aún no tiene cuentas. */
   agencyPhone: string;
   tourTitle: string;
 }
 
 /**
- * Paso 2: "Métodos y opciones de pago" (transferencia con CLABE y tarjeta, link de pago y
+ * "Métodos y opciones de pago" (transferencia con CLABE y tarjeta, link de pago y
  * efectivo, según lo que acepte el tour). Sin ningún método, invita a contactar a la agencia.
  */
-export function PaymentOptionsCard({
-  booking,
-  currency,
-  hasAdvancePayment,
-  amountDueToday,
-  remainingBalance,
-  agencyPhone,
-  tourTitle,
-}: PaymentOptionsCardProps) {
+export function PaymentOptionsCard({ booking, agencyPhone, tourTitle }: PaymentOptionsCardProps) {
   const bankAccounts = (booking.bankAccounts ?? []).filter((account) => account.clabeNumber.trim());
   const showBankTransfer = booking.acceptsBankTransfer && bankAccounts.length > 0;
   // El tour acepta transferencia, pero la agencia no tiene cuentas (regla 22): en lugar de un bloque
@@ -54,40 +40,7 @@ export function PaymentOptionsCard({
             Métodos y opciones de pago
           </h2>
         </div>
-        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600">
-          Paso 2
-        </span>
       </div>
-
-      {/* Desglose Monetario (Conservado intacto de tu versión anterior) */}
-      <div className="grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-center">
-        <div>
-          <span className="block text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-            Total del tour
-          </span>
-          <p className="mt-0.5 text-lg font-bold text-slate-900">
-            {formatCurrency(booking.totalAmount, { currency })}
-          </p>
-        </div>
-        <div className="border-l border-slate-200">
-          <span className="block text-[9px] font-bold tracking-wider text-indigo-600 uppercase">
-            {hasAdvancePayment ? "Anticipo a pagar" : "Total a pagar"}
-          </span>
-          <p className="mt-0.5 text-lg font-black text-indigo-600">
-            {formatCurrency(amountDueToday, { currency })}
-          </p>
-        </div>
-      </div>
-
-      {hasAdvancePayment && (
-        <p className="px-4 text-center text-[11px] text-slate-500">
-          Saldo restante:{" "}
-          <span className="font-bold text-slate-900">
-            {formatCurrency(remainingBalance, { currency })}
-          </span>{" "}
-          a liquidar antes o el día de la salida.
-        </p>
-      )}
 
       {/* Contenedores Modulares de Pagos */}
       <div className="space-y-3">

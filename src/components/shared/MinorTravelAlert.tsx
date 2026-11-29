@@ -27,7 +27,7 @@ export function MinorTravelAlert({ className }: { className?: string }) {
         aria-hidden="true"
       />
       <p className="text-xs leading-relaxed sm:text-sm">
-        <strong className="font-semibold">⚠️ {MINOR_TRAVEL_NOTICE_TITLE}:</strong>{" "}
+        <strong className="font-semibold">{MINOR_TRAVEL_NOTICE_TITLE}:</strong>{" "}
         {MINOR_TRAVEL_NOTICE_TEXT}
       </p>
     </div>

@@ -65,11 +65,13 @@ describe("Selector de vehículo sin asientos cargados", () => {
         tourId="t1"
         isOpen
         onClose={vi.fn()}
-        passengersCount={2}
+        occupiedSeats={2}
+        staffCapacity={0}
+        maxCapacity={20}
         assignedSeatsCount={1}
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("No pudimos cargar los vehículos");
-    expect(screen.getByRole("button", { name: /Asignar y Cargar Mapa/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Asignar vehículo/ })).toBeDisabled();
   });
 });

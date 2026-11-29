@@ -2,6 +2,7 @@
 
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import { type Currency, DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
 
@@ -54,24 +55,49 @@ export function RegistrationFooter({
   const travelersLabel = travelersCount === 1 ? "1 viajero" : `${travelersCount} viajeros`;
   const hasDeposit = Boolean(depositAmount && depositAmount > 0);
 
+  const depositSeatsLabel = travelersCount === 1 ? "1 lugar" : `${travelersCount} lugares`;
+
   return (
     <div
       data-slot="registration-footer"
       className={stickyOnMobile ? FIXED_BAR_CLASS : STATIC_ON_MOBILE_CLASS}
     >
-      <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-        {/* Importes: el anticipo destaca; total y viajeros como contexto. */}
-        <div className="flex min-w-0 flex-col">
-          <span className="block text-xs font-bold tracking-wider text-slate-500 uppercase">
-            {hasDeposit ? "Anticipo hoy" : "Total del viaje"}
-          </span>
-          <span className="mt-0.5 text-lg leading-tight font-extrabold tracking-tight text-slate-900 sm:text-xl">
-            {formatCurrency(hasDeposit ? depositAmount : totalAmount, { currency })}
-          </span>
-          <span className="mt-0.5 block truncate text-sm leading-tight font-medium text-slate-500">
-            {hasDeposit && <>Total: {formatCurrency(totalAmount, { currency })} </>}
-            <span className="text-slate-400">({travelersLabel})</span>
-          </span>
+      {/* Con botón de envío, en celular el resumen va arriba y el CTA abajo (ningún monto se corta);
+          en los pasos intermedios la píldora de progreso va al lado. */}
+      <div
+        className={cn(
+          "mx-auto flex max-w-md gap-3",
+          onSubmit
+            ? "flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+            : "items-center justify-between",
+        )}
+      >
+        <div className="flex min-w-0 flex-col tabular-nums">
+          {hasDeposit ? (
+            <>
+              <span className="block text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Anticipo hoy ({depositSeatsLabel})
+              </span>
+              <span className="mt-0.5 text-lg leading-tight font-extrabold tracking-tight text-slate-900 tabular-nums">
+                {formatCurrency(depositAmount, { currency })}
+              </span>
+              <span className="mt-0.5 block text-sm leading-tight font-medium text-slate-600 tabular-nums">
+                Total del viaje: {formatCurrency(totalAmount, { currency })}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Total del viaje
+              </span>
+              <span className="mt-0.5 text-lg leading-tight font-extrabold tracking-tight text-slate-900 tabular-nums">
+                {formatCurrency(totalAmount, { currency })}
+              </span>
+              <span className="mt-0.5 block text-sm leading-tight font-medium text-slate-500">
+                ({travelersLabel})
+              </span>
+            </>
+          )}
         </div>
 
         {/* CTA principal: solo en el último paso (revisión y aceptación). */}
@@ -80,7 +106,7 @@ export function RegistrationFooter({
             type="button"
             onClick={onSubmit}
             disabled={disabled || isSubmitting}
-            className="h-12 shrink-0 gap-2 rounded-xl bg-indigo-600 px-5 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+            className="h-12 w-full shrink-0 gap-2 rounded-xl bg-indigo-600 px-5 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
           >
             {isSubmitting ? (
               <>

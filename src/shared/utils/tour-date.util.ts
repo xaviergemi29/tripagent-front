@@ -45,8 +45,12 @@ export const formatForDateInput = (dateInput: string | Date | undefined | null):
  * @returns {string} Fecha formateada corta.
  * @example
  * formatLocalDate("2026-09-21") // "sáb., 21 sept." (dependiendo del navegador)
+ * formatLocalDate("2026-09-21", { withYear: true }) // "Sáb, 21 de sept de 2026"
  */
-export const formatLocalDate = (departureDateTime: string): string => {
+export const formatLocalDate = (
+  departureDateTime: string,
+  options: { withYear?: boolean } = {},
+): string => {
   if (!departureDateTime) return "";
   const [year, month, day] = departureDateTime.split("-").map(Number);
   if (!year || !month || !day) return departureDateTime;
@@ -57,6 +61,7 @@ export const formatLocalDate = (departureDateTime: string): string => {
     weekday: "short",
     day: "2-digit",
     month: "short",
+    ...(options.withYear ? { year: "numeric" as const } : {}),
   }).format(localDate);
 
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);

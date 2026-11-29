@@ -38,6 +38,7 @@ import { TravelersTableToolbar } from "@/features/tour-dashboard/components/pass
 import { TravelerDetailDrawer } from "@/features/tour-dashboard/components/finance/TravelerDetailDrawer";
 import { TourTabsNav } from "@/features/tour-dashboard/components/header/TourTabsNav";
 import { DesktopSeatingTab } from "@/features/tour-dashboard/components/seating/DesktopSeatingTab";
+import { resolveTourMaxCapacity } from "@/features/tour-dashboard/utils/vehicle-capacity.util";
 import { VehicleSelectionModal } from "@/features/tour-dashboard/components/seating/VehicleSelectionModal";
 import { MobileHeader } from "./mobile/MobileHeader";
 import { MobileKpiCards } from "./mobile/MobileKpiCards";
@@ -315,6 +316,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         <TourDashboardHeader
           title={tour.title}
           departureDateTime={tour.departureDateTime}
+          returnDate={tour.returnDate ?? null}
           currency={tour.currency}
           metrics={tour.metrics}
           logistics={tour.metrics.logistics}
@@ -426,6 +428,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         <MobileHeader
           tourTitle={tour.title}
           departureDateTime={tour.departureDateTime}
+          returnDate={tour.returnDate ?? null}
           onOpenNewBookingModal={isAuditMode ? undefined : () => setIsQuickReservationOpen(true)}
           onCancelTour={openCancelTour}
           onShareWithStaff={openStaffShare}
@@ -536,7 +539,13 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         tourId={tourId}
         isOpen={isVehicleModalOpen}
         onClose={() => setIsVehicleModalOpen(false)}
-        passengersCount={totalEligiblePassengers}
+        occupiedSeats={tour.metrics.occupancy.current}
+        staffCapacity={tour.staffCapacity}
+        maxCapacity={resolveTourMaxCapacity({
+          maxCapacity: tour.maxCapacity,
+          sellableCapacity: tour.metrics.occupancy.max,
+          staffCapacity: tour.staffCapacity,
+        })}
         assignedSeatsCount={assignedSeatsCount}
         currentVehicle={tour.vehicle}
         onSuccess={() => setActiveTab("seatmap")}

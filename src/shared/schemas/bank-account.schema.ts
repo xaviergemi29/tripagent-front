@@ -9,7 +9,7 @@ export const publicBankAccountOutputSchema = z.object({
   bankName: z.string(),
   accountHolder: z.string(),
   clabeNumber: z.string(),
-  /** Solo en los endpoints de la agencia: el Magic Link ya no la envía (OBS-030). */
+  /** Tarjeta opcional (16 dígitos): se muestra en el Magic Link; el PDF nunca la imprime. */
   cardNumber: z.string().nullable().optional(),
 });
 

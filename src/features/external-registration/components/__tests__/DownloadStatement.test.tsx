@@ -152,12 +152,12 @@ describe("Descargar Estado de Cuenta en PDF (Magic Link)", () => {
 });
 
 describe("PartialPaymentView: Dónde hacer tus próximos pagos", () => {
-  it("muestra la CLABE de la agencia formateada, sin el número de tarjeta (OBS-030)", () => {
+  it("muestra la CLABE y la tarjeta de la agencia formateadas, cada una con su botón", () => {
     render(<PartialPaymentView {...payload(2500)} />);
 
     expect(screen.getByText("012 180 00123456789 1")).toBeInTheDocument();
-    expect(screen.queryByText("4152 3134 1234 5678")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Número de Tarjeta/ })).not.toBeInTheDocument();
+    expect(screen.getByText("4152 3134 1234 5678")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar número de tarjeta" })).toBeInTheDocument();
   });
 
   it("sin cuentas bancarias no muestra la sección", () => {

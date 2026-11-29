@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormContext, useWatch, Controller } from "react-hook-form";
-import { MapPin, AlertCircle, Users } from "lucide-react";
+import { MapPin, AlertCircle, Bus, Users } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/shared/NumericInput";
@@ -9,8 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { TOUR_FORM_COPY } from "@/features/tours/constants/copy";
 import { TourInput } from "@/features/tours/schemas/tour.schema"; // Ajusta tu ruta de importación
 
-/** `minDepartureDate`: hoy (CDMX) o, al editar, la fecha guardada si ya pasó. */
-export function TourGeneralSection({ minDepartureDate }: { minDepartureDate?: string } = {}) {
+interface TourGeneralSectionProps {
+  /** Hoy (CDMX) o, al editar, la fecha guardada si ya pasó. */
+  minDepartureDate?: string;
+  /** Unidad asignada al editar: tope de la capacidad total (candado tour ↔ vehículo). */
+  vehicle?: { name: string; passengerSeats: number } | null;
+}
+
+export function TourGeneralSection({ minDepartureDate, vehicle }: TourGeneralSectionProps = {}) {
   const { control } = useFormContext<TourInput>();
   const [maxCapacity, staffCapacity] = useWatch({
     control,
@@ -190,7 +196,7 @@ export function TourGeneralSection({ minDepartureDate }: { minDepartureDate?: st
                   placeholder="Ej. 20"
                   value={field.value}
                   onValueChange={field.onChange}
-                  className={`h-11 rounded-xl bg-white text-sm ${fieldState.error ? "border-red-500" : "border-slate-200"}`}
+                  className={`h-11 rounded-xl bg-white text-base sm:h-10 sm:text-sm ${fieldState.error ? "border-red-500" : "border-slate-200"}`}
                 />
                 {fieldState.error && (
                   <p className="animate-in fade-in flex items-center gap-1 text-xs font-medium text-red-500">
@@ -216,10 +222,10 @@ export function TourGeneralSection({ minDepartureDate }: { minDepartureDate?: st
                   onBlur={field.onBlur}
                   inputMode="numeric"
                   min={0}
-                  placeholder="Ej. 2 (chofer y guía)"
+                  placeholder="Ej. 1 (guía)"
                   value={field.value}
                   onValueChange={field.onChange}
-                  className={`h-11 rounded-xl bg-white text-sm ${fieldState.error ? "border-red-500" : "border-slate-200"}`}
+                  className={`h-11 rounded-xl bg-white text-base sm:h-10 sm:text-sm ${fieldState.error ? "border-red-500" : "border-slate-200"}`}
                 />
                 {fieldState.error && (
                   <p className="animate-in fade-in flex items-center gap-1 text-xs font-medium text-red-500">
@@ -230,6 +236,16 @@ export function TourGeneralSection({ minDepartureDate }: { minDepartureDate?: st
             )}
           />
         </div>
+
+        {vehicle && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3 text-xs text-indigo-950 sm:text-sm">
+            <Bus className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+            <p>
+              Unidad asignada: {vehicle.name} ({vehicle.passengerSeats} asientos). La capacidad
+              total del tour no puede superar este límite.
+            </p>
+          </div>
+        )}
 
         <p
           aria-live="polite"

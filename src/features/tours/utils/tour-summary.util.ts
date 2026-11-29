@@ -35,3 +35,12 @@ export function getTourDuration(
     label: `${days} días / ${nights} ${nights === 1 ? "noche" : "noches"}`,
   };
 }
+
+/**
+ * Texto de la píldora de duración del Centro de Control: "3 días · 2 noches", "2 días · 1 noche"
+ * o "Ida y vuelta el mismo día" (nunca "0 noches").
+ */
+export function formatTourDurationBadge(duration: TourDuration): string {
+  if (duration.nights === 0) return "Ida y vuelta el mismo día";
+  return `${duration.days} días · ${duration.nights} ${duration.nights === 1 ? "noche" : "noches"}`;
+}

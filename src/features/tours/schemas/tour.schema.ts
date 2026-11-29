@@ -167,6 +167,11 @@ export const tourOutputSchema = baseTourSchema.extend({
   sellableCapacity: z.number().optional(),
   // Solo en GET /tours/:id: con pagos registrados, la moneda y el precio quedan congelados.
   hasPayments: z.boolean().optional(),
+  // Solo en GET /tours/:id: unidad asignada (`null` sin vehículo). Tope de `maxCapacity` (2026-11-29).
+  vehicle: z
+    .object({ id: z.string(), name: z.string(), passengerSeats: z.number() })
+    .nullable()
+    .optional(),
 });
 
 /**
@@ -182,6 +187,13 @@ export const buildTourFormSchema = (
      * falló la consulta: no se aplica la regla para no bloquear por falta de datos.
      */
     agencyHasClabe?: boolean;
+    /**
+     * Unidad asignada al editar (candado tour ↔ vehículo, 2026-11-29) y la `maxCapacity` guardada:
+     * la capacidad no puede superar los asientos de la unidad, pero solo se valida si cambió (un
+     * tour que ya la excede se sigue editando; la API aplica la misma regla).
+     */
+    vehicle?: { name: string; passengerSeats: number } | null;
+    originalMaxCapacity?: number | null;
   } = {},
 ) =>
   tourSchema.superRefine((data, ctx) => {
@@ -201,12 +213,31 @@ export const buildTourFormSchema = (
       });
     }
 
+    if (
+      options.vehicle &&
+      data.maxCapacity !== options.originalMaxCapacity &&
+      data.maxCapacity > options.vehicle.passengerSeats
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: getMaxCapacityExceedsVehicleMessage(options.vehicle),
+        path: ["maxCapacity"],
+      });
+    }
+
     const departure = data.departureDateTime;
     if (!departure || departure === originalDepartureDate) return;
     if (departure < getTodayInMexico()) {
       ctx.addIssue({ code: "custom", message: PAST_DEPARTURE_ERROR, path: ["departureDateTime"] });
     }
   });
+
+/** Error de `maxCapacity` sobre los asientos de la unidad asignada (local y 409 de la API). */
+export const getMaxCapacityExceedsVehicleMessage = (vehicle: {
+  name: string;
+  passengerSeats: number;
+}): string =>
+  `La capacidad no puede superar los ${vehicle.passengerSeats} asientos de la unidad asignada (${vehicle.name}). Cambia primero el vehículo en el Centro de Control.`;
 
 /** Solo transferencia sin CLABE en la agencia (OBS-038): texto acordado con el PM. */
 export const TRANSFER_WITHOUT_CLABE_ERROR =

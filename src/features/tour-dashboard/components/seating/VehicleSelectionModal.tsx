@@ -10,7 +10,18 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Bus, Car, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowDownRight,
+  Bus,
+  Car,
+  Check,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Lock,
+} from "lucide-react";
 import {
   useAssignVehicleToTour,
   useVehicles,
@@ -23,13 +34,23 @@ import { useVehicleTemplates } from "@/features/vehicles/hooks/useVehicleTemplat
 import type { LayoutMap, VehicleCapacityOutput } from "@/features/vehicles/schemas/vehicle.schema";
 import { getLayoutSeatLabels } from "@/features/vehicles/utils/vehicle-layout.util";
 import { PreviewSeat, VehicleLayoutGrid } from "@/features/vehicles/components/VehicleLayoutGrid";
+import {
+  getVehicleOptionCapacityCheck,
+  type VehicleCapacityCheck,
+} from "@/features/tour-dashboard/utils/vehicle-capacity.util";
+import { isApiError } from "@/lib/api-error";
+import { CONFLICT_CODE } from "@/shared/constants/domain.constants";
 
 interface VehicleSelectionModalProps {
   tourId: string;
   isOpen: boolean;
   onClose: () => void;
-  /** Lugares con derecho a asiento (`metrics.logistics.total`): mínimo que debe caber. */
-  passengersCount: number;
+  /** Lugares apartados no cancelados (`metrics.occupancy.current`), con o sin anticipo. */
+  occupiedSeats: number;
+  /** Lugares de staff del tour (`staffCapacity`). */
+  staffCapacity: number;
+  /** Capacidad total guardada del tour (`maxCapacity`). */
+  maxCapacity: number;
   assignedSeatsCount: number;
   currentVehicle?: VehicleOutput | null;
   onSuccess?: () => void;
@@ -50,12 +71,16 @@ export function VehicleSelectionModal({
   tourId,
   isOpen,
   onClose,
-  passengersCount,
+  occupiedSeats,
+  staffCapacity,
+  maxCapacity,
   assignedSeatsCount,
   currentVehicle,
   onSuccess,
 }: VehicleSelectionModalProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // 409 de respaldo (datos desfasados): se muestra en línea, sin toast, y el modal sigue abierto.
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const templatesQuery = useVehicleTemplates();
   const vehiclesQuery = useVehicles();
   const { mutateAsync: assignVehicle, isPending: isSubmitting } = useAssignVehicleToTour();
@@ -110,60 +135,81 @@ export function VehicleSelectionModal({
   const blocksToRemove = selected
     ? seats.filter((seat) => seat.status === "BLOCKED" && !newLabels.has(seat.seatLabel))
     : [];
-  const keptSeatsCount =
-    seats.filter((seat) => seat.status === "ASSIGNED").length - seatsToRelease.length;
 
-  // Candado físico (la API también lo valida con 409): asientos de PASAJERO, sin el operador.
-  const isTooSmall = (option: VehicleOption) => option.capacity.passenger < passengersCount;
+  // Candado de capacidad tour ↔ vehículo (la API manda y también responde 409): la unidad debe
+  // cubrir los lugares ocupados + staff; si es menor que `maxCapacity`, la API lo ajusta.
+  const getCheck = (option: VehicleOption): VehicleCapacityCheck =>
+    getVehicleOptionCapacityCheck({
+      passengerSeats: option.capacity.passenger,
+      occupiedSeats,
+      staffCapacity,
+      maxCapacity,
+    });
 
   const handleConfirmVehicle = async (): Promise<void> => {
     if (!selected) return;
 
+    setSubmitError(null);
     try {
-      // Los toasts de éxito y error (incluido el 409 por capacidad) los muestra el hook.
+      // El toast de éxito y los errores genéricos los muestra el hook; el 409 por capacidad se
+      // muestra en línea.
       await assignVehicle({ tourId, ...selected.target });
       onSuccess?.();
       onCloseModal();
-    } catch {
+    } catch (error) {
       // El modal se queda abierto para elegir otra unidad.
+      if (isApiError(error) && error.code === CONFLICT_CODE.VEHICLE_CAPACITY_INSUFFICIENT) {
+        setSubmitError(error.message);
+      }
     }
   };
 
   const onCloseModal = (): void => {
     setSelectedKey(null);
+    setSubmitError(null);
     onClose();
   };
 
-  const title = currentVehicle
-    ? "¿Deseas cambiar el vehículo del tour?"
-    : "Asignar Vehículo al Tour";
-  const confirmText = currentVehicle ? "Confirmar y Cambiar Vehículo" : "Asignar y Cargar Mapa";
+  const title = currentVehicle ? "Cambiar vehículo del tour" : "Asignar vehículo al tour";
+  const confirmText = currentVehicle ? "Confirmar cambio" : "Asignar vehículo";
+  const selectedCheck = selected ? getCheck(selected) : null;
+  const isSelectedBlocked = selectedCheck?.status === "BLOCKED";
   const isChange = !!currentVehicle && !!selected && !selected.isCurrent;
-  const isSelectedTooSmall = !!selected && isTooSmall(selected);
+  const hasReleases = seatsToRelease.length > 0 || blocksToRemove.length > 0;
+
+  const renderBlockedReason = (check: VehicleCapacityCheck) =>
+    check.reason === "STAFF_ONLY"
+      ? `No alcanza: el tour tiene ${staffCapacity} lugar(es) de staff configurados.`
+      : `No alcanza: requiere ${occupiedSeats + staffCapacity} lugares (${occupiedSeats} ocupados + ${staffCapacity} staff).`;
 
   const renderOption = (option: VehicleOption) => {
     const isSelected = selectedKey === option.key;
-    const tooSmall = isTooSmall(option);
+    const check = getCheck(option);
+    const isBlocked = check.status === "BLOCKED";
     const { total, passenger } = option.capacity;
 
     return (
       <button
         key={option.key}
         type="button"
-        onClick={() => setSelectedKey(option.key)}
-        disabled={isSubmitting || tooSmall}
+        onClick={() => {
+          setSelectedKey(option.key);
+          setSubmitError(null);
+        }}
+        disabled={isSubmitting || isBlocked}
         className={cn(
           "relative flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all sm:p-4",
           isSelected
             ? "border-indigo-600 bg-indigo-50/40 ring-1 ring-indigo-600"
             : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
-          tooSmall && "cursor-not-allowed opacity-60 hover:border-slate-200 hover:bg-white",
+          isBlocked &&
+            "cursor-not-allowed border-slate-200 bg-slate-50 opacity-60 hover:border-slate-200 hover:bg-slate-50",
         )}
       >
         <div className="flex min-w-0 items-center gap-3">
           <div
             className={cn(
-              "shrink-0 rounded-full p-2",
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
               isSelected ? "bg-indigo-100 text-indigo-600" : "bg-slate-100 text-slate-600",
             )}
           >
@@ -179,14 +225,25 @@ export function VehicleSelectionModal({
               )}
             </span>
             <span className="text-xs text-slate-500">{passenger} pasajeros · chofer aparte</span>
-            {tooSmall && (
-              <span className="text-xs font-medium text-red-600">
-                No alcanza: {passengersCount} pasajeros ya tienen derecho a asiento
+            {check.status === "ADJUSTS" && (
+              <span className="mt-1 w-fit rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                <ArrowDownRight className="mr-0.5 inline h-3 w-3" />
+                Ajusta cupo a {passenger}
+              </span>
+            )}
+            {isBlocked && (
+              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-rose-600">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                {renderBlockedReason(check)}
               </span>
             )}
           </div>
         </div>
-        {isSelected && <CheckCircle2 className="h-5 w-5 shrink-0 text-indigo-600" />}
+        {isBlocked ? (
+          <Lock className="h-4 w-4 shrink-0 text-slate-400" />
+        ) : (
+          isSelected && <CheckCircle2 className="h-5 w-5 shrink-0 text-indigo-600" />
+        )}
       </button>
     );
   };
@@ -199,7 +256,8 @@ export function VehicleSelectionModal({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Elige una plantilla del catálogo. El chofer nunca cuenta como asiento.
+            Elige la unidad que operará este viaje. La capacidad física define el límite máximo de
+            lugares.
           </DialogDescription>
         </DialogHeader>
 
@@ -211,9 +269,12 @@ export function VehicleSelectionModal({
                 {currentVehicle.name} ({currentVehicle.capacity.passenger} pasajeros)
               </span>
             </p>
-            <div className="flex justify-between text-slate-500">
-              <span>Pasajeros con derecho a asiento:</span>
-              <span className="font-semibold text-slate-800">{passengersCount}</span>
+            <div className="flex justify-between gap-3 text-slate-500">
+              <span>Capacidad del tour:</span>
+              <span className="text-right font-semibold text-slate-800">
+                {maxCapacity} ({staffCapacity} staff · {Math.max(0, maxCapacity - staffCapacity)} a
+                la venta) · {occupiedSeats} ocupados
+              </span>
             </div>
             <div className="flex justify-between text-slate-500">
               <span>Total de asientos ocupados:</span>
@@ -287,42 +348,44 @@ export function VehicleSelectionModal({
           </aside>
         </div>
 
-        {/* AVISO DE CAMBIO: describe exactamente lo que hará la API */}
-        {isChange &&
-          !isSelectedTooSmall &&
-          (keptSeatsCount > 0 || seatsToRelease.length > 0 || blocksToRemove.length > 0) && (
-            <div className="animate-in fade-in mt-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
-              <div className="space-y-1.5">
-                {keptSeatsCount > 0 && (
-                  <p className="leading-snug">
-                    <strong>{keptSeatsCount} asiento(s) se conservan</strong> con la misma etiqueta.
-                    En la nueva unidad esa etiqueta puede estar en otra posición: revisa el croquis.
-                  </p>
-                )}
-                {seatsToRelease.length > 0 && (
-                  <p className="leading-snug">
-                    <strong>{seatsToRelease.length} pasajero(s)</strong> volverán a &quot;Faltan por
-                    acomodar&quot; porque su asiento no existe en la nueva unidad (
-                    {seatsToRelease.map((seat) => seat.seatLabel).join(", ")}).
-                  </p>
-                )}
-                {blocksToRemove.length > 0 && (
-                  <p className="leading-snug">
-                    Se quitarán <strong>{blocksToRemove.length} bloqueo(s) de staff</strong> (
-                    {blocksToRemove.map((seat) => seat.seatLabel).join(", ")}).
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
+        {selectedCheck?.status === "ADJUSTS" && selectedCheck.newMaxCapacity !== undefined && (
+          <div className="animate-in fade-in mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <p className="leading-snug">
+              La capacidad total del tour se ajustará de {maxCapacity} a{" "}
+              {selectedCheck.newMaxCapacity} lugares ({selectedCheck.newMaxCapacity - staffCapacity}{" "}
+              disponibles para venta + {staffCapacity} staff) para evitar sobreventa.
+            </p>
+          </div>
+        )}
 
-        <DialogFooter className="mt-6 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row">
+        {isChange && !isSelectedBlocked && hasReleases && (
+          <div className="animate-in fade-in mt-4 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 text-sm text-blue-900">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+            <p className="leading-snug">
+              Al cambiar de unidad se conservarán los asientos compatibles y se liberarán{" "}
+              {seatsToRelease.length} asiento(s) de pasajeros y {blocksToRemove.length} bloqueo(s)
+              de staff que no existen en el nuevo croquis.
+            </p>
+          </div>
+        )}
+
+        {submitError && (
+          <p
+            role="alert"
+            className="mt-4 flex items-start gap-1.5 text-sm font-medium text-rose-600"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {submitError}
+          </p>
+        )}
+
+        <DialogFooter className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
           <Button
             variant="outline"
             onClick={onCloseModal}
             disabled={isSubmitting}
-            className="order-2 w-full rounded-xl sm:order-1 sm:w-auto"
+            className="order-2 h-11 w-full rounded-xl px-4 sm:order-1 sm:w-auto"
           >
             Cancelar
           </Button>
@@ -331,20 +394,23 @@ export function VehicleSelectionModal({
             disabled={
               !selected ||
               isSubmitting ||
-              isSelectedTooSmall ||
+              isSelectedBlocked ||
               selected.isCurrent ||
               Boolean(failedQuery) ||
               isLoadingData
             }
-            className="order-1 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 font-bold text-white hover:bg-indigo-700 sm:order-2 sm:w-auto"
+            className="order-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700 sm:order-2 sm:w-auto"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Procesando...</span>
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                <span>Guardando...</span>
               </>
             ) : (
-              <span>{confirmText}</span>
+              <>
+                <Check className="h-4 w-4 shrink-0" />
+                <span>{confirmText}</span>
+              </>
             )}
           </Button>
         </DialogFooter>

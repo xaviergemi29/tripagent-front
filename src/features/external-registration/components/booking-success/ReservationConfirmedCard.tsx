@@ -33,11 +33,6 @@ export function ReservationConfirmedCard({
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-black tracking-widest text-emerald-600 uppercase">
             Paso 1 de 2 Completado
           </span>
-          <span
-            className={`rounded-full border px-3 py-0.5 text-[10px] font-bold ${hasAdvancePayment ? "border-amber-200 bg-amber-50 text-amber-700" : "border-indigo-200 bg-indigo-50 text-indigo-700"}`}
-          >
-            {hasAdvancePayment ? "• Anticipo Pendiente" : "• Pago Pendiente"}
-          </span>
         </div>
         <h1 className="text-2xl font-black text-slate-900">¡Lugares Apartados!</h1>
       </div>

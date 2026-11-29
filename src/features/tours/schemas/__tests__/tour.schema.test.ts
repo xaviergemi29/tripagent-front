@@ -192,3 +192,39 @@ describe("buildTourFormSchema: la salida no es anterior a hoy (2026-11-17)", () 
     expect(errorsAtDeparture(schema, shift(-2))).toContain(PAST_DEPARTURE_ERROR);
   });
 });
+
+describe("buildTourFormSchema: capacidad ≤ asientos de la unidad asignada (2026-11-29)", () => {
+  const vehicle = { name: "Sprinter 14", passengerSeats: 14 };
+  const capacityErrors = (
+    options: Parameters<typeof buildTourFormSchema>[1],
+    maxCapacity: number,
+  ) => {
+    const result = buildTourFormSchema(null, options).safeParse(
+      validTour({
+        maxCapacity,
+        staffCapacity: 1,
+        departureDateTime: "2999-01-01",
+        returnDate: null,
+      }),
+    );
+    return result.success
+      ? []
+      : result.error.issues.filter((i) => i.path[0] === "maxCapacity").map((i) => i.message);
+  };
+
+  it("rechaza una capacidad mayor a la unidad si cambió respecto a la guardada", () => {
+    expect(capacityErrors({ vehicle, originalMaxCapacity: 14 }, 20)).toEqual([
+      "La capacidad no puede superar los 14 asientos de la unidad asignada (Sprinter 14). Cambia primero el vehículo en el Centro de Control.",
+    ]);
+  });
+
+  it("no valida si no cambió (un tour que ya la excede se sigue editando)", () => {
+    expect(capacityErrors({ vehicle, originalMaxCapacity: 20 }, 20)).toEqual([]);
+  });
+
+  it("acepta una capacidad igual o menor, y sin unidad no hay tope", () => {
+    expect(capacityErrors({ vehicle, originalMaxCapacity: 10 }, 14)).toEqual([]);
+    expect(capacityErrors({ vehicle: null, originalMaxCapacity: 10 }, 50)).toEqual([]);
+    expect(capacityErrors({}, 50)).toEqual([]);
+  });
+});

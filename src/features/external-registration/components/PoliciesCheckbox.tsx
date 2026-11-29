@@ -54,7 +54,7 @@ export function PoliciesCheckbox({
               event.stopPropagation();
               onOpenModal();
             }}
-            className="inline font-semibold text-indigo-700 underline transition-colors hover:text-indigo-800"
+            className="inline p-0 text-left align-baseline font-semibold text-indigo-700 underline transition-colors hover:text-indigo-800"
           >
             Políticas de Viaje y Aviso de Privacidad
           </button>{" "}

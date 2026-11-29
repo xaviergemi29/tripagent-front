@@ -520,6 +520,65 @@ describe("TourForm — edición", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("con unidad asignada muestra su límite y marca la capacidad que lo supera (solo si cambió)", async () => {
+    const user = userEvent.setup();
+    render(
+      <TourForm
+        tour={savedTour({
+          maxCapacity: 14,
+          vehicle: { id: "v1", name: "Sprinter 14", passengerSeats: 14 },
+        })}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Unidad asignada: Sprinter 14 (14 asientos). La capacidad total del tour no puede superar este límite.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Ej. 1 (guía)")).toBeInTheDocument();
+
+    const capacity = screen.getByLabelText(/Capacidad total del vehículo/);
+    await user.clear(capacity);
+    await user.type(capacity, "20");
+    expect(
+      await screen.findByText(
+        "La capacidad no puede superar los 14 asientos de la unidad asignada (Sprinter 14). Cambia primero el vehículo en el Centro de Control.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("409 MAX_CAPACITY_EXCEEDS_VEHICLE: vuelve al Paso 1 y marca la capacidad", async () => {
+    updateTour.mockReset();
+    updateTour.mockRejectedValueOnce({
+      status: 409,
+      code: "MAX_CAPACITY_EXCEEDS_VEHICLE",
+      message: "La unidad asignada tiene 14 asientos…",
+      passengerSeats: 14,
+      requestedMaxCapacity: 20,
+    });
+    const user = userEvent.setup();
+    render(
+      <TourForm
+        tour={savedTour({ vehicle: { id: "v1", name: "Sprinter 14", passengerSeats: 14 } })}
+      />,
+    );
+    await openStep(user, 4);
+    await user.click(submitButton("Guardar Cambios"));
+
+    expect(
+      await screen.findByText(
+        /La capacidad no puede superar los 14 asientos de la unidad asignada/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("sin unidad asignada no muestra el límite", () => {
+    render(<TourForm tour={savedTour({ vehicle: null })} />);
+    expect(screen.queryByText(/Unidad asignada:/)).not.toBeInTheDocument();
+  });
+
   it("con pagos registrados congela la moneda y el precio", async () => {
     const user = userEvent.setup();
     render(<TourForm tour={savedTour({ hasPayments: true })} />);

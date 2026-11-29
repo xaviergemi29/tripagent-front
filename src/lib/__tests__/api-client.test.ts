@@ -127,6 +127,33 @@ describe("apiClient: errores", () => {
     expect(other).not.toHaveProperty("releasableSeatLabels");
   });
 
+  it("conserva los campos numéricos de los 409 del candado tour ↔ vehículo", async () => {
+    const capacity = await failWith("/tours/t1/vehicle", 409, {
+      error: "La unidad tiene 14 asientos…",
+      code: "VEHICLE_CAPACITY_INSUFFICIENT",
+      passengerSeats: 14,
+      occupiedSeats: 19,
+      staffCapacity: 1,
+      requiredSeats: 20,
+    });
+    expect(capacity).toMatchObject({
+      code: "VEHICLE_CAPACITY_INSUFFICIENT",
+      passengerSeats: 14,
+      occupiedSeats: 19,
+      staffCapacity: 1,
+      requiredSeats: 20,
+    });
+    const exceeds = await failWith("/tours/t1", 409, {
+      error: "La unidad asignada tiene 14 asientos…",
+      code: "MAX_CAPACITY_EXCEEDS_VEHICLE",
+      passengerSeats: 14,
+      requestedMaxCapacity: "20",
+    });
+    expect(exceeds).toMatchObject({ passengerSeats: 14 });
+    // Un valor que no es número se descarta.
+    expect(exceeds).not.toHaveProperty("requestedMaxCapacity");
+  });
+
   it("recorta el prefijo de Fastify ('body/email …')", async () => {
     const error = await failWith("/tours", 400, {
       message: "body/email Correo electrónico inválido",

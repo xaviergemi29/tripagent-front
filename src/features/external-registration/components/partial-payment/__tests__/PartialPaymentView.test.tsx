@@ -148,9 +148,10 @@ describe("PartialPaymentView: dónde hacer tus próximos pagos", () => {
     });
     const first = screen.getByRole("listitem", { name: "Cuenta 1: BBVA" });
     const second = screen.getByRole("listitem", { name: "Cuenta 2: Nu" });
-    expect(within(first).queryByText("Número de Tarjeta")).not.toBeInTheDocument();
+    // Tarjeta solo en la cuenta que la tiene (OBS-030 reabierto: en pantalla sí, en el PDF no).
+    expect(within(first).queryByText(/Número de tarjeta/i)).not.toBeInTheDocument();
     expect(within(second).getByText("638 180 00012345678 9")).toBeInTheDocument();
-    expect(within(second).queryByText("5555 6666 7777 8888")).not.toBeInTheDocument();
+    expect(within(second).getByText("5555 6666 7777 8888")).toBeInTheDocument();
   });
 
   it("sin cuentas no se dibuja la tarjeta de próximos pagos", () => {

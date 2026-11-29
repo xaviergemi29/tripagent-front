@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { TOUR_DASHBOARD_KEYS } from "@/shared/api/query-keys";
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -25,6 +27,7 @@ import { NotificationPopover } from "./NotificationPopover";
  */
 export function NotificationCenter() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const isDesktop = useIsDesktop();
   const [isOpen, setIsOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useNotifications();
@@ -51,6 +54,11 @@ export function NotificationCenter() {
 
   const handleSelect = (notification: NotificationOutput): void => {
     if (!notification.isRead) markAsRead(notification.id);
+    // El dashboard se cachea 5 min: el aviso nace de una acción del viajero (p. ej. acompañantes
+    // recién registrados), así que se descarta la copia del tour antes de abrirlo (también en el mismo tour).
+    void queryClient.invalidateQueries({
+      queryKey: TOUR_DASHBOARD_KEYS.detail(notification.tourId),
+    });
     setIsOpen(false);
     router.push(buildNotificationHref(notification));
   };

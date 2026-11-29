@@ -23,26 +23,23 @@ const renderFooter = (props: Partial<Parameters<typeof RegistrationFooter>[0]> =
 };
 
 describe("RegistrationFooter", () => {
-  it("1 viajero: anticipo como cifra principal y «Total: … (1 viajero)»", () => {
+  it("1 lugar: anticipo como cifra principal y «Total del viaje» debajo", () => {
     renderFooter();
-    expect(screen.getByText("Anticipo hoy")).toBeInTheDocument();
+    expect(screen.getByText("Anticipo hoy (1 lugar)")).toBeInTheDocument();
     expect(screen.getByText("$500.00 MXN")).toBeInTheDocument();
-    expect(screen.getByText(/Total: \$2,000\.00 MXN/)).toHaveTextContent(
-      "Total: $2,000.00 MXN (1 viajero)",
-    );
+    expect(screen.getByText("Total del viaje: $2,000.00 MXN")).toBeInTheDocument();
   });
 
-  it("varios viajeros: plural en el contexto", () => {
+  it("varios viajeros: plural en «lugares»", () => {
     renderFooter({ totalAmount: 4000, depositAmount: 1000, travelersCount: 2 });
     expect(screen.getByText("$1,000.00 MXN")).toBeInTheDocument();
-    expect(screen.getByText(/Total: \$4,000\.00 MXN/)).toHaveTextContent(
-      "Total: $4,000.00 MXN (2 viajeros)",
-    );
+    expect(screen.getByText("Anticipo hoy (2 lugares)")).toBeInTheDocument();
+    expect(screen.getByText("Total del viaje: $4,000.00 MXN")).toBeInTheDocument();
   });
 
   it("sin anticipo: la cifra principal es el total del viaje (no «Anticipo hoy $0.00»)", () => {
     renderFooter({ depositAmount: null, totalAmount: 3000, travelersCount: 3 });
-    expect(screen.queryByText("Anticipo hoy")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Anticipo hoy/)).not.toBeInTheDocument();
     expect(screen.getByText("Total del viaje")).toBeInTheDocument();
     expect(screen.getByText("$3,000.00 MXN")).toBeInTheDocument();
     expect(screen.getByText("(3 viajeros)")).toBeInTheDocument();
@@ -75,6 +72,25 @@ describe("RegistrationFooter", () => {
     const bar = document.querySelector('[data-slot="registration-footer"]')!;
     expect(bar.className).toMatch(/(^| )fixed /);
     expect(bar.className).toMatch(/safe-area-inset-bottom/);
+  });
+
+  it("con botón apila resumen y CTA en celular; ningún monto se trunca", () => {
+    renderFooter({ travelersCount: 2, totalAmount: 24000, depositAmount: 6000 });
+    const bar = document.querySelector('[data-slot="registration-footer"]')!;
+    expect(bar.firstElementChild!.className).toMatch(/flex-col.*sm:flex-row/);
+    expect(bar.querySelector(".truncate")).toBeNull();
+    const button = screen.getByRole("button", { name: /Completar Registro/ });
+    expect(button.className).toMatch(/w-full/);
+    expect(button.className).toMatch(/sm:w-auto/);
+    expect(button.className).toMatch(/h-12/);
+  });
+
+  it("pasos intermedios: píldora de progreso sin botón y sin montos truncados", () => {
+    renderFooter({ onSubmit: undefined, stepLabel: "Paso 2 de 4" });
+    const bar = document.querySelector('[data-slot="registration-footer"]')!;
+    expect(screen.getByText("Paso 2 de 4")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(bar.querySelector(".truncate")).toBeNull();
   });
 
   it("stickyOnMobile=false: en celular va al final del contenido y solo es fija desde md", () => {

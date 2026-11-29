@@ -268,6 +268,8 @@ export const CONFLICT_CODES = [
   "BOOKINGS_CLOSED",
   "ALREADY_BOOKED",
   "STAFF_SEATS_EXCEED_CAPACITY",
+  "VEHICLE_CAPACITY_INSUFFICIENT",
+  "MAX_CAPACITY_EXCEEDS_VEHICLE",
 ] as const;
 export type ConflictCode = (typeof CONFLICT_CODES)[number];
 
@@ -284,6 +286,17 @@ export const CONFLICT_CODE = {
    * error trae `assignedStaffSeats`, `requestedStaffCapacity` y `releasableSeatLabels`.
    */
   STAFF_SEATS_EXCEED_CAPACITY: "STAFF_SEATS_EXCEED_CAPACITY",
+  /**
+   * `PATCH /tours/:id/vehicle` (o `PATCH /tours/:id` al subir el staff): la unidad no alcanza para los
+   * lugares ocupados + el staff; el error trae `passengerSeats`, `occupiedSeats`, `staffCapacity` y
+   * `requiredSeats` (candado de capacidad tour ↔ vehículo, 2026-11-29).
+   */
+  VEHICLE_CAPACITY_INSUFFICIENT: "VEHICLE_CAPACITY_INSUFFICIENT",
+  /**
+   * `PATCH /tours/:id`: la nueva `maxCapacity` supera los asientos de la unidad asignada; el error
+   * trae `passengerSeats` y `requestedMaxCapacity`.
+   */
+  MAX_CAPACITY_EXCEEDS_VEHICLE: "MAX_CAPACITY_EXCEEDS_VEHICLE",
 } as const satisfies Record<string, ConflictCode>;
 
 // Verificación del titular en el Magic Link (espejo de la API): códigos de error y header del token.

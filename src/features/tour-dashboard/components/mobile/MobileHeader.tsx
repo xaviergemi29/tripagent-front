@@ -1,11 +1,14 @@
-import { Calendar, Plus, CalendarX2, Share2 } from "lucide-react";
-import { formatLocalDate } from "@/shared/utils/tour-date.util";
+import { Plus, Share2 } from "lucide-react";
+import { TourDateRange } from "../header/TourDateRange";
+import { TourActionsMenu } from "../header/TourActionsMenu";
 import { GuidedTourButton } from "@/features/onboarding/components/GuidedTourButton";
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 
 interface MobileHeaderProps {
   tourTitle: string;
   departureDateTime: string;
+  /** Regreso del tour (`YYYY-MM-DD`); `null` en tours anteriores sin fecha de regreso. */
+  returnDate?: string | null;
   onOpenNewBookingModal?: () => void;
   /** Sin acción (tour finalizado o cancelado) no se ofrece cancelar el tour. */
   onCancelTour?: () => void;
@@ -18,60 +21,59 @@ interface MobileHeaderProps {
 export function MobileHeader({
   tourTitle,
   departureDateTime,
+  returnDate,
   onOpenNewBookingModal,
   onCancelTour,
   onShareWithStaff,
   onStartGuide,
 }: MobileHeaderProps) {
-  const dateString = departureDateTime.split("T")[0];
-  const formattedDate = formatLocalDate(dateString);
+  const hasActions = onOpenNewBookingModal || onShareWithStaff || onCancelTour;
 
   return (
     <div className="space-y-3">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-            Centro de Control Logístico
-          </span>
-          {onStartGuide && (
-            <GuidedTourButton onClick={onStartGuide} className="h-8 rounded-lg px-2.5 text-xs" />
-          )}
+      <div className="flex items-start gap-1">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl leading-tight font-black text-slate-900">{tourTitle}</h1>
+          <TourDateRange departureDateTime={departureDateTime} returnDate={returnDate} />
         </div>
-        <h1 className="text-2xl leading-tight font-black text-slate-900">{tourTitle}</h1>
-        <div className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-600">
-          <Calendar className="h-4 w-4 text-indigo-500" />
-          <span>Salida: {formattedDate}</span>
-        </div>
+        {onStartGuide && (
+          <GuidedTourButton
+            variant="icon"
+            label="Ver guía de este panel"
+            onClick={onStartGuide}
+            className="-mt-1 -mr-2"
+          />
+        )}
       </div>
 
-      {onOpenNewBookingModal && (
-        <button
-          onClick={onOpenNewBookingModal}
-          data-tour={TOUR_TARGET.DASHBOARD_NEW_BOOKING}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 font-semibold text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95 sm:w-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Nueva Reserva
-        </button>
-      )}
-      {onShareWithStaff && (
-        <button
-          onClick={onShareWithStaff}
-          data-tour={TOUR_TARGET.DASHBOARD_STAFF_SHARE}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-semibold text-slate-700 transition-all hover:bg-slate-50 active:scale-95 sm:w-auto"
-        >
-          <Share2 className="h-4 w-4" />
-          Compartir con staff
-        </button>
-      )}
-      {onCancelTour && (
-        <button
-          onClick={onCancelTour}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 font-semibold text-red-600 transition-all hover:bg-red-50 active:scale-95 sm:w-auto"
-        >
-          <CalendarX2 className="h-4 w-4" />
-          Cancelar tour
-        </button>
+      {hasActions && (
+        <div className="flex items-center gap-2">
+          {onOpenNewBookingModal && (
+            <button
+              onClick={onOpenNewBookingModal}
+              data-tour={TOUR_TARGET.DASHBOARD_NEW_BOOKING}
+              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+              Nueva Reserva
+            </button>
+          )}
+          {onShareWithStaff && (
+            <button
+              onClick={onShareWithStaff}
+              data-tour={TOUR_TARGET.DASHBOARD_STAFF_SHARE}
+              className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-700 transition-all hover:bg-slate-50 active:scale-95"
+            >
+              <Share2 className="h-4 w-4" />
+              Compartir
+            </button>
+          )}
+          <TourActionsMenu
+            onShareWithStaff={onShareWithStaff}
+            onCancelTour={onCancelTour}
+            className="h-11 w-11 shrink-0 rounded-xl p-0"
+          />
+        </div>
       )}
     </div>
   );

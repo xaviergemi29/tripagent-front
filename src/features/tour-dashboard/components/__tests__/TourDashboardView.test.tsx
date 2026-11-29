@@ -259,10 +259,15 @@ describe("TourDashboardView", () => {
     expect(screen.getByText("Mostrando 1 reservas principales")).toBeInTheDocument();
   });
 
-  it("tour operable: permite nueva reserva y cancelar el tour", () => {
+  it("tour operable: permite nueva reserva y cancelar el tour desde el menú ⋮", async () => {
+    const user = userEvent.setup();
     renderView();
     expect(screen.getAllByRole("button", { name: /Nueva Reserva/ }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Cancelar tour/ }).length).toBeGreaterThan(0);
+    // «Cancelar tour» ya no es un botón suelto: vive en «Más opciones del tour».
+    expect(screen.queryByRole("button", { name: /Cancelar tour/ })).not.toBeInTheDocument();
+    const [desktopMenu] = screen.getAllByRole("button", { name: "Más opciones del tour" });
+    await user.click(desktopMenu!);
+    expect(await screen.findByRole("menuitem", { name: /Cancelar tour/ })).toBeInTheDocument();
   });
 
   it("cuenta en Modo Solo Lectura por suscripción: un tour próximo se consulta sin acciones", () => {

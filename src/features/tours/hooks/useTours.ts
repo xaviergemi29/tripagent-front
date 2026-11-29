@@ -137,6 +137,8 @@ export function useUpdateTour() {
     onError: (error: ApiError) => {
       // El formulario lo resuelve con el diálogo para elegir qué asientos de staff liberar.
       if (error?.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) return;
+      // El formulario marca `maxCapacity` y avisa con su propio mensaje (candado tour ↔ vehículo).
+      if (error?.code === CONFLICT_CODE.MAX_CAPACITY_EXCEEDS_VEHICLE) return;
       toast.error("Error al actualizar", {
         description: error?.message || "Revisa al actualizar el tour.",
       });

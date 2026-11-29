@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TOUR_DASHBOARD_KEYS } from "@/shared/api/query-keys";
 import { NotificationCenter } from "../components/NotificationCenter";
 import { NotificationItem } from "../components/NotificationItem";
 import type { NotificationOutput, NotificationsOutput } from "../schemas/notification.schema";
@@ -182,6 +183,26 @@ describe("NotificationCenter (campana)", () => {
       expect(queryClient.getQueryData<NotificationsOutput>(["notifications"])?.unreadCount).toBe(0),
     );
     await waitFor(() => expect(screen.queryByText("Notificaciones")).not.toBeInTheDocument());
+  });
+
+  it("clic en una notificación invalida el dashboard cacheado de ese tour (también si ya estaba leída)", async () => {
+    const user = userEvent.setup();
+    const queryClient = renderCenter({
+      items: [notification({ isRead: true })],
+      unreadCount: 0,
+    });
+    queryClient.setQueryData(TOUR_DASHBOARD_KEYS.detail(TOUR_ID), { travelers: [] });
+    queryClient.setQueryData(TOUR_DASHBOARD_KEYS.detail("otro-tour"), { travelers: [] });
+
+    await user.click(await screen.findByRole("button", { name: /no tienes avisos nuevos/ }));
+    await user.click(await screen.findByRole("button", { name: /Mariana Ruiz/ }));
+
+    expect(queryClient.getQueryState(TOUR_DASHBOARD_KEYS.detail(TOUR_ID))?.isInvalidated).toBe(
+      true,
+    );
+    expect(queryClient.getQueryState(TOUR_DASHBOARD_KEYS.detail("otro-tour"))?.isInvalidated).toBe(
+      false,
+    );
   });
 
   it("una ya leída solo navega (sin PATCH)", async () => {

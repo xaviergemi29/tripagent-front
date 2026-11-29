@@ -231,6 +231,8 @@ export const tourDashboardOutputSchema = z.object({
   vehicle: vehicleOutputSchema.nullable().optional(),
   // Lugares de staff del tour: tope de asientos que se pueden bloquear en el croquis.
   staffCapacity: z.number().default(0),
+  /** Capacidad total guardada del tour (vendible + staff); respuestas anteriores no la traen. */
+  maxCapacity: z.number().optional(),
   travelers: z.array(titularSchema),
   /**
    * Reservas canceladas por el cliente (mismo formato, `bookingStatus: CANCELLED`): filtro

@@ -29,7 +29,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-import { buildTourFormSchema, type TourInput, type TourOutput } from "../schemas/tour.schema";
+import {
+  buildTourFormSchema,
+  getMaxCapacityExceedsVehicleMessage,
+  type TourInput,
+  type TourOutput,
+} from "../schemas/tour.schema";
 import {
   extractTourId,
   useCreateTour,
@@ -115,7 +120,14 @@ export function TourForm({ tour }: TourFormProps) {
   // Regla de transferencia sin CLABE (OBS-038): solo cuando ya se conocen los datos de la agencia.
   const agencyHasClabe = agencyData ? agencyData.bankAccounts.length > 0 : undefined;
 
-  const tourFormSchema = buildTourFormSchema(originalDepartureDate, { agencyHasClabe });
+  // Unidad asignada (solo al editar): la capacidad total no puede superar sus asientos (2026-11-29).
+  const assignedVehicle = tour?.vehicle ?? null;
+
+  const tourFormSchema = buildTourFormSchema(originalDepartureDate, {
+    agencyHasClabe,
+    vehicle: assignedVehicle,
+    originalMaxCapacity: tour?.maxCapacity,
+  });
   const form = useForm<TourInput>({
     resolver: zodResolver(tourFormSchema),
     mode: "onChange",
@@ -310,6 +322,17 @@ export function TourForm({ tour }: TourFormProps) {
           if (isApiError(error) && error.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) {
             setStaffConflict({ tourData: updatePayload, error });
           }
+          // La unidad cambió desde que se abrió el formulario: se marca el campo en el Paso 1.
+          if (isApiError(error) && error.code === CONFLICT_CODE.MAX_CAPACITY_EXCEEDS_VEHICLE) {
+            const vehicleName = assignedVehicle?.name ?? "unidad";
+            const message = getMaxCapacityExceedsVehicleMessage({
+              name: vehicleName,
+              passengerSeats: error.passengerSeats ?? assignedVehicle?.passengerSeats ?? 0,
+            });
+            setCurrentStep(0);
+            form.setError("maxCapacity", { type: "custom", message });
+            toast.error("Capacidad mayor a la unidad", { description: message });
+          }
           throw error;
         }
       } else {
@@ -377,7 +400,9 @@ export function TourForm({ tour }: TourFormProps) {
               }}
               className="space-y-8"
             >
-              {currentStep === 0 && <TourGeneralSection minDepartureDate={minDepartureDate} />}
+              {currentStep === 0 && (
+                <TourGeneralSection minDepartureDate={minDepartureDate} vehicle={assignedVehicle} />
+              )}
               {currentStep === 1 && <TourBoardingSection />}
               {currentStep === 2 && (
                 <TourFinanceSection

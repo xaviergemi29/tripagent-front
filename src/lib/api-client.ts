@@ -14,6 +14,12 @@ export interface FastifyErrorPayload {
   assignedStaffSeats?: number;
   requestedStaffCapacity?: number;
   releasableSeatLabels?: string[];
+  /** 409 `VEHICLE_CAPACITY_INSUFFICIENT` / `MAX_CAPACITY_EXCEEDS_VEHICLE`. */
+  passengerSeats?: number;
+  occupiedSeats?: number;
+  staffCapacity?: number;
+  requiredSeats?: number;
+  requestedMaxCapacity?: number;
 }
 
 // Interfaz pública normalizada para captura de errores en React Query / Handlers
@@ -30,6 +36,16 @@ export interface ApiError {
   requestedStaffCapacity?: number;
   /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: bloqueos de staff que se pueden liberar (no los del croquis). */
   releasableSeatLabels?: string[];
+  /** 409 `VEHICLE_CAPACITY_INSUFFICIENT` / `MAX_CAPACITY_EXCEEDS_VEHICLE`: asientos de pasajero de la unidad. */
+  passengerSeats?: number;
+  /** 409 `VEHICLE_CAPACITY_INSUFFICIENT`: lugares ocupados del tour. */
+  occupiedSeats?: number;
+  /** 409 `VEHICLE_CAPACITY_INSUFFICIENT`: lugares de staff del tour. */
+  staffCapacity?: number;
+  /** 409 `VEHICLE_CAPACITY_INSUFFICIENT`: asientos que necesita el tour (`staff + max(ocupados, 1)`). */
+  requiredSeats?: number;
+  /** 409 `MAX_CAPACITY_EXCEEDS_VEHICLE`: capacidad total que se intentó guardar. */
+  requestedMaxCapacity?: number;
 }
 
 export const apiClient = axios.create({
@@ -91,6 +107,22 @@ apiClient.interceptors.response.use(
       }),
       ...(typeof responseData?.requestedStaffCapacity === "number" && {
         requestedStaffCapacity: responseData.requestedStaffCapacity,
+      }),
+      // Campos extra de los 409 del candado de capacidad tour ↔ vehículo.
+      ...(typeof responseData?.passengerSeats === "number" && {
+        passengerSeats: responseData.passengerSeats,
+      }),
+      ...(typeof responseData?.occupiedSeats === "number" && {
+        occupiedSeats: responseData.occupiedSeats,
+      }),
+      ...(typeof responseData?.staffCapacity === "number" && {
+        staffCapacity: responseData.staffCapacity,
+      }),
+      ...(typeof responseData?.requiredSeats === "number" && {
+        requiredSeats: responseData.requiredSeats,
+      }),
+      ...(typeof responseData?.requestedMaxCapacity === "number" && {
+        requestedMaxCapacity: responseData.requestedMaxCapacity,
       }),
       ...(Array.isArray(responseData?.releasableSeatLabels) && {
         releasableSeatLabels: responseData.releasableSeatLabels.filter(
