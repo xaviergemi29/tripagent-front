@@ -8,12 +8,8 @@ import type { PublicBankAccountOutput } from "@/shared/schemas/bank-account.sche
 import {
   formatAccountHolderForDisplay,
   formatBankNameForDisplay,
-  formatCardNumberForDisplay,
   formatClabeForDisplay,
 } from "@/shared/utils/bank-account.util";
-
-type BankField = "clabe" | "card";
-const BANK_FIELD_LABEL: Record<BankField, string> = { clabe: "CLABE", card: "Número de tarjeta" };
 
 function BankAccountRow({
   label,
@@ -63,35 +59,33 @@ function BankAccountRow({
 }
 
 interface BankTransferDetailsProps {
-  /** Cuentas de la agencia en el orden de la API; la tarjeta es opcional por cuenta. */
+  /** Cuentas de la agencia en el orden de la API (OBS-030: el Magic Link ya no recibe la tarjeta). */
   accounts: readonly PublicBankAccountOutput[];
 }
 
 /**
- * Bloque "Transferencia Bancaria" del Magic Link: una tarjeta por cuenta (banco, beneficiario,
- * CLABE y tarjeta si existe, cada una con su botón de copiar) y la nota del concepto de pago. Mismo
+ * Bloque "Transferencia Bancaria" del Magic Link: un bloque por cuenta (banco, beneficiario y CLABE
+ * con su botón de copiar; nunca el número de tarjeta, OBS-030) y la nota del concepto de pago. Mismo
  * formato en "Métodos y opciones de pago" (`PaymentOptionsCard`) y en "Dónde hacer tus próximos
  * pagos" (`NextPaymentsCard`). Sin cuentas no se dibuja.
  */
 export function BankTransferDetails({ accounts }: BankTransferDetailsProps) {
-  /** Dato recién copiado, `"<índice>:<campo>"` (para el estado visual de su botón). */
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  /** Índice de la cuenta cuya CLABE se acaba de copiar (para el estado visual de su botón). */
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const visibleAccounts = accounts.filter((account) => account.clabeNumber.trim());
   if (visibleAccounts.length === 0) return null;
   const isMultiAccount = visibleAccounts.length > 1;
 
-  const handleCopy = async (key: string, field: BankField, value: string): Promise<void> => {
-    const success = await copyToClipboard(value.replace(/\s+/g, ""));
+  const handleCopy = async (index: number, clabe: string): Promise<void> => {
+    const success = await copyToClipboard(clabe.replace(/\s+/g, ""));
     if (success) {
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
-      toast.success(`${BANK_FIELD_LABEL[field]} copiado al portapapeles`, {
+      setCopiedIndex(index);
+      setTimeout(() => setCopiedIndex(null), 2000);
+      toast.success("CLABE copiada al portapapeles", {
         description: "Abre la app de tu banco y pégalo para transferir.",
       });
     } else {
-      toast.error("Error al copiar", {
-        description: `Por favor, copia el ${BANK_FIELD_LABEL[field].toLowerCase()} manualmente.`,
-      });
+      toast.error("Error al copiar", { description: "Por favor, copia la CLABE manualmente." });
     }
   };
 
@@ -113,7 +107,6 @@ export function BankTransferDetails({ accounts }: BankTransferDetailsProps) {
         {visibleAccounts.map((account, index) => {
           const bankName = formatBankNameForDisplay(account.bankName);
           const accountHolder = formatAccountHolderForDisplay(account.accountHolder);
-          const cardNumber = account.cardNumber?.trim() || null;
           const accountLabel = isMultiAccount ? ` de la cuenta ${index + 1}` : "";
           return (
             <li
@@ -150,19 +143,9 @@ export function BankTransferDetails({ accounts }: BankTransferDetailsProps) {
                 label="CLABE Interbancaria"
                 copyLabel={`CLABE Interbancaria${accountLabel}`}
                 value={formatClabeForDisplay(account.clabeNumber)}
-                isCopied={copiedKey === `${index}:clabe`}
-                onCopy={() => handleCopy(`${index}:clabe`, "clabe", account.clabeNumber)}
+                isCopied={copiedIndex === index}
+                onCopy={() => handleCopy(index, account.clabeNumber)}
               />
-
-              {cardNumber && (
-                <BankAccountRow
-                  label="Número de Tarjeta"
-                  copyLabel={`Número de Tarjeta${accountLabel}`}
-                  value={formatCardNumberForDisplay(cardNumber)}
-                  isCopied={copiedKey === `${index}:card`}
-                  onCopy={() => handleCopy(`${index}:card`, "card", cardNumber)}
-                />
-              )}
             </li>
           );
         })}

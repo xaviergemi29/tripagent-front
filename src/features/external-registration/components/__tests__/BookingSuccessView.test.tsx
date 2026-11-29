@@ -52,10 +52,11 @@ describe("BookingSuccessView: métodos y opciones de pago", () => {
     renderView();
 
     expect(screen.getByText("012 345 67890123456 7")).toBeInTheDocument();
-    expect(screen.getByText("4152 3134 1234 5678")).toBeInTheDocument();
+    expect(screen.queryByText("4152 3134 1234 5678")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Número de Tarjeta/i)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Copiar Número de Tarjeta" }));
-    await waitFor(() => expect(copy).toHaveBeenCalledWith("4152313412345678"));
+    await userEvent.click(screen.getByRole("button", { name: "Copiar CLABE Interbancaria" }));
+    await waitFor(() => expect(copy).toHaveBeenCalledWith("012345678901234567"));
   });
 
   it("una cuenta sin tarjeta no muestra la fila de tarjeta", () => {
@@ -73,7 +74,7 @@ describe("BookingSuccessView: métodos y opciones de pago", () => {
     ).toBeInTheDocument();
     const first = screen.getByRole("listitem", { name: "Cuenta 1: BBVA" });
     const second = screen.getByRole("listitem", { name: "Cuenta 2: Santander" });
-    expect(within(first).getByText("4152 3134 1234 5678")).toBeInTheDocument();
+    expect(within(first).getByText("012 345 67890123456 7")).toBeInTheDocument();
     expect(within(second).getByText("014 180 65501234567 8")).toBeInTheDocument();
     expect(within(second).queryByText("Número de Tarjeta")).not.toBeInTheDocument();
 

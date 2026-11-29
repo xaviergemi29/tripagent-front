@@ -16,7 +16,13 @@ interface RegistrationFooterProps {
   travelersCount: number;
   isSubmitting?: boolean;
   disabled?: boolean;
-  onSubmit: () => void;
+  /**
+   * Envío final ("Completar Registro"). Sin él (pasos intermedios del registro) la barra solo
+   * muestra los importes y `stepLabel`: avanzar se hace con "Siguiente" dentro del paso.
+   */
+  onSubmit?: () => void;
+  /** Progreso del registro ("Paso 2 de 4") cuando no hay botón de envío. */
+  stepLabel?: string;
 }
 
 /**
@@ -31,6 +37,7 @@ export function RegistrationFooter({
   isSubmitting = false,
   disabled = false,
   onSubmit,
+  stepLabel,
 }: RegistrationFooterProps) {
   const travelersLabel = travelersCount === 1 ? "1 viajero" : `${travelersCount} viajeros`;
   const hasDeposit = Boolean(depositAmount && depositAmount > 0);
@@ -40,37 +47,45 @@ export function RegistrationFooter({
       <div className="mx-auto flex max-w-md items-center justify-between gap-3">
         {/* Importes: el anticipo destaca; total y viajeros como contexto. */}
         <div className="flex min-w-0 flex-col">
-          <span className="block text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+          <span className="block text-xs font-bold tracking-wider text-slate-500 uppercase">
             {hasDeposit ? "Anticipo hoy" : "Total del viaje"}
           </span>
           <span className="mt-0.5 text-lg leading-tight font-extrabold tracking-tight text-slate-900 sm:text-xl">
             {formatCurrency(hasDeposit ? depositAmount : totalAmount, { currency })}
           </span>
-          <span className="mt-0.5 block truncate text-[11px] leading-tight font-medium text-slate-500">
+          <span className="mt-0.5 block truncate text-sm leading-tight font-medium text-slate-500">
             {hasDeposit && <>Total: {formatCurrency(totalAmount, { currency })} </>}
             <span className="text-slate-400">({travelersLabel})</span>
           </span>
         </div>
 
-        {/* CTA principal: mismo handler y mismas condiciones de deshabilitado que antes. */}
-        <Button
-          type="button"
-          onClick={onSubmit}
-          disabled={disabled || isSubmitting}
-          className="h-12 shrink-0 gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              <span>Procesando...</span>
-            </>
-          ) : (
-            <>
-              <span>Completar Registro</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </>
-          )}
-        </Button>
+        {/* CTA principal: solo en el último paso (revisión y aceptación). */}
+        {onSubmit ? (
+          <Button
+            type="button"
+            onClick={onSubmit}
+            disabled={disabled || isSubmitting}
+            className="h-12 shrink-0 gap-2 rounded-xl bg-indigo-600 px-5 text-base font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>Procesando...</span>
+              </>
+            ) : (
+              <>
+                <span>Completar Registro</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
+          </Button>
+        ) : (
+          stepLabel && (
+            <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
+              {stepLabel}
+            </span>
+          )
+        )}
       </div>
     </div>
   );

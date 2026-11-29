@@ -6,6 +6,8 @@ export interface MagicLinkValidation {
       name: string;
       logoPath: string | null;
       phone?: string | null;
+      /** País del teléfono de la agencia (ISO alfa-2): país inicial de la verificación del titular. */
+      phoneCountry?: string | null;
       /** Domicilio (aviso de privacidad simplificado del registro). */
       address?: string | null;
     } | null;

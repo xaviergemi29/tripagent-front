@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { TourRegistrationView } from "../TourRegistrationView";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bookingFormSchema } from "../../schemas/booking.schema";
+import { COMPLETE_PREFILL, clickNext, renderRegistration } from "./registration.fixtures";
 
 // Casilla obligatoria combinada (regla 19; 2026-11-22): declaración de mayoría de edad y de
 // autorización de los acompañantes + políticas y aviso de privacidad. El enlace abre el modal con las
@@ -18,20 +18,25 @@ vi.mock("../../hooks/usePublicTravelerLookup", () => ({
 
 const POLICIES = "Anticipo no reembolsable.\n\nPresentarse 15 minutos antes de la salida.";
 
-const renderView = ({
+/** La casilla está en el último paso: con el titular completo, un "Siguiente" llega a ella. */
+const renderView = async ({
   policies = POLICIES,
   privacyNoticeUrl = "https://viajesxalapa.mx/privacidad",
-}: { policies?: string | null; privacyNoticeUrl?: string | null } = {}) =>
-  render(
-    <TourRegistrationView
-      token="tok"
-      boardingPoints={[{ id: "bp-1", location: "Plaza Xalapeña", time: "06:00" }]}
-      tourInfo={{ title: "Huasteca Potosina", departureDateTime: "2026-12-20", currency: "MXN" }}
-      agencyName="Viajes Xalapa"
-      agencyPolicies={policies}
-      agencyPrivacyNoticeUrl={privacyNoticeUrl}
-    />,
-  );
+}: { policies?: string | null; privacyNoticeUrl?: string | null } = {}) => {
+  const user = userEvent.setup();
+  renderRegistration({
+    tourInfo: { title: "Huasteca Potosina", departureDateTime: "2026-12-20", currency: "MXN" },
+    prefillData: COMPLETE_PREFILL,
+    agencyPolicies: policies,
+    agencyPrivacyNoticeUrl: privacyNoticeUrl,
+  });
+  await clickNext(user);
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 // `hidden: true`: con el modal abierto, Radix marca el resto de la página con aria-hidden.
 const checkbox = () =>
@@ -45,7 +50,7 @@ const policiesLink = () =>
 describe("Políticas y aviso de privacidad en el registro del Magic Link", () => {
   it("el enlace abre el modal sin marcar la casilla; el texto conserva sus saltos de línea", async () => {
     const user = userEvent.setup();
-    renderView();
+    await renderView();
 
     expect(checkbox()).not.toBeChecked();
     await user.click(policiesLink());
@@ -64,7 +69,7 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
 
   it("'Aceptar y continuar' cierra el modal y marca la casilla", async () => {
     const user = userEvent.setup();
-    renderView();
+    await renderView();
 
     await user.click(policiesLink());
     await user.click(await screen.findByRole("button", { name: "Aceptar y continuar" }));
@@ -75,7 +80,7 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
 
   it("cerrar con ✕ o con Esc no cambia la casilla", async () => {
     const user = userEvent.setup();
-    renderView();
+    await renderView();
 
     await user.click(policiesLink());
     await user.click(await screen.findByRole("button", { name: "Cerrar" }));
@@ -93,7 +98,7 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
 
   it("sin políticas capturadas no inventa condiciones; sin enlace no muestra el aviso", async () => {
     const user = userEvent.setup();
-    renderView({ policies: null, privacyNoticeUrl: null });
+    await renderView({ policies: null, privacyNoticeUrl: null });
 
     await user.click(policiesLink());
     const dialog = await screen.findByRole("dialog");
@@ -104,7 +109,7 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
 
   it("la casilla se puede marcar directamente", async () => {
     const user = userEvent.setup();
-    renderView();
+    await renderView();
 
     await user.click(checkbox());
     expect(checkbox()).toBeChecked();

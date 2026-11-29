@@ -48,7 +48,12 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       const requestUrl = error.config?.url || "";
 
-      if (!requestUrl.includes("/auth/login")) {
+      // Las rutas públicas del Magic Link responden 401 por la verificación del titular
+      // (`HOLDER_MISMATCH`, `HOLDER_TOKEN_INVALID`): el viajero no tiene sesión de panel que expire.
+      const isPublicMagicLinkRoute =
+        requestUrl.includes("/magic-tokens/") || requestUrl.includes("/bookings/public/");
+
+      if (!requestUrl.includes("/auth/login") && !isPublicMagicLinkRoute) {
         if (typeof window !== "undefined") {
           window.location.replace("/login?expired=true");
         }

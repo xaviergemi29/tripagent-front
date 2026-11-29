@@ -149,7 +149,8 @@ describe("PartialPaymentView: dónde hacer tus próximos pagos", () => {
     const first = screen.getByRole("listitem", { name: "Cuenta 1: BBVA" });
     const second = screen.getByRole("listitem", { name: "Cuenta 2: Nu" });
     expect(within(first).queryByText("Número de Tarjeta")).not.toBeInTheDocument();
-    expect(within(second).getByText("5555 6666 7777 8888")).toBeInTheDocument();
+    expect(within(second).getByText("638 180 00012345678 9")).toBeInTheDocument();
+    expect(within(second).queryByText("5555 6666 7777 8888")).not.toBeInTheDocument();
   });
 
   it("sin cuentas no se dibuja la tarjeta de próximos pagos", () => {

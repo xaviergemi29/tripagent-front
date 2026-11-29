@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
-import { TourRegistrationView } from "../TourRegistrationView";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { COMPLETE_PREFILL, clickNext, renderRegistration } from "./registration.fixtures";
 
 // LFPDPPP 2025 (PM, 2026-11-22): el registro del Magic Link no recaba datos de salud (dato sensible,
 // art. 2-VI; exigiría consentimiento expreso y por escrito, art. 8), pide una sola casilla con la
@@ -19,38 +19,46 @@ vi.mock("../../hooks/usePublicTravelerLookup", () => ({
 const renderView = (
   props: { agencyAddress?: string | null; agencyPrivacyNoticeUrl?: string | null } = {},
 ) =>
-  render(
-    <TourRegistrationView
-      token="tok"
-      boardingPoints={[{ id: "bp-1", location: "Plaza Xalapeña", time: "06:00" }]}
-      tourInfo={{
-        title: "Huasteca",
-        departureDateTime: "2026-12-20",
-        currency: "MXN",
-        reservedSeats: 2,
-        priceTotalPerPassenger: 1500,
-      }}
-      agencyName="Viajes Xalapa"
-      agencyPolicies={null}
-      agencyPrivacyNoticeUrl={props.agencyPrivacyNoticeUrl ?? null}
-      agencyAddress={props.agencyAddress ?? null}
-    />,
-  );
+  renderRegistration({
+    tourInfo: {
+      title: "Huasteca",
+      departureDateTime: "2026-12-20",
+      currency: "MXN",
+      reservedSeats: 2,
+      priceTotalPerPassenger: 1500,
+    },
+    prefillData: COMPLETE_PREFILL,
+    agencyPrivacyNoticeUrl: props.agencyPrivacyNoticeUrl ?? null,
+    agencyAddress: props.agencyAddress ?? null,
+  });
+
+/** La casilla y el aviso están en el último paso (revisión). */
+const renderAtReview = async (props: Parameters<typeof renderView>[0] = {}) => {
+  const user = userEvent.setup();
+  renderView(props);
+  await clickNext(user);
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 describe("Registro del Magic Link conforme a la LFPDPPP", () => {
   it("no pide notas médicas ni alergias, tampoco al agregar un acompañante", async () => {
     const user = userEvent.setup();
     renderView();
     await user.click(screen.getByRole("button", { name: /Viajo acompañado/ }));
-    // El acompañante tiene su propio formulario (nombre, WhatsApp, emergencia…), sin salud.
-    expect(await screen.findByText(/Acompañante 1/i)).toBeInTheDocument();
+    await clickNext(user);
+    // El acompañante tiene su propio paso (nombre, WhatsApp, emergencia…), sin salud.
+    expect(screen.getByRole("heading", { name: /Paso 2 de 3: Acompañante 1/ })).toBeInTheDocument();
 
     expect(screen.queryByLabelText(/notas médicas/i)).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/alergias/i)).not.toBeInTheDocument();
   });
 
-  it("una sola casilla combina la declaración de mayoría de edad y la aceptación", () => {
-    renderView();
+  it("una sola casilla combina la declaración de mayoría de edad y la aceptación", async () => {
+    await renderAtReview();
     const checkboxes = screen.getAllByRole("checkbox", { name: /Declaro ser mayor de edad/ });
     expect(checkboxes).toHaveLength(1);
     expect(
@@ -58,8 +66,8 @@ describe("Registro del Magic Link conforme a la LFPDPPP", () => {
     ).toBeInTheDocument();
   });
 
-  it("muestra el aviso simplificado con la agencia responsable, su domicilio y TripAgent como plataforma", () => {
-    renderView({ agencyAddress: "Av. Xalapa 100, Xalapa, Ver." });
+  it("muestra el aviso simplificado con la agencia responsable, su domicilio y TripAgent como plataforma", async () => {
+    await renderAtReview({ agencyAddress: "Av. Xalapa 100, Xalapa, Ver." });
     const notice = screen.getByRole("complementary", { name: "Aviso de privacidad simplificado" });
     expect(notice).toHaveTextContent(
       "Viajes Xalapa, con domicilio en Av. Xalapa 100, Xalapa, Ver., es responsable de los datos de tu grupo",
@@ -73,8 +81,8 @@ describe("Registro del Magic Link conforme a la LFPDPPP", () => {
     );
   });
 
-  it("si la agencia tiene su propio aviso integral, el enlace apunta a él", () => {
-    renderView({ agencyPrivacyNoticeUrl: "https://viajesxalapa.mx/privacidad" });
+  it("si la agencia tiene su propio aviso integral, el enlace apunta a él", async () => {
+    await renderAtReview({ agencyPrivacyNoticeUrl: "https://viajesxalapa.mx/privacidad" });
     expect(screen.getByRole("link", { name: "Aviso de Privacidad integral" })).toHaveAttribute(
       "href",
       "https://viajesxalapa.mx/privacidad",

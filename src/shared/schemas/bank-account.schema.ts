@@ -9,7 +9,8 @@ export const publicBankAccountOutputSchema = z.object({
   bankName: z.string(),
   accountHolder: z.string(),
   clabeNumber: z.string(),
-  cardNumber: z.string().nullable(),
+  /** Solo en los endpoints de la agencia: el Magic Link ya no la envía (OBS-030). */
+  cardNumber: z.string().nullable().optional(),
 });
 
 export type PublicBankAccountOutput = z.output<typeof publicBankAccountOutputSchema>;

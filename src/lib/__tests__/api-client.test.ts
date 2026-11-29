@@ -175,6 +175,20 @@ describe("apiClient: sesión expirada (401)", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("los 401 de la verificación del titular (Magic Link) no mandan al login", async () => {
+    const mismatch = await failWith("/magic-tokens/tok/verify-holder", 401, {
+      error: "El número no coincide con el titular de esta reserva.",
+      code: "HOLDER_MISMATCH",
+    });
+    const expired = await failWith("/bookings/public/register", 401, {
+      error: "Tu sesión de verificación expiró.",
+      code: "HOLDER_TOKEN_INVALID",
+    });
+    expect(mismatch).toMatchObject({ status: 401, code: "HOLDER_MISMATCH" });
+    expect(expired).toMatchObject({ status: 401, code: "HOLDER_TOKEN_INVALID" });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("los demás errores no redirigen", async () => {
     await failWith("/tours", 403, { error: "No tienes acceso" });
     await failWith("/tours", 500, { error: "Error interno del servidor" });

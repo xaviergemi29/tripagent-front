@@ -1,13 +1,14 @@
 import type { ComponentType } from "react";
 import type { Metadata } from "next";
 import { API_BASE_URL } from "@/lib/api-config";
-import { TourRegistrationView } from "@/features/external-registration/components/TourRegistrationView";
+import { PendingRegistrationView } from "@/features/external-registration/components/PendingRegistrationView";
 import { AlertTriangle, Compass, Unlink, HelpCircle } from "lucide-react";
 import { CancelledBookingView } from "@/features/external-registration/components/CancelledBookingView";
 import { BookingSuccessView } from "@/features/external-registration/components/BookingSuccessView";
 import { PartialPaymentView } from "@/features/external-registration/components/PartialPaymentView";
 import { PaidBookingView } from "@/features/external-registration/components/PaidBookingView";
 import type { CancelledBookingData } from "@/features/external-registration/components/CancelledBookingView";
+import { RegistrationDataCleanup } from "@/features/external-registration/components/RegistrationDataCleanup";
 import {
   describeValidationError,
   type MagicLinkValidation,
@@ -38,7 +39,8 @@ async function validateTokenOnServer(token: string): Promise<MagicLinkValidation
 }
 
 const FlowViews = {
-  PENDING_REGISTRATION: TourRegistrationView,
+  // El titular confirma su WhatsApp antes de ver o capturar datos (los demás estados no lo piden).
+  PENDING_REGISTRATION: PendingRegistrationView,
   PENDING_PAYMENT: BookingSuccessView,
   PARTIAL_PAYMENT: PartialPaymentView,
   PAID: PaidBookingView,
@@ -85,10 +87,13 @@ export default async function RegistroPage({ searchParams }: PageProps) {
   // 2. Reserva cancelada: no tiene vista de flujo, pero sí la marca de la agencia.
   if (validation.flowState === "CANCELLED") {
     return (
-      <CancelledBookingView
-        agency={agencyBrand}
-        data={(validation.data ?? null) as CancelledBookingData | null}
-      />
+      <>
+        <CancelledBookingView
+          agency={agencyBrand}
+          data={(validation.data ?? null) as CancelledBookingData | null}
+        />
+        <RegistrationDataCleanup token={token} />
+      </>
     );
   }
 
@@ -107,14 +112,23 @@ export default async function RegistroPage({ searchParams }: PageProps) {
   // Cada vista aporta su propio cascarón (PublicBookingLayout: fondo, encabezado y pie comunes).
   // El `data` de cada `flowState` es el contrato de su vista (cada una tipa sus props).
   const View = CurrentView as ComponentType<Record<string, unknown>>;
-  return (
+  const view = (
     <View
       {...validation.data}
       token={token}
       agencyLogoPath={agencyBrand?.logoPath ?? null}
       agencyPhone={agencyBrand?.phone ?? null}
+      agencyPhoneCountry={agencyBrand?.phoneCountry ?? null}
       agencyAddress={agencyBrand?.address ?? null}
     />
+  );
+  if (validation.flowState === "PENDING_REGISTRATION") return view;
+  // Cualquier otro estado: la reserva ya no espera registro → se borran borrador y sesión locales.
+  return (
+    <>
+      {view}
+      <RegistrationDataCleanup token={token} />
+    </>
   );
 }
 

@@ -30,7 +30,7 @@ export function PoliciesCheckbox({
 }: PoliciesCheckboxProps) {
   return (
     <div className="space-y-1.5">
-      <div className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 transition-colors hover:border-slate-300">
+      <div className="flex min-h-[48px] items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50 p-4 transition-colors hover:border-slate-300">
         <Checkbox
           id={CHECKBOX_ID}
           checked={checked}
@@ -38,11 +38,11 @@ export function PoliciesCheckbox({
           onCheckedChange={(value) => onChange(value === true)}
           aria-label="Declaro ser mayor de edad, contar con la autorización de mis acompañantes y acepto las políticas de viaje y el aviso de privacidad"
           aria-invalid={errorMessage ? true : undefined}
-          className="mt-0.5"
+          className="mt-0.5 size-6"
         />
         <label
           htmlFor={CHECKBOX_ID}
-          className="cursor-pointer text-xs leading-snug text-slate-700 select-none sm:text-sm"
+          className="cursor-pointer text-base leading-snug text-slate-700 select-none"
         >
           Declaro ser mayor de edad y contar con la autorización de mis acompañantes (o ejercer la
           patria potestad o tutela de los menores) para registrar sus datos, y acepto las{" "}

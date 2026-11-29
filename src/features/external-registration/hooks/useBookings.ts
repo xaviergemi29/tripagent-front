@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BookingInput, BookingOutput } from "../schemas/booking.schema";
 import { BOOKING_KEYS } from "@/shared/api/query-keys";
+import { HOLDER_TOKEN_HEADER } from "@/shared/constants/domain.constants";
 
 /** Código con el que Fastify responde una validación de Zod fallida (400). */
 const VALIDATION_ERROR_CODE = "FST_ERR_VALIDATION";
@@ -10,8 +11,19 @@ const VALIDATION_ERROR_CODE = "FST_ERR_VALIDATION";
 // ============================================================================
 // 1. CAPA DE RED (Axios API Client)
 // ============================================================================
-const createBookingApi = async (bookingData: BookingInput): Promise<BookingOutput> => {
-  return apiClient.post<never, BookingOutput>(`/bookings/public/register`, bookingData);
+/** Registro del grupo: exige el token de la verificación del titular (`X-Holder-Token`). */
+interface CreateBookingVariables {
+  booking: BookingInput;
+  holderAccessToken: string;
+}
+
+const createBookingApi = async ({
+  booking,
+  holderAccessToken,
+}: CreateBookingVariables): Promise<BookingOutput> => {
+  return apiClient.post<never, BookingOutput>(`/bookings/public/register`, booking, {
+    headers: { [HOLDER_TOKEN_HEADER]: holderAccessToken },
+  });
 };
 
 /**

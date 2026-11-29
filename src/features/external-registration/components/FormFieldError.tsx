@@ -33,7 +33,7 @@ export function scrollToFirstFormError(root: ParentNode = document): void {
     // `?.`: entornos sin la API (jsdom) no deben lanzar un error dentro del cuadro de animación.
     message.scrollIntoView?.({ behavior: "smooth", block: "center" });
     const field = message.parentElement?.querySelector<HTMLElement>(
-      "input:not([disabled]):not([type=radio]), [role=checkbox]",
+      "input:not([disabled]):not([type=radio]), select:not([disabled]), [role=checkbox]",
     );
     field?.focus({ preventScroll: true });
   });

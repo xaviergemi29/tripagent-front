@@ -286,6 +286,30 @@ export const CONFLICT_CODE = {
   STAFF_SEATS_EXCEED_CAPACITY: "STAFF_SEATS_EXCEED_CAPACITY",
 } as const satisfies Record<string, ConflictCode>;
 
+// Verificación del titular en el Magic Link (espejo de la API): códigos de error y header del token.
+export const HOLDER_ERROR_CODES = [
+  "HOLDER_MISMATCH",
+  "HOLDER_TOKEN_INVALID",
+  "HOLDER_PHONE_MISMATCH",
+  "REGISTRATION_CLOSED",
+] as const;
+export type HolderErrorCode = (typeof HOLDER_ERROR_CODES)[number];
+
+/** Acceso por nombre: `error.code === HOLDER_ERROR_CODE.HOLDER_TOKEN_INVALID`. */
+export const HOLDER_ERROR_CODE = {
+  /** 401 de `verify-holder`: el WhatsApp no es el del titular. */
+  HOLDER_MISMATCH: "HOLDER_MISMATCH",
+  /** 401 de `lookup-traveler` y del registro: falta el `X-Holder-Token` o venció. */
+  HOLDER_TOKEN_INVALID: "HOLDER_TOKEN_INVALID",
+  /** 403 del registro: el WhatsApp del titular enviado no es el verificado. */
+  HOLDER_PHONE_MISMATCH: "HOLDER_PHONE_MISMATCH",
+  /** 409 de `verify-holder`: la reserva ya no espera registro. */
+  REGISTRATION_CLOSED: "REGISTRATION_CLOSED",
+} as const satisfies Record<string, HolderErrorCode>;
+
+/** Header con el que viaja el `holderAccessToken` (búsqueda de viajeros y registro). */
+export const HOLDER_TOKEN_HEADER = "X-Holder-Token";
+
 // Tipo de notificación in-app (2026-11-22). Espejo de `NOTIFICATION_TYPES` en `tripagent-api`.
 // Solo las generan acciones públicas del viajero: pre-reserva del folleto y registro del Magic Link.
 export const NOTIFICATION_TYPES = ["PRE_BOOKING", "BOOKING_COMPLETED"] as const;
