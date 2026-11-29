@@ -414,7 +414,8 @@ export function CompanionsManager({
                         htmlFor={`companion-${index}-email`}
                         className="text-xs font-semibold text-slate-600"
                       >
-                        Correo Electrónico *
+                        Correo electrónico{" "}
+                        <span className="font-normal text-slate-500">(opcional)</span>
                       </Label>
                       <Input
                         id={`companion-${index}-email`}

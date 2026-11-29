@@ -16,7 +16,14 @@ import {
   getUnassignedPassengers,
   groupUnassignedPassengers,
 } from "../lodging.util";
-import { makeHotel, makeLodging, makeRoom, PASSENGERS, ROOMS } from "./lodging.fixtures";
+import {
+  makeHotel,
+  makeLodging,
+  makePassenger,
+  makeRoom,
+  PASSENGERS,
+  ROOMS,
+} from "./lodging.fixtures";
 
 describe("hospedaje: pendientes de la insignia", () => {
   it("sin hoteles usa los pasajeros activos del dashboard", () => {
@@ -129,18 +136,35 @@ describe("hospedaje: pasajeros sin cama", () => {
     ]);
   });
 
-  it("agrupa por reserva solo con 2 o más sin cama", () => {
+  it("agrupa por reserva (2 o más pasajeros en el tour), titular primero y con su total", () => {
     const { groups, individuals } = groupUnassignedPassengers(PASSENGERS);
     expect(groups).toHaveLength(1);
     expect(groups[0].groupLabel).toBe("Familia Pérez");
+    expect(groups[0].total).toBe(2);
     expect(individuals.map((p) => p.fullName)).toEqual(["Marta Ruiz"]);
 
-    // Si uno del grupo ya tiene cama, el otro pasa a individual.
+    // Si uno del grupo ya tiene cama, el otro sigue en su grupo ("1 de 2 sin cama").
     const afterOne = groupUnassignedPassengers(
       PASSENGERS.filter((p) => p.bookingPassengerId !== "p2"),
+      PASSENGERS,
     );
-    expect(afterOne.groups).toHaveLength(0);
-    expect(afterOne.individuals).toHaveLength(2);
+    expect(afterOne.groups).toHaveLength(1);
+    expect(afterOne.groups[0].passengers).toHaveLength(1);
+    expect(afterOne.groups[0].total).toBe(2);
+    expect(afterOne.individuals.map((p) => p.fullName)).toEqual(["Marta Ruiz"]);
+  });
+
+  it("dentro del grupo el titular va primero", () => {
+    const family = [
+      makePassenger("c1", "Hijo Pérez", { bookingId: "bx", groupLabel: "Ana Pérez" }),
+      makePassenger("t1", "Ana Pérez", {
+        bookingId: "bx",
+        groupLabel: "Ana Pérez",
+        isTitular: true,
+      }),
+    ];
+    const { groups } = groupUnassignedPassengers(family);
+    expect(groups[0].passengers.map((p) => p.fullName)).toEqual(["Ana Pérez", "Hijo Pérez"]);
   });
 });
 

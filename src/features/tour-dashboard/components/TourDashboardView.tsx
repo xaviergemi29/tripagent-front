@@ -126,6 +126,16 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   // Pestaña única para escritorio y móvil (ver constants/dashboard-tabs.ts).
   const [activeTab, setActiveTab] = useState<DashboardTab>(DEFAULT_DASHBOARD_TAB);
   const [pendingSeatPassengerId, setPendingSeatPassengerId] = useState<string | null>(null);
+  // "Asignar asiento a staff": excluyente con elegir pasajero (un toque en el croquis hace una cosa).
+  const [isPickingStaffSeat, setIsPickingStaffSeat] = useState(false);
+  const selectSeatPassenger = (passengerId: string | null): void => {
+    setPendingSeatPassengerId(passengerId);
+    if (passengerId) setIsPickingStaffSeat(false);
+  };
+  const changeStaffSeatPicking = (isPicking: boolean): void => {
+    setIsPickingStaffSeat(isPicking);
+    if (isPicking) setPendingSeatPassengerId(null);
+  };
 
   // Enlace profundo desde una notificación: cada `bookingId` nuevo lleva a la lista de pasajeros
   // sin filtros (un filtro podría ocultar el grupo). Se ajusta durante el render (patrón de React
@@ -393,9 +403,10 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                 vehicle={tour.vehicle}
                 staffCapacity={tour.staffCapacity}
                 eligiblePassengers={flattenedPassengers}
-                unassignedPassengers={unassignedPassengers}
                 pendingSeatPassengerId={pendingSeatPassengerId}
-                onSelectPassenger={setPendingSeatPassengerId}
+                onSelectPassenger={selectSeatPassenger}
+                isPickingStaffSeat={isPickingStaffSeat}
+                onPickingStaffSeatChange={changeStaffSeatPicking}
                 onChangeVehicleClick={
                   canChangeVehicle ? () => setIsVehicleModalOpen(true) : undefined
                 }
@@ -492,7 +503,9 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
             isAuditMode={isAuditMode}
             canChangeVehicle={canChangeVehicle}
             pendingSeatPassengerId={pendingSeatPassengerId}
-            setPendingSeatPassengerId={setPendingSeatPassengerId}
+            setPendingSeatPassengerId={selectSeatPassenger}
+            isPickingStaffSeat={isPickingStaffSeat}
+            onPickingStaffSeatChange={changeStaffSeatPicking}
           />
         )}
       </div>

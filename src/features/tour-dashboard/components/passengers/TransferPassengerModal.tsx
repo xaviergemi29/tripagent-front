@@ -296,7 +296,8 @@ export function TransferPassengerModal({
                       htmlFor="transfer-email"
                       className="text-xs font-semibold text-slate-700"
                     >
-                      Correo electrónico *
+                      Correo electrónico{" "}
+                      <span className="font-normal text-slate-500">(opcional)</span>
                     </Label>
                     <Input
                       id="transfer-email"

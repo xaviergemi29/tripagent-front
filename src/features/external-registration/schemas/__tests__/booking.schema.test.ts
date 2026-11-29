@@ -115,12 +115,14 @@ describe("companionSchema (acompañante)", () => {
     );
   });
 
-  it("un adulto exige correo válido", () => {
+  it("un adulto puede registrarse sin correo, pero si lo escribe debe ser válido", () => {
     const adult = { ...companion, passengerType: "ADULT" as const, whatsappPhone: "2283334444" };
-    expect(messagesAt(companionSchema.safeParse(adult), "email")).toContain(
-      "Correo electrónico inválido o faltante",
+    expect(companionSchema.safeParse({ ...adult, email: "" }).success).toBe(true);
+    expect(companionSchema.safeParse({ ...adult, email: undefined }).success).toBe(true);
+    expect(messagesAt(companionSchema.safeParse({ ...adult, email: "eva@" }), "email")).toContain(
+      "Correo electrónico inválido",
     );
-    expect(companionSchema.safeParse({ ...adult, email: "eva@correo.mx" }).success).toBe(true);
+    expect(companionSchema.safeParse({ ...adult, email: " eva@correo.mx " }).success).toBe(true);
   });
 
   it("el contacto de emergencia debe ser distinto a su propio WhatsApp", () => {

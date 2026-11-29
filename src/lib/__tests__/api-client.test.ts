@@ -107,6 +107,26 @@ describe("apiClient: errores", () => {
     });
   });
 
+  it("conserva los campos extra del 409 STAFF_SEATS_EXCEED_CAPACITY", async () => {
+    const error = await failWith("/tours/t1", 409, {
+      error: "No puedes reducir los lugares de staff a 1…",
+      code: "STAFF_SEATS_EXCEED_CAPACITY",
+      assignedStaffSeats: 3,
+      requestedStaffCapacity: 1,
+      releasableSeatLabels: ["4", 7, "9"],
+    });
+    expect(error).toMatchObject({
+      status: 409,
+      code: "STAFF_SEATS_EXCEED_CAPACITY",
+      assignedStaffSeats: 3,
+      requestedStaffCapacity: 1,
+      releasableSeatLabels: ["4", "9"],
+    });
+    // Otros errores no ganan esas propiedades.
+    const other = await failWith("/x", 400, { error: "Mal" });
+    expect(other).not.toHaveProperty("releasableSeatLabels");
+  });
+
   it("recorta el prefijo de Fastify ('body/email …')", async () => {
     const error = await failWith("/tours", 400, {
       message: "body/email Correo electrónico inválido",

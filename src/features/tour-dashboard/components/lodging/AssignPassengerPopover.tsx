@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LodgingPassengerOutput } from "../../schemas/lodging.schema";
 import { matchesPassengerSearch } from "../../utils/lodging.util";
+import { BookingGroupMarker } from "../booking-group/BookingGroupMarker";
 
 interface AssignPassengerPopoverProps {
   /** Pasajeros sin cama en el hotel activo. */
@@ -62,12 +63,20 @@ export function AssignPassengerPopover({
                     onSelect(passenger.bookingPassengerId);
                     setIsOpen(false);
                   }}
-                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-indigo-50"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors hover:bg-indigo-50"
                 >
-                  <span className="text-sm font-medium text-slate-900">{passenger.fullName}</span>
-                  <span className="text-xs text-slate-500">
-                    {passenger.groupLabel}
-                    {passenger.seatLabel ? ` · Asiento ${passenger.seatLabel}` : ""}
+                  <BookingGroupMarker
+                    bookingId={passenger.bookingId}
+                    holderName={passenger.groupLabel}
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-sm font-medium text-slate-900">
+                      {passenger.fullName}
+                    </span>
+                    <span className="truncate text-xs text-slate-500">
+                      {passenger.isTitular ? "Titular" : `Grupo de ${passenger.groupLabel}`}
+                      {passenger.seatLabel ? ` · Asiento ${passenger.seatLabel}` : ""}
+                    </span>
                   </span>
                 </button>
               </li>

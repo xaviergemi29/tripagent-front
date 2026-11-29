@@ -16,6 +16,7 @@ import {
   getRoomOccupied,
 } from "../../utils/lodging.util";
 import { AssignPassengerPopover } from "./AssignPassengerPopover";
+import { BookingGroupMarker } from "../booking-group/BookingGroupMarker";
 
 interface RoomCardProps {
   room: LodgingRoomOutput;
@@ -181,8 +182,17 @@ export function RoomCard({
                     <p className="truncate text-sm font-medium text-slate-900">
                       {passenger?.fullName ?? "Pasajero"}
                     </p>
-                    {passenger?.seatLabel && (
-                      <p className="text-xs text-slate-500">Asiento {passenger.seatLabel}</p>
+                    {passenger && (
+                      <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                        <BookingGroupMarker
+                          bookingId={passenger.bookingId}
+                          holderName={passenger.groupLabel}
+                        />
+                        <span className="truncate">
+                          {passenger.isTitular ? "Titular" : `Grupo de ${passenger.groupLabel}`}
+                          {passenger.seatLabel && ` · Asiento ${passenger.seatLabel}`}
+                        </span>
+                      </p>
                     )}
                   </div>
                   {onUnassign && (

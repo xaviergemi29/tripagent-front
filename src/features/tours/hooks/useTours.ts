@@ -2,7 +2,8 @@ import { type Query, useQuery, useMutation, useQueryClient } from "@tanstack/rea
 import type { TourOutput, TourInput } from "../schemas/tour.schema";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
-import { TOUR_DASHBOARD_KEYS, TOUR_KEYS } from "@/shared/api/query-keys";
+import { TOUR_DASHBOARD_KEYS, TOUR_KEYS, TOUR_SEAT_KEYS } from "@/shared/api/query-keys";
+import { CONFLICT_CODE } from "@/shared/constants/domain.constants";
 import { fetchAllPages } from "@/shared/api/fetch-all-pages";
 import { UPLOAD_TIMEOUT_MS } from "@/lib/api-config";
 
@@ -29,11 +30,20 @@ const deleteTourApi = async (travelerId: string): Promise<void> => {
 const updateTourApi = async ({
   tourId,
   tourData,
+  releaseStaffSeats,
 }: {
   tourId: string;
   tourData: TourInput;
+  /**
+   * Bloqueos de staff que el operador eligió liberar para bajar `staffCapacity` (respuesta a un 409
+   * `STAFF_SEATS_EXCEED_CAPACITY`). La API los libera y guarda en la misma transacción.
+   */
+  releaseStaffSeats?: string[];
 }): Promise<TourOutput> => {
-  return apiClient.patch<never, TourOutput>(`/tours/${tourId}`, tourData);
+  return apiClient.patch<never, TourOutput>(
+    `/tours/${tourId}`,
+    releaseStaffSeats ? { ...tourData, releaseStaffSeats } : tourData,
+  );
 };
 
 const uploadTourBrochureApi = async ({
@@ -120,9 +130,13 @@ export function useUpdateTour() {
       // El Centro de Control cuelga de otra raíz (["tour-dashboard"]) y se cachea 5 min: sin esto
       // seguiría mostrando staffCapacity, capacidad vendible, anticipo y estados anteriores.
       queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(id) });
+      // Liberar bloqueos de staff (`releaseStaffSeats`) cambia el croquis.
+      queryClient.invalidateQueries({ queryKey: TOUR_SEAT_KEYS.byTour(id) });
       toast.success("Tour actualizado exitosamente");
     },
     onError: (error: ApiError) => {
+      // El formulario lo resuelve con el diálogo para elegir qué asientos de staff liberar.
+      if (error?.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) return;
       toast.error("Error al actualizar", {
         description: error?.message || "Revisa al actualizar el tour.",
       });

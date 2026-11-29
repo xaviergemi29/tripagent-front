@@ -32,7 +32,8 @@ describe("UnassignedSidebar", () => {
     expect(screen.getByText("Grupo · Familia Pérez")).toBeInTheDocument();
     expect(screen.getByText("Viajeros individuales")).toBeInTheDocument();
     expect(screen.getByLabelText("3 sin habitación")).toBeInTheDocument();
-    expect(screen.getByText("Asiento 4A")).toBeInTheDocument();
+    expect(screen.getByText("Titular · Asiento 4A")).toBeInTheDocument();
+    expect(screen.getByText("2 de 2 sin cama")).toBeInTheDocument();
     expect(screen.getByText("Datos del Establecimiento")).toBeInTheDocument();
     expect(screen.getByText("14 nov – 16 nov (2 noches)")).toBeInTheDocument();
   });
@@ -81,5 +82,25 @@ describe("UnassignedSidebar", () => {
   it("sin pasajeros pendientes lo indica", () => {
     setup({ passengers: [] });
     expect(screen.getByText(/Todos los pasajeros tienen cama/)).toBeInTheDocument();
+  });
+
+  it("con parte del grupo ya acomodada, el resto sigue en su reserva con el conteo", () => {
+    setup({
+      passengers: PASSENGERS.filter((p) => p.bookingPassengerId !== "p1"),
+      allPassengers: PASSENGERS,
+    });
+    expect(screen.getByText("Grupo · Familia Pérez")).toBeInTheDocument();
+    expect(screen.getByText("1 de 2 sin cama")).toBeInTheDocument();
+    expect(screen.getByText("Luis Pérez")).toBeInTheDocument();
+    expect(screen.queryByText("Ana Pérez")).not.toBeInTheDocument();
+  });
+
+  it("titular primero dentro del grupo", () => {
+    setup({ passengers: [PASSENGERS[1], PASSENGERS[0]], allPassengers: PASSENGERS });
+    const group = screen.getByText("Grupo · Familia Pérez").closest("div")!.parentElement!;
+    const names = within(group)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector("p")?.textContent);
+    expect(names).toEqual(["Ana Pérez", "Luis Pérez"]);
   });
 });

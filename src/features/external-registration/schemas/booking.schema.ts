@@ -57,7 +57,15 @@ export const mainClientSchema = basePassengerSchema
   .extend({
     whatsappPhone: z.string().trim(),
     whatsappCountry: phoneCountrySchema,
-    email: z.email("Correo electrónico inválido").trim(),
+    // Opcional (2026-11-25, igual que la API): vacío → la API guarda `null`; con texto, formato válido.
+    email: z
+      .string()
+      .trim()
+      .refine(
+        (email) => email === "" || z.email().safeParse(email).success,
+        "Correo electrónico inválido",
+      )
+      .optional(),
   })
   .superRefine((data, ctx) => {
     // Un menor de 18 años nunca es titular (decisión del usuario, 2026-11-23; la API también).
@@ -98,7 +106,15 @@ export const companionSchema = basePassengerSchema
   .extend({
     whatsappPhone: z.string().trim().optional(),
     whatsappCountry: phoneCountrySchema,
-    email: z.email("Correo inválido").optional().or(z.literal("")),
+    // Opcional también para adultos (2026-11-25); si se escribe, formato válido. Menores: oculto.
+    email: z
+      .string()
+      .trim()
+      .refine(
+        (email) => email === "" || z.email().safeParse(email).success,
+        "Correo electrónico inválido",
+      )
+      .optional(),
     passengerType: z.enum(PASSENGER_TYPES),
   })
   .superRefine((data, ctx) => {
@@ -118,13 +134,6 @@ export const companionSchema = basePassengerSchema
       ["emergencyContactPhone"],
       "Ingresa el teléfono de emergencia",
     );
-    if (isAdult && (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Correo electrónico inválido o faltante",
-        path: ["email"],
-      });
-    }
     if (
       isSameFullPhone(
         data.whatsappPhone,

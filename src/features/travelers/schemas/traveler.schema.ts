@@ -23,7 +23,8 @@ export const travelerSchema = z.object({
   whatsappPhone: storedPhoneSchema.optional(),
   /** País del WhatsApp (ISO alfa-2); `null` = lada inferida, sin confirmar. */
   whatsappCountry: z.string().nullable().optional(),
-  email: z.email("Correo electrónico inválido").trim(),
+  /** Opcional (2026-11-25): `null` = sin correo. */
+  email: z.email("Correo electrónico inválido").trim().nullable().optional(),
   emergencyContactName: z.string().trim().min(3, "Nombre de emergencia requerido"),
   emergencyContactPhone: storedPhoneSchema,
   emergencyContactCountry: z.string().nullable().optional(),
@@ -89,7 +90,15 @@ export const editTravelerSchema = z
     // Número nacional + país (PhoneField); se envían en E.164 con `toE164`.
     whatsappPhone: z.string().optional(),
     whatsappCountry: phoneCountrySchema,
-    email: z.string().optional(),
+    // Opcional (2026-11-25, igual que la API); si se escribe, formato válido.
+    email: z
+      .string()
+      .trim()
+      .refine(
+        (email) => email === "" || z.email().safeParse(email).success,
+        "Correo electrónico inválido",
+      )
+      .optional(),
     emergencyContactName: z.string().min(3, "El nombre de contacto de emergencia es obligatorio"),
     emergencyContactPhone: z.string(),
     emergencyContactCountry: phoneCountrySchema,
@@ -110,13 +119,6 @@ export const editTravelerSchema = z
       ["emergencyContactPhone"],
       "El teléfono de emergencia es obligatorio",
     );
-    if (isAdult && (!data.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim()))) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["email"],
-        message: "El correo electrónico es obligatorio y debe ser válido",
-      });
-    }
   });
 
 export type EditTravelerFormInput = z.infer<typeof editTravelerSchema>;

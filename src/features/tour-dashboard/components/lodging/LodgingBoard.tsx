@@ -274,6 +274,7 @@ export function LodgingBoard({
             hotelName={hotel.name}
             stayLabel={stayLabel}
             passengers={unassigned}
+            allPassengers={lodging.passengers}
             isUpdating={isUpdating}
             freeBeds={freeBeds}
             hasFreeMatrimonialBed={Boolean(freeMatrimonialBed)}

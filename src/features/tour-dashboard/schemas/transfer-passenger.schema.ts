@@ -40,14 +40,9 @@ export const transferPassengerSchema = z
     refinePhone(ctx, data.emergencyContactPhone, data.emergencyContactCountry, [
       "emergencyContactPhone",
     ]);
-    if (!data.isMinor) {
-      if (!z.email().safeParse(data.email).success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["email"],
-          message: "El correo electrónico es obligatorio para adultos",
-        });
-      }
+    // Correo opcional también para adultos (2026-11-25, igual que la API); si se escribe, válido.
+    if (!data.isMinor && data.email !== "" && !z.email().safeParse(data.email).success) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: "Correo electrónico inválido" });
     }
   });
 

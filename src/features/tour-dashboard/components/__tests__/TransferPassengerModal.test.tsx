@@ -19,7 +19,7 @@ const INHERIT = "Heredar punto de abordaje del titular";
 async function fillAdult(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Nombre completo *"), "Persona Nueva");
   await user.type(screen.getByLabelText(/WhatsApp/), "2289999999");
-  await user.type(screen.getByLabelText("Correo electrónico *"), "nueva@correo.mx");
+  await user.type(screen.getByLabelText(/Correo electrónico/), "nueva@correo.mx");
 }
 
 describe("TransferPassengerModal", () => {
@@ -77,7 +77,7 @@ describe("TransferPassengerModal", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Menor" }));
-    expect(screen.queryByLabelText("Correo electrónico *")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Correo electrónico/)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Nombre completo *"), "Niña Nueva");
     const submit = screen.getByRole("button", { name: /Confirmar transferencia/ });
     await waitFor(() => expect(submit).toBeEnabled());
@@ -120,5 +120,53 @@ describe("TransferPassengerModal", () => {
       role: PASSENGER_ROLE.TITULAR,
       inheritTitularBoardingPoint: false,
     });
+  });
+
+  it("adulto sin correo: el correo es opcional y se envía sin él", async () => {
+    const user = userEvent.setup();
+    render(
+      <TransferPassengerModal
+        open
+        onOpenChange={() => {}}
+        bookingId={BOOKING_ID}
+        passengerId={TITULAR_ID}
+        role={PASSENGER_ROLE.TITULAR}
+        currentName="Titular Original"
+        currentWhatsapp="2281111111"
+      />,
+    );
+
+    expect(screen.getByLabelText("Correo electrónico (opcional)")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Nombre completo *"), "Persona Nueva");
+    await user.type(screen.getByLabelText(/WhatsApp/), "2289999999");
+    const submit = screen.getByRole("button", { name: /Confirmar transferencia/ });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+
+    await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+    const { data } = mutate.mock.calls[0]![0];
+    expect(data).toMatchObject({ role: PASSENGER_ROLE.TITULAR, whatsapp: "+522289999999" });
+    expect(data.email).toBeUndefined();
+  });
+
+  it("adulto con correo mal escrito: avisa el formato y no envía", async () => {
+    const user = userEvent.setup();
+    render(
+      <TransferPassengerModal
+        open
+        onOpenChange={() => {}}
+        bookingId={BOOKING_ID}
+        passengerId={COMPANION_ID}
+        role={PASSENGER_ROLE.COMPANION}
+        currentName="Acompañante Original"
+        currentWhatsapp={null}
+      />,
+    );
+    await user.type(screen.getByLabelText("Nombre completo *"), "Persona Nueva");
+    await user.type(screen.getByLabelText(/WhatsApp/), "2289999999");
+    await user.type(screen.getByLabelText(/Correo electrónico/), "no-es-correo");
+    await user.tab();
+    expect(await screen.findByText("Correo electrónico inválido")).toBeInTheDocument();
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

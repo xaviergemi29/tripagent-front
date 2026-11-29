@@ -88,7 +88,12 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
       birthDate: formData.birthDate,
       whatsappPhone,
       ...(whatsappPhone && { whatsappCountry: formData.whatsappCountry }),
-      email: formData.email || undefined,
+      // Adulto: vacío borra el correo (`null`, la API lo acepta desde el 2026-11-25). Menor: el campo
+      // está oculto y se conserva lo guardado.
+      email:
+        formData.passengerType === PASSENGER_TYPE.ADULT
+          ? formData.email?.trim() || null
+          : formData.email || undefined,
       emergencyContactName: formData.emergencyContactName,
       emergencyContactPhone:
         toE164(formData.emergencyContactPhone, formData.emergencyContactCountry) ??
@@ -294,7 +299,7 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
           {watchPassengerType === PASSENGER_TYPE.ADULT ? (
             <div className="space-y-1.5">
               <Label htmlFor="edit-traveler-email" className="text-xs font-semibold text-slate-700">
-                Correo Electrónico *
+                Correo electrónico <span className="font-normal text-slate-500">(opcional)</span>
               </Label>
               <Input
                 id="edit-traveler-email"

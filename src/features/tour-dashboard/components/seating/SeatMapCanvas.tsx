@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getInitials } from "@/shared/utils/travelers-helpers";
+import { getStaffSeatSummary } from "@/features/tour-dashboard/utils/staff-seats.util";
 import { cn } from "@/lib/utils";
 import type { LayoutMap } from "@/features/vehicles/schemas/vehicle.schema";
 import { parseVehicleLayout } from "@/features/vehicles/utils/vehicle-layout.util";
@@ -59,6 +60,12 @@ interface SeatMapCanvasProps {
    * solo se consulta. No se asignan, mueven, liberan ni bloquean asientos.
    */
   readOnly?: boolean;
+  /**
+   * Modo "Asignar asiento a staff" (lo controla el contenedor, compartido con la lista): tocar un
+   * asiento libre lo bloquea para staff y sale del modo.
+   */
+  isPickingStaffSeat?: boolean;
+  onPickingStaffSeatChange?: (isPicking: boolean) => void;
 }
 
 const SEAT_BASE =
@@ -81,6 +88,8 @@ export function SeatMapCanvas({
   onSelectedPassengerChange,
   staffCapacity = 0,
   readOnly = false,
+  isPickingStaffSeat = false,
+  onPickingStaffSeatChange,
 }: SeatMapCanvasProps) {
   const {
     data: seatsData,
@@ -103,9 +112,9 @@ export function SeatMapCanvas({
   const getSeatInfo = (label: string): SeatInfo | undefined =>
     assignedSeats.find((s) => s.seatLabel === label);
 
-  // Mismo tope que la API: bloqueos ≤ lugares de staff del tour.
-  const staffSeatsInUse = assignedSeats.filter((s) => s.status === "BLOCKED").length;
-  const canBlockMore = staffSeatsInUse < staffCapacity;
+  // Mismo tope que la API: bloqueos de staff ≤ lugares de staff del tour.
+  const staffSummary = getStaffSeatSummary(layoutMap, assignedSeats, staffCapacity);
+  const canBlockMore = staffSummary.canBlockMore;
 
   // Asignaciones con una etiqueta que no existe en este croquis (p. ej. de un croquis anterior):
   // se listan para que nunca queden ocultas y el operador pueda liberarlas.
@@ -316,6 +325,29 @@ export function SeatMapCanvas({
       );
     }
 
+    // Modo staff: tocar un asiento libre lo reserva al staff.
+    if (isPickingStaffSeat && canBlockMore) {
+      return (
+        <button
+          onClick={() => {
+            updateSeat(
+              { seatLabel, status: "BLOCKED", passengerId: null },
+              { onSuccess: () => toast.success(`Asiento ${seatLabel} reservado para staff.`) },
+            );
+            onPickingStaffSeatChange?.(false);
+          }}
+          title="Disponible para staff"
+          aria-label={`Reservar asiento ${seatLabel} para staff`}
+          className={cn(
+            SEAT_BASE,
+            "cursor-pointer border-dashed border-red-400 bg-red-50/40 text-slate-500 hover:border-red-500",
+          )}
+        >
+          <span className="text-xs font-bold sm:text-sm">{seatLabel}</span>
+        </button>
+      );
+    }
+
     // Con un pasajero seleccionado, tocar un asiento libre lo asigna directamente.
     if (selectedPassengerId) {
       return (
@@ -365,7 +397,9 @@ export function SeatMapCanvas({
             <p className="px-2 pb-1.5 text-[11px] leading-snug text-slate-500">
               {staffCapacity === 0
                 ? "Este tour no tiene lugares de staff. Auméntalos al editar el tour."
-                : `Ya están ocupados los ${staffCapacity} lugar(es) de staff del tour.`}
+                : staffCapacity === 1
+                  ? "Ya está ocupado el lugar de staff del tour."
+                  : `Ya están ocupados los ${staffCapacity} lugares de staff del tour.`}
             </p>
           )}
           <DropdownMenuSeparator />
@@ -403,17 +437,19 @@ export function SeatMapCanvas({
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate-600">
         <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
         <span>
-          Staff: <strong className="text-slate-900">{staffSeatsInUse}</strong> de{" "}
-          <strong className="text-slate-900">{staffCapacity}</strong> lugar(es)
+          Staff asignado: <strong className="text-slate-900">{staffSummary.assigned}</strong> de{" "}
+          <strong className="text-slate-900">{staffCapacity}</strong>
+          {staffCapacity > 0 && !canBlockMore && (
+            <span className="ml-1 font-semibold text-emerald-700">· Completo</span>
+          )}
         </span>
         {readOnly ? (
           <span className="text-slate-400">· Solo consulta (Modo Auditoría)</span>
-        ) : (
-          !selectedPassengerId &&
-          canBlockMore && (
-            <span className="text-slate-400">· Toca un asiento libre para reservarlo al staff</span>
-          )
-        )}
+        ) : isPickingStaffSeat && canBlockMore ? (
+          <span className="font-semibold text-red-600">
+            · Toca un asiento libre para reservarlo al staff
+          </span>
+        ) : null}
       </div>
 
       {orphanSeats.length > 0 && (

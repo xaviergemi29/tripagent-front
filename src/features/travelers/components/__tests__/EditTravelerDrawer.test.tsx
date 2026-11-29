@@ -105,4 +105,29 @@ describe("EditTravelerDrawer", () => {
     expect(screen.getByText("Nombre Completo del Menor *")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("correo@ejemplo.com")).not.toBeInTheDocument();
   });
+
+  it("adulto: el correo es opcional; vaciarlo lo envía como null", async () => {
+    update.mockClear();
+    const user = userEvent.setup();
+    render(<EditTravelerDrawer traveler={traveler} isOpen onClose={vi.fn()} />);
+    expect(await screen.findByLabelText("Correo electrónico (opcional)")).toBeInTheDocument();
+    await user.clear(screen.getByDisplayValue("ana@correo.mx"));
+    await user.click(screen.getByRole("button", { name: /Guardar Cambios/ }));
+    expect(update).toHaveBeenCalledWith({
+      travelerId: "v1",
+      travelerData: expect.objectContaining({ email: null }),
+    });
+  });
+
+  it("adulto: un correo con formato inválido no se guarda", async () => {
+    update.mockClear();
+    const user = userEvent.setup();
+    render(<EditTravelerDrawer traveler={traveler} isOpen onClose={vi.fn()} />);
+    const email = await screen.findByDisplayValue("ana@correo.mx");
+    await user.clear(email);
+    await user.type(email, "ana@");
+    await user.click(screen.getByRole("button", { name: /Guardar Cambios/ }));
+    expect(await screen.findByText("Correo electrónico inválido")).toBeInTheDocument();
+    expect(update).not.toHaveBeenCalled();
+  });
 });

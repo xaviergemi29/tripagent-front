@@ -10,6 +10,10 @@ export interface FastifyErrorPayload {
   issues?: unknown[];
   /** 409 `CAPACITY_EXCEEDED`: lugares que sí quedan en el tour. */
   availableSeats?: number;
+  /** 409 `STAFF_SEATS_EXCEED_CAPACITY` (`PATCH /tours/:id`). */
+  assignedStaffSeats?: number;
+  requestedStaffCapacity?: number;
+  releasableSeatLabels?: string[];
 }
 
 // Interfaz pública normalizada para captura de errores en React Query / Handlers
@@ -20,6 +24,12 @@ export interface ApiError {
   issues?: unknown[];
   /** 409 `CAPACITY_EXCEEDED`: lugares que sí quedan en el tour. */
   availableSeats?: number;
+  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: asientos de staff asignados (croquis + bloqueos). */
+  assignedStaffSeats?: number;
+  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: cupo de staff que se intentó guardar. */
+  requestedStaffCapacity?: number;
+  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: bloqueos de staff que se pueden liberar (no los del croquis). */
+  releasableSeatLabels?: string[];
 }
 
 export const apiClient = axios.create({
@@ -70,6 +80,18 @@ apiClient.interceptors.response.use(
       code: responseData?.code,
       issues: responseData?.issues || [],
       availableSeats: responseData?.availableSeats,
+      // Campos extra de un 409 `STAFF_SEATS_EXCEED_CAPACITY`; solo se copian si son del tipo esperado.
+      ...(typeof responseData?.assignedStaffSeats === "number" && {
+        assignedStaffSeats: responseData.assignedStaffSeats,
+      }),
+      ...(typeof responseData?.requestedStaffCapacity === "number" && {
+        requestedStaffCapacity: responseData.requestedStaffCapacity,
+      }),
+      ...(Array.isArray(responseData?.releasableSeatLabels) && {
+        releasableSeatLabels: responseData.releasableSeatLabels.filter(
+          (label): label is string => typeof label === "string",
+        ),
+      }),
     };
 
     return Promise.reject(customError);

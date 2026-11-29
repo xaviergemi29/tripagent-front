@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SeatMapCanvas } from "../SeatMapCanvas";
-import { UnassignedSeatsPanel } from "../UnassignedSeatsPanel";
+import { SeatPassengersPanel } from "../SeatPassengersPanel";
 
 // Mientras la API confirma un asiento, el croquis y "Faltan por acomodar" muestran que se está
 // guardando (2026-11-17).
@@ -37,8 +37,8 @@ describe("Asiento guardándose", () => {
 
   it("el panel avisa 'Guardando…'", () => {
     render(
-      <UnassignedSeatsPanel
-        unassignedPassengers={[]}
+      <SeatPassengersPanel
+        passengers={[]}
         onSelectPassenger={vi.fn()}
         selectedPassengerId={null}
         isSaving

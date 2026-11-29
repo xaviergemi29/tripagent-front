@@ -405,7 +405,7 @@ export function TourRegistrationView({
                   htmlFor="titular-mainclient-email"
                   className="text-xs font-semibold text-slate-700"
                 >
-                  Correo Electrónico *
+                  Correo electrónico <span className="font-normal text-slate-500">(opcional)</span>
                 </Label>
                 <Input
                   id="titular-mainclient-email"

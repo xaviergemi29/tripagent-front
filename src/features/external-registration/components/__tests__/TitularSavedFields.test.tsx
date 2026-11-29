@@ -36,7 +36,7 @@ const renderView = (prefillData: object | null = null) =>
   );
 
 const birthDate = () => screen.getByLabelText(/Fecha de Nacimiento/);
-const email = () => screen.getByLabelText(/Correo Electrónico/);
+const email = () => screen.getByLabelText(/Correo electrónico/);
 
 beforeEach(() => {
   lookupTraveler.mockReset();

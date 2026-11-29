@@ -38,7 +38,9 @@ describe("RoomCard", () => {
     setup();
     expect(screen.getByText("Doble · 2 individuales #1")).toBeInTheDocument();
     expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
-    expect(screen.getByText("Asiento 4A")).toBeInTheDocument();
+    // Indicador de reserva + rol + asiento en la cama ocupada.
+    expect(screen.getByText("Titular · Asiento 4A")).toBeInTheDocument();
+    expect(screen.getByText("Grupo de Familia Pérez")).toBeInTheDocument();
     expect(screen.getByText("Cama individual 1")).toBeInTheDocument();
     expect(screen.getByText("2 camas individuales · 2 personas")).toBeInTheDocument();
     expect(screen.getByText("1/2 ocupados (1 libre)")).toBeInTheDocument();

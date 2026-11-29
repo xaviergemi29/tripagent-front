@@ -12,6 +12,7 @@ import {
   type FreeBed,
 } from "../../utils/lodging.util";
 import { AssignBedPopover } from "./AssignBedPopover";
+import { BookingGroupMarker } from "../booking-group/BookingGroupMarker";
 
 interface UnassignedSidebarProps {
   hotelName: string;
@@ -19,6 +20,8 @@ interface UnassignedSidebarProps {
   stayLabel: string;
   /** Pasajeros sin cama en el hotel activo. */
   passengers: LodgingPassengerOutput[];
+  /** Todos los pasajeros del tour: dan el tamaño de cada reserva ("1 de 3 sin cama"). */
+  allPassengers?: LodgingPassengerOutput[];
   /** Hay cambios del hospedaje en curso: la lista y su conteo se marcan como "actualizando". */
   isUpdating?: boolean;
   freeBeds: FreeBed[];
@@ -33,6 +36,7 @@ export function UnassignedSidebar({
   hotelName,
   stayLabel,
   passengers,
+  allPassengers = passengers,
   isUpdating = false,
   freeBeds,
   hasFreeMatrimonialBed,
@@ -40,7 +44,7 @@ export function UnassignedSidebar({
   onAssignCouple,
 }: UnassignedSidebarProps) {
   const [query, setQuery] = useState("");
-  const { groups, individuals } = groupUnassignedPassengers(passengers);
+  const { groups, individuals } = groupUnassignedPassengers(passengers, allPassengers);
   const visibleGroups = groups
     .map((group) => ({
       group,
@@ -52,22 +56,32 @@ export function UnassignedSidebar({
   );
   const hasResults = visibleGroups.length > 0 || visibleIndividuals.length > 0;
 
-  const renderPassenger = (passenger: LodgingPassengerOutput) => (
+  // En un grupo el indicador va en el encabezado; un viajero individual lo lleva en su fila.
+  const renderPassenger = (passenger: LodgingPassengerOutput, inGroup: boolean) => (
     <li
       key={passenger.bookingPassengerId}
-      className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5"
+      className="flex min-h-14 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5"
     >
-      <span
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600"
-        aria-hidden="true"
-      >
-        {getInitials(passenger.fullName)}
-      </span>
+      {inGroup ? (
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600"
+          aria-hidden="true"
+        >
+          {getInitials(passenger.fullName)}
+        </span>
+      ) : (
+        <BookingGroupMarker
+          bookingId={passenger.bookingId}
+          holderName={passenger.groupLabel}
+          size="md"
+        />
+      )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-slate-900">{passenger.fullName}</p>
-        {passenger.seatLabel && (
-          <p className="text-xs text-slate-500">Asiento {passenger.seatLabel}</p>
-        )}
+        <p className="text-xs text-slate-500">
+          {passenger.isTitular ? "Titular" : "Acompañante"}
+          {passenger.seatLabel && ` · Asiento ${passenger.seatLabel}`}
+        </p>
       </div>
       {onAssign && (
         <AssignBedPopover
@@ -120,16 +134,23 @@ export function UnassignedSidebar({
         ) : !hasResults ? (
           <p className="px-3 py-4 text-center text-sm text-slate-500">Sin coincidencias.</p>
         ) : (
-          <div className="space-y-4">
+          // En celular la lista se desplaza sola para no empujar las habitaciones fuera de la vista.
+          <div className="max-h-[55dvh] space-y-4 overflow-y-auto overscroll-contain pr-0.5 lg:max-h-none lg:overflow-visible">
             {visibleGroups.map(({ group, visible }) => {
               const [first, second] = group.passengers;
               const canAssignCouple =
                 group.passengers.length === 2 && hasFreeMatrimonialBed && Boolean(onAssignCouple);
               return (
                 <div key={group.bookingId} className="space-y-2">
-                  <h4 className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                    Grupo · {group.groupLabel}
-                  </h4>
+                  <div className="flex items-center gap-2">
+                    <BookingGroupMarker bookingId={group.bookingId} holderName={group.groupLabel} />
+                    <h4 className="min-w-0 flex-1 truncate text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                      Grupo · {group.groupLabel}
+                    </h4>
+                    <span className="shrink-0 text-[11px] font-semibold text-slate-500">
+                      {group.passengers.length} de {group.total} sin cama
+                    </span>
+                  </div>
                   {canAssignCouple && (
                     <button
                       type="button"
@@ -142,7 +163,9 @@ export function UnassignedSidebar({
                       Asignar pareja juntos a cama matrimonial
                     </button>
                   )}
-                  <ul className="space-y-2">{visible.map(renderPassenger)}</ul>
+                  <ul className="space-y-2">
+                    {visible.map((passenger) => renderPassenger(passenger, true))}
+                  </ul>
                 </div>
               );
             })}
@@ -151,7 +174,9 @@ export function UnassignedSidebar({
                 <h4 className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
                   Viajeros individuales
                 </h4>
-                <ul className="space-y-2">{visibleIndividuals.map(renderPassenger)}</ul>
+                <ul className="space-y-2">
+                  {visibleIndividuals.map((passenger) => renderPassenger(passenger, false))}
+                </ul>
               </div>
             )}
           </div>

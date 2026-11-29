@@ -4,32 +4,36 @@ import type {
 } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import { useIsSavingSeat } from "@/features/tour-dashboard/hooks/useTourSeats";
 import { SeatMapCanvas } from "./SeatMapCanvas";
-import { UnassignedSeatsPanel } from "./UnassignedSeatsPanel";
+import { SeatPassengersPanel } from "./SeatPassengersPanel";
+import { StaffSeatsSection } from "./StaffSeatsSection";
 import { VehicleStatusBanner } from "./VehicleStatusBanner";
 
 interface DesktopSeatingTabProps {
   tourId: string;
   vehicle: VehicleOutput | null | undefined;
   staffCapacity?: number;
-  /** Pasajeros con derecho a asiento (`getSeatEligiblePassengers`). */
+  /** Pasajeros con derecho a asiento (`getSeatEligiblePassengers`), con asiento en vivo. */
   eligiblePassengers: FlattenedPassenger[];
-  unassignedPassengers: FlattenedPassenger[];
   pendingSeatPassengerId: string | null;
   onSelectPassenger: (passengerId: string | null) => void;
+  /** Modo "Asignar asiento a staff" (estado del contenedor, compartido con el celular). */
+  isPickingStaffSeat: boolean;
+  onPickingStaffSeatChange: (isPicking: boolean) => void;
   /** Sin acción en Modo Auditoría: no se puede cambiar el vehículo. */
   onChangeVehicleClick?: () => void;
   isAuditMode: boolean;
 }
 
-/** Pestaña "Croquis" del Centro de Control en escritorio: vehículo, mapa y "Faltan por acomodar". */
+/** Pestaña "Croquis" del Centro de Control en escritorio: vehículo, mapa, staff y reservas. */
 export function DesktopSeatingTab({
   tourId,
   vehicle,
-  staffCapacity,
+  staffCapacity = 0,
   eligiblePassengers,
-  unassignedPassengers,
   pendingSeatPassengerId,
   onSelectPassenger,
+  isPickingStaffSeat,
+  onPickingStaffSeatChange,
   onChangeVehicleClick,
   isAuditMode,
 }: DesktopSeatingTabProps) {
@@ -49,18 +53,30 @@ export function DesktopSeatingTab({
               onSelectedPassengerChange={onSelectPassenger}
               staffCapacity={staffCapacity}
               readOnly={isAuditMode}
+              isPickingStaffSeat={isPickingStaffSeat}
+              onPickingStaffSeatChange={onPickingStaffSeatChange}
             />
           </div>
         )}
       </div>
 
-      {vehicle?.layoutMap && !isAuditMode && (
+      {vehicle?.layoutMap && (
         <div className="w-full shrink-0 lg:w-80">
-          <UnassignedSeatsPanel
-            unassignedPassengers={unassignedPassengers}
-            onSelectPassenger={onSelectPassenger}
+          <SeatPassengersPanel
+            passengers={eligiblePassengers}
+            onSelectPassenger={isAuditMode ? undefined : onSelectPassenger}
             selectedPassengerId={pendingSeatPassengerId}
             isSaving={isSavingSeat}
+            staffSection={
+              <StaffSeatsSection
+                tourId={tourId}
+                layoutMap={vehicle.layoutMap}
+                staffCapacity={staffCapacity}
+                readOnly={isAuditMode}
+                isPicking={isPickingStaffSeat}
+                onPickingChange={onPickingStaffSeatChange}
+              />
+            }
           />
         </div>
       )}

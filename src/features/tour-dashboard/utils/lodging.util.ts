@@ -238,14 +238,22 @@ export function findFreeMatrimonialBed(rooms: LodgingRoomOutput[]): FreeMatrimon
 export interface PassengerGroup {
   bookingId: string;
   groupLabel: string;
+  /** Sin cama en el hotel, titular primero. */
   passengers: LodgingPassengerOutput[];
+  /** Pasajeros vigentes de la reserva en el tour (con y sin cama). */
+  total: number;
 }
 
 /**
- * Agrupa por reserva: grupo = 2+ pasajeros sin cama de la misma reserva; el resto, individuales.
- * Conserva el orden de llegada.
+ * Agrupa por reserva a los pasajeros sin cama. Es grupo toda reserva con 2 o más pasajeros en el
+ * tour (`allPassengers`), aunque solo le falte uno: así se ve "1 de 3 sin cama · Familia Pérez" y no
+ * un viajero suelto. Las reservas de una sola persona quedan como individuales. Titular primero;
+ * conserva el orden de llegada de las reservas.
  */
-export function groupUnassignedPassengers(passengers: LodgingPassengerOutput[]): {
+export function groupUnassignedPassengers(
+  passengers: LodgingPassengerOutput[],
+  allPassengers: LodgingPassengerOutput[] = passengers,
+): {
   groups: PassengerGroup[];
   individuals: LodgingPassengerOutput[];
 } {
@@ -256,8 +264,20 @@ export function groupUnassignedPassengers(passengers: LodgingPassengerOutput[]):
   const groups: PassengerGroup[] = [];
   const individuals: LodgingPassengerOutput[] = [];
   for (const [bookingId, members] of byBooking) {
-    if (members.length >= 2) {
-      groups.push({ bookingId, groupLabel: members[0].groupLabel, passengers: members });
+    const total = Math.max(
+      members.length,
+      allPassengers.filter((passenger) => passenger.bookingId === bookingId).length,
+    );
+    if (total >= 2) {
+      groups.push({
+        bookingId,
+        groupLabel: members[0].groupLabel,
+        passengers: [
+          ...members.filter((member) => member.isTitular),
+          ...members.filter((member) => !member.isTitular),
+        ],
+        total,
+      });
     } else {
       individuals.push(...members);
     }

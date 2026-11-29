@@ -21,6 +21,9 @@ interface MobileSeatsTabProps {
   canChangeVehicle?: boolean;
   pendingSeatPassengerId: string | null;
   setPendingSeatPassengerId: (id: string | null) => void;
+  /** Modo "Asignar asiento a staff" (estado del contenedor, compartido con escritorio). */
+  isPickingStaffSeat?: boolean;
+  onPickingStaffSeatChange?: (isPicking: boolean) => void;
 }
 
 export function MobileSeatsTab({
@@ -35,6 +38,8 @@ export function MobileSeatsTab({
   canChangeVehicle = true,
   pendingSeatPassengerId,
   setPendingSeatPassengerId,
+  isPickingStaffSeat = false,
+  onPickingStaffSeatChange,
 }: MobileSeatsTabProps) {
   const [isAlertOpen, setIsAlertOpen] = useState(false);
 
@@ -74,9 +79,10 @@ export function MobileSeatsTab({
         vehicle={vehicle!}
         assignedSeatsCount={assignedSeatsCount}
         staffCapacity={staffCapacity}
-        unassignedEligibles={unassignedEligibles}
         allEligiblePassengers={allEligiblePassengers}
         pendingSeatPassengerId={pendingSeatPassengerId}
+        isPickingStaffSeat={isPickingStaffSeat}
+        onPickingStaffSeatChange={isReadOnly ? undefined : onPickingStaffSeatChange}
         onChangeVehicleClick={
           isReadOnly || !canChangeVehicle ? undefined : handleIntentChangeVehicle
         }

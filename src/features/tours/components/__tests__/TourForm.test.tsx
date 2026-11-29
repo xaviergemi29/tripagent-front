@@ -460,6 +460,66 @@ describe("TourForm — edición", () => {
     });
   });
 
+  it("409 STAFF_SEATS_EXCEED_CAPACITY: elige qué asientos liberar (mínimo los que sobran) y reenvía", async () => {
+    updateTour.mockReset();
+    updateTour
+      .mockRejectedValueOnce({
+        status: 409,
+        code: "STAFF_SEATS_EXCEED_CAPACITY",
+        message:
+          "No puedes reducir los lugares de staff a 1 porque actualmente hay 3 asientos asignados en el croquis del autobús. Libera primero 2 asientos de staff en el mapa antes de reducir el cupo.",
+        assignedStaffSeats: 3,
+        requestedStaffCapacity: 1,
+        releasableSeatLabels: ["4", "7", "9"],
+      })
+      .mockResolvedValueOnce({ id: TOUR_ID });
+    const user = userEvent.setup();
+    render(<TourForm tour={savedTour({ staffCapacity: 3 })} />);
+    await openStep(user, 4);
+    await user.click(submitButton("Guardar Cambios"));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Libera primero 2 asientos de staff");
+    expect(dialog).toHaveTextContent("disponibles para pasajeros");
+    const confirm = screen.getByRole("button", { name: /Liberar y guardar/ });
+    expect(confirm).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox", { name: "Asiento 4" }));
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText("Elige 1 asiento más para poder guardar.")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Asiento 9" }));
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tours"));
+    expect(updateTour).toHaveBeenLastCalledWith({
+      tourId: TOUR_ID,
+      tourData: expect.objectContaining({ removeBrochure: false }),
+      releaseStaffSeats: ["4", "9"],
+    });
+  });
+
+  it("409 de staff sin asientos liberables: lo explica y no ofrece liberar", async () => {
+    updateTour.mockReset();
+    updateTour.mockRejectedValueOnce({
+      status: 409,
+      code: "STAFF_SEATS_EXCEED_CAPACITY",
+      message: "No puedes reducir los lugares de staff a 0.",
+      assignedStaffSeats: 1,
+      requestedStaffCapacity: 0,
+      releasableSeatLabels: [],
+    });
+    const user = userEvent.setup();
+    render(<TourForm tour={savedTour()} />);
+    await openStep(user, 4);
+    await user.click(submitButton("Guardar Cambios"));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Liberar y guardar/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Volver al formulario" }));
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("con pagos registrados congela la moneda y el precio", async () => {
     const user = userEvent.setup();
     render(<TourForm tour={savedTour({ hasPayments: true })} />);

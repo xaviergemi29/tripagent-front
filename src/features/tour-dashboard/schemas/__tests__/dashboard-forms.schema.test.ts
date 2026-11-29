@@ -30,10 +30,14 @@ describe("transferPassengerSchema", () => {
     expect(transferPassengerSchema.safeParse(adult).success).toBe(true);
   });
 
-  it("un adulto exige WhatsApp y correo", () => {
+  it("un adulto exige WhatsApp; el correo es opcional pero con formato válido", () => {
     expect(
       pathsOf(transferPassengerSchema.safeParse({ ...adult, whatsapp: "", email: "" })),
-    ).toEqual(expect.arrayContaining(["whatsapp", "email"]));
+    ).toEqual(["whatsapp"]);
+    expect(transferPassengerSchema.safeParse({ ...adult, email: "" }).success).toBe(true);
+    expect(pathsOf(transferPassengerSchema.safeParse({ ...adult, email: "mal@" }))).toEqual([
+      "email",
+    ]);
   });
 
   it("un menor (acompañante) no necesita WhatsApp ni correo", () => {

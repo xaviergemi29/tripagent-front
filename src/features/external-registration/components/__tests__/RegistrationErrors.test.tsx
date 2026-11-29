@@ -47,16 +47,24 @@ const fillCompanion = async (
 ) => {
   await user.type(screen.getAllByPlaceholderText("Ej. Lizeth Colorado")[index]!, data.name);
   await user.type(screen.getAllByPlaceholderText("Número")[index]!, data.phone);
-  await user.type(screen.getAllByPlaceholderText("correo@ejemplo.com").at(index + 1)!, data.email);
+  if (data.email) {
+    await user.type(
+      screen.getAllByPlaceholderText("correo@ejemplo.com").at(index + 1)!,
+      data.email,
+    );
+  }
   fireEvent.change(screen.getAllByLabelText(/Fecha de Nacimiento/)[index + 1]!, {
     target: { value: data.birth },
   });
 };
 
-const fillTitularRest = async (user: ReturnType<typeof userEvent.setup>) => {
+const fillTitularRest = async (
+  user: ReturnType<typeof userEvent.setup>,
+  { email = "ana@correo.mx" }: { email?: string } = {},
+) => {
   await user.type(screen.getByPlaceholderText("Ej. 2281234567"), "2281234567");
   await user.type(screen.getByPlaceholderText("Nombre y Apellidos"), "Ana Torres");
-  await user.type(screen.getAllByPlaceholderText("correo@ejemplo.com")[0]!, "ana@correo.mx");
+  if (email) await user.type(screen.getAllByPlaceholderText("correo@ejemplo.com")[0]!, email);
   await user.type(screen.getAllByPlaceholderText("Nombre del familiar")[0]!, "Luis Torres");
   await user.type(screen.getAllByPlaceholderText("Teléfono")[0]!, "2281112222");
   fireEvent.change(screen.getAllByLabelText(/Fecha de Nacimiento/)[0]!, {
@@ -97,6 +105,37 @@ describe("Registro del Magic Link: llenado en desorden", () => {
     expect(createBooking).toHaveBeenCalledTimes(1);
   });
 
+  it("correo opcional: titular y acompañante adulto se registran sin correo", async () => {
+    const user = userEvent.setup();
+    renderView();
+    expect(screen.getAllByText("(opcional)").length).toBeGreaterThan(0);
+    await user.click(screen.getByText("Viajo acompañado"));
+    await fillCompanion(user, 0, {
+      name: "Eva Torres",
+      phone: "2283334444",
+      email: "",
+      birth: "1992-08-15",
+    });
+    await fillTitularRest(user, { email: "" });
+    await user.click(submitButton());
+    await waitFor(() => expect(createBooking).toHaveBeenCalledTimes(1));
+    const body = createBooking.mock.calls[0]![0] as {
+      mainClient: { email?: string };
+      companions: { email?: string }[];
+    };
+    expect(body.mainClient.email ?? "").toBe("");
+    expect(body.companions[0]!.email ?? "").toBe("");
+  });
+
+  it("correo opcional: si se escribe, debe tener formato válido", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await fillTitularRest(user, { email: "ana@" });
+    await user.click(submitButton());
+    expect(await screen.findByText("Correo electrónico inválido")).toBeInTheDocument();
+    expect(createBooking).not.toHaveBeenCalled();
+  });
+
   it("enviar con el titular incompleto avisa dónde está el problema y lleva al primer error", async () => {
     const user = userEvent.setup();
     renderView();
@@ -113,7 +152,8 @@ describe("Registro del Magic Link: llenado en desorden", () => {
     expect(await screen.findByText("La fecha de nacimiento es obligatoria")).toBeInTheDocument();
     expect(screen.getByText("Ingresa tu WhatsApp")).toBeInTheDocument();
     expect(screen.getByText("El nombre completo es obligatorio")).toBeInTheDocument();
-    expect(screen.getByText("Correo electrónico inválido")).toBeInTheDocument();
+    // El correo es opcional (2026-11-25): vacío no es un error.
+    expect(screen.queryByText("Correo electrónico inválido")).not.toBeInTheDocument();
     expect(toast.error).toHaveBeenCalledWith(
       "Revisa los campos marcados en rojo",
       expect.objectContaining({ description: expect.stringContaining("Titular") }),
@@ -206,13 +246,15 @@ describe("Registro del Magic Link: validaciones cruzadas", () => {
     await user.click(screen.getByText("Viajo acompañado"));
     await user.click(submitButton());
     expect(await screen.findByText("El WhatsApp es obligatorio para adultos")).toBeInTheDocument();
-    expect(screen.getByText("Correo electrónico inválido o faltante")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Niño/ }));
     await waitFor(() => {
       expect(screen.queryByText("El WhatsApp es obligatorio para adultos")).not.toBeInTheDocument();
-      expect(screen.queryByText("Correo electrónico inválido o faltante")).not.toBeInTheDocument();
     });
+    // Con Niño el correo se oculta.
+    expect(
+      screen.queryByLabelText(/Correo electrónico/, { selector: "#companion-0-email" }),
+    ).toBeNull();
 
     // Niño -> Adulto: el WhatsApp pasa a ser obligatorio, pero no se marca hasta que se envíe.
     await user.click(screen.getByRole("button", { name: /Adulto/ }));
