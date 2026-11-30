@@ -270,6 +270,8 @@ export const CONFLICT_CODES = [
   "STAFF_SEATS_EXCEED_CAPACITY",
   "VEHICLE_CAPACITY_INSUFFICIENT",
   "MAX_CAPACITY_EXCEEDS_VEHICLE",
+  "SEAT_ALREADY_OCCUPIED",
+  "SEAT_BLOCKED_FOR_STAFF",
 ] as const;
 export type ConflictCode = (typeof CONFLICT_CODES)[number];
 
@@ -297,6 +299,13 @@ export const CONFLICT_CODE = {
    * trae `passengerSeats` y `requestedMaxCapacity`.
    */
   MAX_CAPACITY_EXCEEDS_VEHICLE: "MAX_CAPACITY_EXCEEDS_VEHICLE",
+  /**
+   * `PATCH /seats/:tourId/seats/:seatLabel` sin `force`: otro pasajero ya tiene el asiento; el error
+   * trae `occupantName` (OBS-039).
+   */
+  SEAT_ALREADY_OCCUPIED: "SEAT_ALREADY_OCCUPIED",
+  /** Mismo endpoint sin `force`: el asiento está bloqueado para staff (OBS-039). */
+  SEAT_BLOCKED_FOR_STAFF: "SEAT_BLOCKED_FOR_STAFF",
 } as const satisfies Record<string, ConflictCode>;
 
 // Verificación del titular en el Magic Link (espejo de la API): códigos de error y header del token.

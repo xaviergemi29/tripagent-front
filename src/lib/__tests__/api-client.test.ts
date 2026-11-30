@@ -154,6 +154,17 @@ describe("apiClient: errores", () => {
     expect(exceeds).not.toHaveProperty("requestedMaxCapacity");
   });
 
+  it("conserva occupantName de un 409 SEAT_ALREADY_OCCUPIED (solo si es texto)", async () => {
+    const error = await failWith("/seats/t1/seats/3", 409, {
+      error: "El asiento 3 ya está ocupado por María López.",
+      code: "SEAT_ALREADY_OCCUPIED",
+      occupantName: "María López",
+    });
+    expect(error).toMatchObject({ code: "SEAT_ALREADY_OCCUPIED", occupantName: "María López" });
+    const other = await failWith("/x", 409, { error: "x", occupantName: 5 });
+    expect(other).not.toHaveProperty("occupantName");
+  });
+
   it("recorta el prefijo de Fastify ('body/email …')", async () => {
     const error = await failWith("/tours", 400, {
       message: "body/email Correo electrónico inválido",

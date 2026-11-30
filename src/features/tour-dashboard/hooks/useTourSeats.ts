@@ -2,6 +2,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { apiClient, type ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import { TOUR_DASHBOARD_KEYS, TOUR_SEAT_KEYS } from "@/shared/api/query-keys";
+import { isSeatConflictError } from "../utils/seat-conflict.util";
 
 // 1. Interfaces estrictas
 export type SeatStatus = "AVAILABLE" | "ASSIGNED" | "BLOCKED";
@@ -10,6 +11,11 @@ export interface UpdateSeatInput {
   seatLabel: string;
   status: SeatStatus;
   passengerId?: string | null;
+  /**
+   * OBS-039: `true` confirma reemplazar al ocupante o el bloqueo de staff. Sin él, la API responde
+   * 409 `SEAT_ALREADY_OCCUPIED` / `SEAT_BLOCKED_FOR_STAFF`.
+   */
+  force?: boolean;
   /** Solo para la actualización optimista (el asiento muestra el nombre real); no se envía. */
   passengerName?: string;
 }
@@ -51,8 +57,13 @@ export const useUpdateSeat = (tourId: string) => {
   return useMutation({
     mutationKey: seatMutationKey(tourId),
     // `passengerName` solo sirve a la actualización optimista: no se envía a la API.
-    mutationFn: ({ seatLabel, status, passengerId }: UpdateSeatInput) =>
-      apiClient.patch(`/seats/${tourId}/seats/${seatLabel}`, { seatLabel, status, passengerId }),
+    mutationFn: ({ seatLabel, status, passengerId, force }: UpdateSeatInput) =>
+      apiClient.patch(`/seats/${tourId}/seats/${seatLabel}`, {
+        seatLabel,
+        status,
+        passengerId,
+        ...(force && { force: true }),
+      }),
     onMutate: async (newSeat) => {
       // 1. Cancelar queries en vuelo para que no sobrescriban nuestra actualización optimista
       await queryClient.cancelQueries({ queryKey: TOUR_SEAT_KEYS.byTour(tourId) });
@@ -87,6 +98,9 @@ export const useUpdateSeat = (tourId: string) => {
     },
     onError: (err: ApiError, _, context) => {
       queryClient.setQueryData(TOUR_SEAT_KEYS.byTour(tourId), context?.previousSeats);
+      // Asiento ocupado o bloqueado para staff: no es un error genérico. La pantalla pide
+      // confirmación (`SeatConflictDialog`); `onSettled` recarga el croquis real.
+      if (isSeatConflictError(err)) return;
       // El mensaje de la API explica el rechazo (p. ej. anticipo no cubierto o tope de staff).
       toast.error("El asiento volvió a su estado anterior.", { description: err.message });
     },

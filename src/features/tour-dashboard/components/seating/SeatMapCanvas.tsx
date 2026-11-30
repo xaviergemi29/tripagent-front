@@ -10,7 +10,9 @@ import {
   AlertTriangle,
   Loader2,
 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import {
   useTourSeats,
@@ -27,6 +29,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { getInitials } from "@/shared/utils/travelers-helpers";
+import {
+  getSeatConflictCopy,
+  getSeatConflictType,
+  isSeatConflictError,
+  type SeatConflict,
+} from "@/features/tour-dashboard/utils/seat-conflict.util";
 import { getStaffSeatSummary } from "@/features/tour-dashboard/utils/staff-seats.util";
 import { cn } from "@/lib/utils";
 import type { LayoutMap } from "@/features/vehicles/schemas/vehicle.schema";
@@ -99,6 +107,11 @@ export function SeatMapCanvas({
   } = useTourSeats(tourId);
   const assignedSeats = seatsData ?? [];
   const { mutate: updateSeat } = useUpdateSeat(tourId);
+  // OBS-039: asiento que otro operador ocupó o bloqueó para staff mientras este croquis estaba
+  // desactualizado. Pide confirmación antes de reemplazarlo (`force: true`).
+  const [seatConflict, setSeatConflict] = useState<SeatConflict | null>(null);
+  const [isForcingSeat, setIsForcingSeat] = useState(false);
+  const seatConflictCopy = seatConflict ? getSeatConflictCopy(seatConflict) : null;
 
   const setSelectedPassengerId = (passengerId: string | null): void =>
     onSelectedPassengerChange?.(passengerId);
@@ -139,11 +152,52 @@ export function SeatMapCanvas({
     // El asiento se pinta al instante (actualización optimista de `useUpdateSeat`), pero el aviso
     // de éxito espera a que la API lo confirme; si lo rechaza, el hook revierte y avisa el error.
     const passengerName = activePassengers.find((p) => p.id === selectedPassengerId)?.fullName;
+    const passengerId = selectedPassengerId;
     updateSeat(
-      { seatLabel, status: "ASSIGNED", passengerId: selectedPassengerId, passengerName },
-      { onSuccess: () => toast.success(`✅ Asiento ${seatLabel} asignado.`) },
+      { seatLabel, status: "ASSIGNED", passengerId, passengerName },
+      {
+        onSuccess: () => toast.success(`✅ Asiento ${seatLabel} asignado.`),
+        onError: (error) => {
+          if (!isSeatConflictError(error)) return;
+          // El hook ya revirtió y recargó el croquis. El pasajero sigue pendiente de asiento: así
+          // "Elegir otro asiento" deja tocar otro lugar libre de inmediato.
+          setSelectedPassengerId(passengerId);
+          setSeatConflict({
+            seatLabel,
+            passengerId,
+            targetPassengerName: passengerName ?? "el pasajero",
+            conflictType: getSeatConflictType(error),
+            ...(error.occupantName && { occupantName: error.occupantName }),
+          });
+        },
+      },
     );
     setSelectedPassengerId(null);
+  };
+
+  const handleConfirmSeatConflict = (): void => {
+    if (!seatConflict) return;
+    const conflict = seatConflict;
+    setIsForcingSeat(true);
+    updateSeat(
+      {
+        seatLabel: conflict.seatLabel,
+        status: "ASSIGNED",
+        passengerId: conflict.passengerId,
+        passengerName: conflict.targetPassengerName,
+        force: true,
+      },
+      {
+        onSuccess: () => {
+          toast.success(getSeatConflictCopy(conflict).successMessage);
+          setSelectedPassengerId(null);
+        },
+        onSettled: () => {
+          setIsForcingSeat(false);
+          setSeatConflict(null);
+        },
+      },
+    );
   };
 
   const handleRemoveSeat = (seatLabel: string): void => {
@@ -487,6 +541,24 @@ export function SeatMapCanvas({
       <div className="flex justify-center overflow-x-auto rounded-xl border bg-slate-50 p-3 sm:p-6">
         <VehicleLayoutGrid layoutMap={layoutMap} renderSeat={renderSeat} />
       </div>
+
+      {seatConflictCopy && (
+        <ConfirmDialog
+          isOpen
+          onOpenChange={(open) => {
+            if (!open && !isForcingSeat) setSeatConflict(null);
+          }}
+          title={seatConflictCopy.title}
+          description={seatConflictCopy.description}
+          confirmText={seatConflictCopy.confirmText}
+          cancelText="Elegir otro asiento"
+          onConfirm={handleConfirmSeatConflict}
+          closeOnConfirm={false}
+          isLoading={isForcingSeat}
+          confirmVariant="indigo"
+          icon={<AlertTriangle className="h-5 w-5" />}
+        />
+      )}
 
       {/* Leyenda compartida (escritorio y móvil) */}
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-600">

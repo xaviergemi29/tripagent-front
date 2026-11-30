@@ -21,6 +21,8 @@ export interface FastifyErrorPayload {
   staffCapacity?: number;
   requiredSeats?: number;
   requestedMaxCapacity?: number;
+  /** 409 `SEAT_ALREADY_OCCUPIED`: quién tiene el asiento. */
+  occupantName?: string;
 }
 
 // Interfaz pública normalizada para captura de errores en React Query / Handlers
@@ -48,6 +50,8 @@ export interface ApiError {
   requiredSeats?: number;
   /** 409 `MAX_CAPACITY_EXCEEDS_VEHICLE`: capacidad total que se intentó guardar. */
   requestedMaxCapacity?: number;
+  /** 409 `SEAT_ALREADY_OCCUPIED`: nombre de quien ya tiene el asiento. */
+  occupantName?: string;
 }
 
 export const apiClient = axios.create({
@@ -125,6 +129,9 @@ apiClient.interceptors.response.use(
       }),
       ...(typeof responseData?.requestedMaxCapacity === "number" && {
         requestedMaxCapacity: responseData.requestedMaxCapacity,
+      }),
+      ...(typeof responseData?.occupantName === "string" && {
+        occupantName: responseData.occupantName,
       }),
       ...(Array.isArray(responseData?.releasableSeatLabels) && {
         releasableSeatLabels: responseData.releasableSeatLabels.filter(
