@@ -9,16 +9,23 @@ import {
 import { toast } from "sonner";
 import { apiClient, type ApiError } from "@/lib/api-client";
 import { LODGING_KEYS, MUTATION_KEYS } from "@/shared/api/query-keys";
-import { removeBedFromRoom, removeRoomFromLodging } from "../utils/lodging.util";
+import {
+  removeBedFromRoom,
+  removeHotelFromLodging,
+  removeRoomFromLodging,
+} from "../utils/lodging.util";
 import type {
   AssignLodgingRoomInput,
   DeleteLodgingBedOutput,
+  DeleteLodgingHotelOutput,
   DeleteLodgingRoomOutput,
   LodgingOutput,
   LodgingRoomOutput,
   LodgingRoomResultOutput,
   RegisterLodgingRoomsInput,
   RegisterLodgingRoomsOutput,
+  UpdateLodgingHotelInput,
+  UpdateLodgingHotelOutput,
   UpdateLodgingRoomInput,
 } from "../schemas/lodging.schema";
 
@@ -256,6 +263,81 @@ export function useDeleteLodgingRoom(tourId: string) {
       onSettled: () => refreshLodgingWhenIdle(queryClient, tourId),
     },
   );
+}
+
+/** Edita nombre, teléfono, horarios o fechas del hotel; `null` limpia un dato. */
+export function useUpdateLodgingHotel(tourId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    UpdateLodgingHotelOutput,
+    ApiError,
+    { hotelId: string } & UpdateLodgingHotelInput,
+    LodgingMutationContext
+  >({
+    mutationKey: MUTATION_KEYS.lodgingChange(tourId),
+    mutationFn: ({ hotelId, ...body }) =>
+      apiClient.patch<never, UpdateLodgingHotelOutput>(
+        `/lodging/${tourId}/hotels/${hotelId}`,
+        body,
+      ),
+    onMutate: ({ hotelId, name, phone, checkInNotes, stayNotes }) =>
+      applyOptimisticLodging(queryClient, tourId, (lodging) => ({
+        ...lodging,
+        hotels: lodging.hotels.map((hotel) =>
+          hotel.id === hotelId
+            ? {
+                ...hotel,
+                name: name ?? hotel.name,
+                phone: phone === undefined ? hotel.phone : phone,
+                checkInNotes: checkInNotes === undefined ? hotel.checkInNotes : checkInNotes,
+                stayNotes: stayNotes === undefined ? hotel.stayNotes : stayNotes,
+              }
+            : hotel,
+        ),
+      })),
+    onSuccess: () => toast.success("Hotel actualizado"),
+    onError: (error, _variables, context) => {
+      restoreLodging(queryClient, tourId, context);
+      // El 409 de nombre repetido y los `issues` los muestra el formulario junto al campo.
+      if (error.status !== 409 && !error.issues?.length) {
+        toast.error("No se pudo actualizar el hotel", { description: describeLodgingError(error) });
+      }
+    },
+    onSettled: () => refreshLodgingWhenIdle(queryClient, tourId),
+  });
+}
+
+/** Elimina el hotel con sus habitaciones; sus pasajeros regresan a "sin habitación". */
+export function useDeleteLodgingHotel(tourId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    DeleteLodgingHotelOutput,
+    ApiError,
+    { hotelId: string },
+    LodgingMutationContext
+  >({
+    mutationKey: MUTATION_KEYS.lodgingChange(tourId),
+    mutationFn: ({ hotelId }) =>
+      apiClient.delete<never, DeleteLodgingHotelOutput>(`/lodging/${tourId}/hotels/${hotelId}`),
+    onMutate: ({ hotelId }) =>
+      applyOptimisticLodging(queryClient, tourId, (lodging) =>
+        removeHotelFromLodging(lodging, hotelId),
+      ),
+    onSuccess: ({ deletedRoomsCount, releasedPassengersCount }) =>
+      toast.success("Hotel eliminado", {
+        description:
+          releasedPassengersCount > 0
+            ? `${releasedPassengersCount} ${releasedPassengersCount === 1 ? "pasajero regresó" : "pasajeros regresaron"} a "Pasajeros sin habitación"`
+            : `${deletedRoomsCount} ${deletedRoomsCount === 1 ? "habitación eliminada" : "habitaciones eliminadas"}`,
+      }),
+    onError: (error, _variables, context) => {
+      restoreLodging(queryClient, tourId, context);
+      toast.error("No se pudo eliminar el hotel", { description: describeLodgingError(error) });
+    },
+    onSettled: () => refreshLodgingWhenIdle(queryClient, tourId),
+  });
 }
 
 interface LodgingActivity {

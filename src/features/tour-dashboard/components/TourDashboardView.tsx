@@ -49,6 +49,7 @@ import { useTourLodging } from "../hooks/useLodging";
 import {
   countActiveRegisteredPassengers,
   countLodgingPendingPassengers,
+  getLodgingTabBadgeCount,
   tourHasLodgingNights,
 } from "../utils/lodging.util";
 import { MobileFilters } from "./mobile/MobileFilters";
@@ -261,10 +262,13 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   const assignedSeatsCount = tour.metrics.logistics.assigned;
   const currentTab: DashboardTab =
     activeTab === "lodging" && !showLodging ? "passengers" : activeTab;
+  const activeRegisteredCount = countActiveRegisteredPassengers(tour.travelers);
   const lodgingPendingCount = countLodgingPendingPassengers(
     lodgingQuery.data,
-    countActiveRegisteredPassengers(tour.travelers),
+    activeRegisteredCount,
   );
+  // La insignia de la pestaña solo aparece con al menos un hotel (el vacío ya cuenta cuántos esperan).
+  const lodgingBadgeCount = getLodgingTabBadgeCount(lodgingQuery.data, activeRegisteredCount);
   // Cancelar el tour (decisión del PM, 2026-11-14): solo si aún opera (ni finalizado ni cancelado).
   const openCancelTour = isAuditMode ? undefined : () => setIsCancelTourOpen(true);
   // Compartir con staff: nada en un tour cerrado (Modo Auditoría: FINALIZADO o CANCELADO). Con la
@@ -331,7 +335,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
             <TourTabsNav
               requiresSeats={requiresSeats}
               showLodging={showLodging}
-              lodgingPendingCount={lodgingPendingCount}
+              lodgingPendingCount={lodgingBadgeCount}
               activeTab={currentTab}
               onTabChange={setActiveTab}
               totalPassengers={totalEligiblePassengers}
@@ -444,7 +448,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
           <MobileTabsNav
             showLodging={showLodging}
-            lodgingPendingCount={lodgingPendingCount}
+            lodgingPendingCount={lodgingBadgeCount}
             activeTab={currentTab}
             onTabChange={setActiveTab}
             totalPassengers={totalEligiblePassengers}

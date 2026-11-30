@@ -49,6 +49,9 @@ export const makeHotel = (
 ): LodgingHotelOutput => ({
   id: "h1",
   name: "Hotel Sierra",
+  phone: null,
+  checkInNotes: null,
+  stayNotes: null,
   createdAt: "2026-11-22T10:00:00Z",
   rooms,
   ...overrides,

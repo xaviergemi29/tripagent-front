@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Loader2, Plus } from "lucide-react";
+import { Copy, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/shared/utils/clipboard";
+import { formatPhoneForDisplay } from "@/shared/utils/phone.util";
+import { buildWhatsAppUrl } from "@/shared/utils/share-links.util";
 import {
   useAssignLodgingRoom,
   useDeleteLodgingBed,
+  useDeleteLodgingHotel,
   useDeleteLodgingRoom,
   useLodgingActivity,
   useUnassignLodgingSlot,
@@ -17,10 +21,12 @@ import {
 import type {
   LodgingOutput,
   TargetBedDeletion,
+  TargetHotelDeletion,
   TargetRoomDeletion,
 } from "../../schemas/lodging.schema";
 import {
   buildBedDeletionTarget,
+  buildHotelDeletionTarget,
   buildRoomDeletionTarget,
   buildRoomingListText,
   buildStayLabel,
@@ -32,7 +38,9 @@ import {
   getUnassignedPassengers,
 } from "../../utils/lodging.util";
 import { DeleteBedModal } from "./DeleteBedModal";
+import { DeleteHotelModal } from "./DeleteHotelModal";
 import { DeleteRoomModal } from "./DeleteRoomModal";
+import { EditHotelModal } from "./EditHotelModal";
 import { RoomGrid } from "./RoomGrid";
 import { UnassignedSidebar } from "./UnassignedSidebar";
 
@@ -66,9 +74,12 @@ export function LodgingBoard({
   const updateRoom = useUpdateLodgingRoom(tourId);
   const deleteBed = useDeleteLodgingBed(tourId);
   const deleteRoom = useDeleteLodgingRoom(tourId);
+  const deleteHotel = useDeleteLodgingHotel(tourId);
   const { busyRoomIds, registeringRooms, isUpdating } = useLodgingActivity(tourId);
   const [bedTarget, setBedTarget] = useState<TargetBedDeletion | null>(null);
   const [roomTarget, setRoomTarget] = useState<TargetRoomDeletion | null>(null);
+  const [hotelTarget, setHotelTarget] = useState<TargetHotelDeletion | null>(null);
+  const [isEditingHotel, setIsEditingHotel] = useState(false);
 
   const hotel = lodging.hotels.find((item) => item.id === selectedHotelId) ?? lodging.hotels[0];
   const stayLabel = buildStayLabel(departureDateTime, returnDate);
@@ -90,13 +101,11 @@ export function LodgingBoard({
   const hotelCapacity = hotel.rooms.reduce((sum, room) => sum + room.capacity, 0);
   const progress = totalPassengers > 0 ? Math.round((assignedCount / totalPassengers) * 100) : 0;
 
+  const buildRoomingList = () =>
+    buildRoomingListText({ tourTitle, hotel, stayLabel, passengers: lodging.passengers });
+
   const handleCopy = async () => {
-    const text = buildRoomingListText({
-      tourTitle,
-      hotel,
-      stayLabel,
-      passengers: lodging.passengers,
-    });
+    const text = buildRoomingList();
     if (await copyToClipboard(text)) {
       toast.success("Rooming List copiado al portapapeles");
     } else {
@@ -135,6 +144,12 @@ export function LodgingBoard({
       return;
     }
     deleteBed.mutate({ roomId: target.roomId, slotIndex: target.slotIndex });
+  };
+
+  const confirmHotelDeletion = ({ hotelId }: TargetHotelDeletion) => {
+    setHotelTarget(null);
+    if (!lodging.hotels.some((item) => item.id === hotelId)) return;
+    deleteHotel.mutate({ hotelId });
   };
 
   const confirmRoomDeletion = ({ roomId }: TargetRoomDeletion) => {
@@ -176,6 +191,18 @@ export function LodgingBoard({
             <Copy className="h-4 w-4" aria-hidden="true" />
             Copiar Rooming List
           </Button>
+          {hotel.phone && (
+            <Button asChild variant="outline" className="gap-2 rounded-xl">
+              <a
+                href={buildWhatsAppUrl(hotel.phone, { message: buildRoomingList() })}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <WhatsAppIcon className="h-4 w-4" aria-hidden="true" />
+                Enviar por WhatsApp
+              </a>
+            </Button>
+          )}
           {canEdit && onRegisterClick && (
             <Button
               type="button"
@@ -218,6 +245,30 @@ export function LodgingBoard({
         {lodging.hotels.length === 1 && (
           <span className="text-sm font-semibold text-slate-800">{hotel.name}</span>
         )}
+        {canEdit && (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditingHotel(true)}
+              className="gap-1.5 text-slate-600 hover:bg-slate-100"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Editar hotel
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setHotelTarget(buildHotelDeletionTarget(hotel))}
+              className="gap-1.5 text-red-600 hover:bg-red-50 hover:text-red-700"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Eliminar hotel
+            </Button>
+          </>
+        )}
         {canEdit && onRegisterClick && (
           <Button
             type="button"
@@ -231,6 +282,29 @@ export function LodgingBoard({
           </Button>
         )}
       </div>
+
+      {(hotel.phone || hotel.checkInNotes || hotel.stayNotes) && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+          {hotel.phone && (
+            <div className="flex gap-1.5">
+              <dt className="font-semibold text-slate-700">Teléfono:</dt>
+              <dd>{formatPhoneForDisplay(hotel.phone)}</dd>
+            </div>
+          )}
+          {hotel.checkInNotes && (
+            <div className="flex gap-1.5">
+              <dt className="font-semibold text-slate-700">Horarios:</dt>
+              <dd>{hotel.checkInNotes}</dd>
+            </div>
+          )}
+          {hotel.stayNotes && (
+            <div className="flex gap-1.5">
+              <dt className="font-semibold text-slate-700">Estancia:</dt>
+              <dd>{hotel.stayNotes}</dd>
+            </div>
+          )}
+        </dl>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-busy={isUpdating}>
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -369,6 +443,18 @@ export function LodgingBoard({
         onClose={() => setRoomTarget(null)}
         onConfirm={confirmRoomDeletion}
       />
+      <DeleteHotelModal
+        targetHotel={hotelTarget}
+        onClose={() => setHotelTarget(null)}
+        onConfirm={confirmHotelDeletion}
+      />
+      {canEdit && (
+        <EditHotelModal
+          hotel={isEditingHotel ? hotel : null}
+          onClose={() => setIsEditingHotel(false)}
+          tourId={tourId}
+        />
+      )}
     </div>
   );
 }

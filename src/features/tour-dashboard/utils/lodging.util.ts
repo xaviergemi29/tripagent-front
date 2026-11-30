@@ -8,6 +8,7 @@ import type {
   LodgingPassengerOutput,
   LodgingRoomOutput,
   TargetBedDeletion,
+  TargetHotelDeletion,
   TargetRoomDeletion,
 } from "../schemas/lodging.schema";
 import {
@@ -65,6 +66,18 @@ export function countLodgingPendingPassengers(
   return lodging.passengers.filter((passenger) =>
     lodging.hotels.some((hotel) => !getHotelAssignedIds(hotel).has(passenger.bookingPassengerId)),
   ).length;
+}
+
+/**
+ * Pasajeros pendientes que muestra la insignia de la pestaña: solo con al menos un hotel (sin
+ * hoteles, o mientras el hospedaje no ha cargado, no hay nada que "asignar" y la insignia se oculta).
+ */
+export function getLodgingTabBadgeCount(
+  lodging: Pick<LodgingOutput, "hotels" | "passengers"> | undefined,
+  activeCount: number,
+): number {
+  if (!lodging || lodging.hotels.length === 0) return 0;
+  return countLodgingPendingPassengers(lodging, activeCount);
 }
 
 /** Ids de `booking_passengers` con cama en el hotel. */
@@ -199,6 +212,28 @@ export function removeBedFromRoom(room: LodgingRoomOutput, slotIndex: number): L
       ),
   };
 }
+
+/** Quita un hotel (con sus habitaciones y camas) de la caché del hospedaje. */
+export function removeHotelFromLodging(lodging: LodgingOutput, hotelId: string): LodgingOutput {
+  const hotels = lodging.hotels.filter((hotel) => hotel.id !== hotelId);
+  return {
+    ...lodging,
+    hotels,
+    totalRooms: hotels.reduce((sum, hotel) => sum + hotel.rooms.length, 0),
+    totalCapacity: hotels.reduce(
+      (sum, hotel) => sum + hotel.rooms.reduce((total, room) => total + room.capacity, 0),
+      0,
+    ),
+  };
+}
+
+/** Datos para confirmar la eliminación del hotel: habitaciones y pasajeros con cama en él. */
+export const buildHotelDeletionTarget = (hotel: LodgingHotelOutput): TargetHotelDeletion => ({
+  hotelId: hotel.id,
+  hotelName: hotel.name,
+  totalRooms: hotel.rooms.length,
+  assignedPassengersCount: getHotelAssignedIds(hotel).size,
+});
 
 /** Quita una habitación de la caché del hospedaje (el hotel se conserva aunque quede vacío). */
 export function removeRoomFromLodging(lodging: LodgingOutput, roomId: string): LodgingOutput {
@@ -350,6 +385,11 @@ export function buildRoomingListText({
   const namesById = new Map(passengers.map((item) => [item.bookingPassengerId, item.fullName]));
   const titles = getRoomTitles(hotel.rooms);
   const header = `Hotel: ${hotel.name}${stayLabel ? ` (${stayLabel})` : ""}`;
+  // Notas del hotel solo si existen: sin ellas el formato no cambia.
+  const notes = [
+    hotel.stayNotes ? `Estancia: ${hotel.stayNotes}` : null,
+    hotel.checkInNotes ? `Horarios: ${hotel.checkInNotes}` : null,
+  ].filter((line): line is string => line !== null);
   const lines = sortRooms(hotel.rooms).flatMap((room) => {
     const names = [...room.slots]
       .sort((a, b) => a.slotIndex - b.slotIndex)
@@ -363,6 +403,7 @@ export function buildRoomingListText({
   return [
     `ROOMING LIST - ${tourTitle.toUpperCase()}`,
     header,
+    ...notes,
     "----------------------------------------",
     ...lines,
   ].join("\n");

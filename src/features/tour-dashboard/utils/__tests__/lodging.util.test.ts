@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildBedDeletionTarget,
+  buildHotelDeletionTarget,
   buildRoomDeletionTarget,
+  getLodgingTabBadgeCount,
+  removeHotelFromLodging,
   buildRoomingListText,
   removeBedFromRoom,
   removeRoomFromLodging,
@@ -290,5 +293,60 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
     expect(next.hotels[0].rooms).toEqual([]);
     expect(next.totalRooms).toBe(0);
     expect(next.totalCapacity).toBe(0);
+  });
+});
+
+describe("hospedaje: insignia de la pestaña y eliminar hotel", () => {
+  it("la insignia se oculta (0) sin hoteles o sin datos y cuenta pendientes con hotel", () => {
+    expect(getLodgingTabBadgeCount(undefined, 7)).toBe(0);
+    expect(getLodgingTabBadgeCount({ hotels: [], passengers: PASSENGERS }, 7)).toBe(0);
+    expect(getLodgingTabBadgeCount(makeLodging([makeRoom("r1")]), 99)).toBe(3);
+  });
+
+  it("buildHotelDeletionTarget cuenta habitaciones y pasajeros con cama", () => {
+    const hotel = makeHotel([
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] }),
+      makeRoom("r2", { singleBeds: 2 }),
+    ]);
+    expect(buildHotelDeletionTarget(hotel)).toEqual({
+      hotelId: "h1",
+      hotelName: "Hotel Sierra",
+      totalRooms: 2,
+      assignedPassengersCount: 1,
+    });
+  });
+
+  it("removeHotelFromLodging quita el hotel y recalcula totales", () => {
+    const lodging = {
+      ...makeLodging([makeRoom("r1")]),
+      hotels: [makeHotel([makeRoom("r1")]), makeHotel([makeRoom("r2")], { id: "h2" })],
+    };
+    const result = removeHotelFromLodging(lodging, "h1");
+    expect(result.hotels.map((hotel) => hotel.id)).toEqual(["h2"]);
+    expect(result.totalRooms).toBe(1);
+    expect(result.totalCapacity).toBe(2);
+  });
+
+  it("el Rooming List incluye estancia y horarios solo si existen", () => {
+    const base = {
+      tourTitle: "Huasteca",
+      stayLabel: "",
+      passengers: PASSENGERS,
+    };
+    const plain = buildRoomingListText({ ...base, hotel: makeHotel([]) });
+    expect(plain).not.toMatch(/Estancia:|Horarios:/);
+    const withNotes = buildRoomingListText({
+      ...base,
+      hotel: makeHotel([], {
+        stayNotes: "Noche del 14 al 15 nov",
+        checkInNotes: "Check-in 15:00 · Check-out 12:00",
+      }),
+    });
+    expect(withNotes.split("\n").slice(0, 4)).toEqual([
+      "ROOMING LIST - HUASTECA",
+      "Hotel: Hotel Sierra",
+      "Estancia: Noche del 14 al 15 nov",
+      "Horarios: Check-in 15:00 · Check-out 12:00",
+    ]);
   });
 });

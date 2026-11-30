@@ -199,4 +199,69 @@ describe("RoomRegistrationModal", () => {
     expect(submit()).toBeDisabled();
     expect(screen.getAllByRole("button", { name: "Cancelar" })[0]).toBeDisabled();
   });
+
+  describe("datos opcionales del hotel", () => {
+    const toggle = () =>
+      screen.getByRole("button", {
+        name: "Agregar teléfono, horarios o fechas del hotel (opcional)",
+      });
+
+    it("el disparador abre y cierra los campos y marca aria-expanded", async () => {
+      const { user } = setup({ initialHotelName: "H" });
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByLabelText("Horario Check-in / Check-out (opcional)")).not.toBeVisible();
+      await user.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByLabelText("Horario Check-in / Check-out (opcional)")).toBeVisible();
+      expect(screen.getByLabelText("Fechas o noches en este hotel (opcional)")).toBeVisible();
+      await user.click(toggle());
+      expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("sin llenarlos, el envío no manda esas claves", async () => {
+      const { user } = setup({ initialHotelName: "H" });
+      await user.click(plus("matrimonial", 1));
+      await user.click(submit());
+      expect(Object.keys(registered()).sort()).toEqual(["hotelName", "rooms"]);
+    });
+
+    it("llenados, envía phone + phoneCountry y las notas", async () => {
+      const { user } = setup({ initialHotelName: "H" });
+      await user.click(toggle());
+      await user.type(
+        screen.getByLabelText("WhatsApp / Teléfono del hotel (opcional)"),
+        "2281422143",
+      );
+      await user.type(
+        screen.getByLabelText("Horario Check-in / Check-out (opcional)"),
+        "Check-in 15:00 · Check-out 12:00",
+      );
+      await user.type(
+        screen.getByLabelText("Fechas o noches en este hotel (opcional)"),
+        "Noche del 14 al 15 nov",
+      );
+      await user.click(plus("matrimonial", 1));
+      await user.click(submit());
+      await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
+      expect(registered()).toEqual({
+        hotelName: "H",
+        phone: "+522281422143",
+        phoneCountry: "MX",
+        checkInNotes: "Check-in 15:00 · Check-out 12:00",
+        stayNotes: "Noche del 14 al 15 nov",
+        rooms: [{ matrimonialBeds: 1, singleBeds: 0, quantity: 1 }],
+      });
+    });
+
+    it("un teléfono inválido bloquea el envío y abre la sección", async () => {
+      const { user } = setup({ initialHotelName: "H" });
+      await user.click(toggle());
+      await user.type(screen.getByLabelText("WhatsApp / Teléfono del hotel (opcional)"), "123");
+      await user.click(toggle());
+      await user.click(plus("matrimonial", 1));
+      await user.click(submit());
+      expect(mutate).not.toHaveBeenCalled();
+      expect(await screen.findByText(/Número incompleto o inválido/)).toBeVisible();
+    });
+  });
 });

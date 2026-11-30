@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PASSENGER_ROLE, TOUR_TEMPORAL_STATUS } from "@/shared/constants/domain.constants";
 import type { TourDashboardOutput } from "../../schemas/tour-dashboard.schema";
 import { TourDashboardView } from "../TourDashboardView";
+import { makeHotel, makeRoom, PASSENGERS } from "../../utils/__tests__/lodging.fixtures";
 
 // Cuenta operativa salvo en el caso del Modo Solo Lectura por suscripción (2026-11-18).
 let subscriptionReadOnly = false;
@@ -34,8 +35,16 @@ vi.mock("../../hooks/useTourDashboard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../hooks/useTourDashboard")>()),
   useTourDashboardByTourId: () => dashboardQuery(),
 }));
+let lodgingHotels: unknown[] = [];
 vi.mock("../../hooks/useLodging", () => ({
-  useTourLodging: () => ({ data: { hotels: [], passengers: [], totalRooms: 0, totalCapacity: 0 } }),
+  useTourLodging: () => ({
+    data: {
+      hotels: lodgingHotels,
+      passengers: lodgingHotels.length > 0 ? PASSENGERS : [],
+      totalRooms: 0,
+      totalCapacity: 0,
+    },
+  }),
   useRegisterLodgingRooms: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/features/settings/hooks/useAgency", () => ({
@@ -369,15 +378,26 @@ describe("TourDashboardView", () => {
       expect(screen.queryByRole("tab", { name: /Hospedaje/ })).not.toBeInTheDocument();
     });
 
-    it("aparece en un tour de varios días con el badge de pendientes y abre el estado vacío", async () => {
+    it("aparece en un tour de varios días sin insignia mientras no hay hoteles y abre el estado vacío", async () => {
+      lodgingHotels = [];
       dashboardQuery.mockReturnValue({ data: multiDay(), isLoading: false, isError: false });
       renderView();
       const tab = screen.getAllByRole("tab", { name: /Hospedaje/ })[0];
-      expect(tab).toHaveTextContent("2 pendientes");
+      expect(tab).not.toHaveTextContent("pendientes");
       await userEvent.click(tab);
       expect(
         screen.getAllByText("Aún no hay hospedaje configurado para este tour").length,
       ).toBeGreaterThan(0);
+    });
+
+    it("con al menos un hotel muestra la insignia de pendientes", () => {
+      lodgingHotels = [makeHotel([makeRoom("r1")])];
+      dashboardQuery.mockReturnValue({ data: multiDay(), isLoading: false, isError: false });
+      renderView();
+      expect(screen.getAllByRole("tab", { name: /Hospedaje/ })[0]).toHaveTextContent(
+        "3 pendientes",
+      );
+      lodgingHotels = [];
     });
 
     it("sin pasajeros no muestra el badge", () => {

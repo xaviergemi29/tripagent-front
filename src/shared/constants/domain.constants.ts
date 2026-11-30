@@ -353,6 +353,7 @@ export const LODGING_LIMITS = {
   quantityMax: 50,
   totalRoomsMax: 200,
   roomConfigsMax: 20,
+  hotelNotesMax: 160,
 } as const;
 
 /** Lugares por habitación: `slotIndex` va de 1 a la capacidad (máximo 6). */

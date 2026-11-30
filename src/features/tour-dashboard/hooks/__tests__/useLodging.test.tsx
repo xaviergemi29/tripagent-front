@@ -6,16 +6,18 @@ import { toast } from "sonner";
 import {
   useAssignLodgingRoom,
   useDeleteLodgingBed,
+  useDeleteLodgingHotel,
   useDeleteLodgingRoom,
   useLodgingActivity,
   useRegisterLodgingRooms,
   useTourLodging,
   useUnassignLodgingSlot,
+  useUpdateLodgingHotel,
   useUpdateLodgingRoom,
 } from "../useLodging";
 import { LODGING_KEYS } from "@/shared/api/query-keys";
 import type { LodgingOutput } from "../../schemas/lodging.schema";
-import { makeLodging, makeRoom } from "../../utils/__tests__/lodging.fixtures";
+import { makeHotel, makeLodging, makeRoom } from "../../utils/__tests__/lodging.fixtures";
 
 const get = vi.fn(async () => ({ hotels: [], totalRooms: 0, totalCapacity: 0 }));
 const patch = vi.fn(async () => ({ room: makeRoom("r1") }));
@@ -186,6 +188,88 @@ describe("hooks de hospedaje", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
     expect(cached?.hotels[0].rooms).toHaveLength(1);
+  });
+
+  it("useUpdateLodgingHotel hace PATCH, actualiza el hotel al instante y permite limpiar con null", async () => {
+    patch.mockResolvedValueOnce({ hotel: makeHotel([]) } as never);
+    const seed = makeLodging([makeRoom("r1")]);
+    seed.hotels[0] = makeHotel([makeRoom("r1")], { phone: "+522281422143", stayNotes: "Noche 1" });
+    const { wrapper, queryClient, invalidate } = setup(seed);
+    const { result } = renderHook(() => useUpdateLodgingHotel("t1"), { wrapper });
+    result.current.mutate({ hotelId: "h1", name: "Posada", phone: null, checkInNotes: "15:00" });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(patch).toHaveBeenCalledWith("/lodging/t1/hotels/h1", {
+      name: "Posada",
+      phone: null,
+      checkInNotes: "15:00",
+    });
+    const hotel = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"))?.hotels[0];
+    expect(hotel).toMatchObject({ name: "Posada", phone: null, checkInNotes: "15:00" });
+    expect(hotel?.stayNotes).toBe("Noche 1");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: LODGING_KEYS.detail("t1") });
+  });
+
+  it("useUpdateLodgingHotel restaura el hotel ante un 409 y no hace toast (lo muestra el formulario)", async () => {
+    patch.mockRejectedValueOnce({ status: 409, message: "Ya existe un hotel con ese nombre" });
+    vi.mocked(toast.error).mockClear();
+    const { wrapper, queryClient } = setup(makeLodging([makeRoom("r1")]));
+    const { result } = renderHook(() => useUpdateLodgingHotel("t1"), { wrapper });
+    result.current.mutate({ hotelId: "h1", name: "Otro" });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"))?.hotels[0].name).toBe(
+      "Hotel Sierra",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("useDeleteLodgingHotel quita el hotel de inmediato (el siguiente queda disponible) y avisa de los liberados", async () => {
+    del.mockResolvedValueOnce({
+      deletedHotelId: "h1",
+      deletedRoomsCount: 1,
+      releasedPassengersCount: 2,
+    } as never);
+    const seed = makeLodging([makeRoom("r1")]);
+    seed.hotels.push(makeHotel([makeRoom("r2")], { id: "h2", name: "Posada Río" }));
+    const { wrapper, queryClient, invalidate } = setup(seed);
+    const { result } = renderHook(() => useDeleteLodgingHotel("t1"), { wrapper });
+    result.current.mutate({ hotelId: "h1" });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(del).toHaveBeenCalledWith("/lodging/t1/hotels/h1");
+    const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
+    expect(cached?.hotels.map((hotel) => hotel.id)).toEqual(["h2"]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: LODGING_KEYS.detail("t1") });
+    expect(toast.success).toHaveBeenCalledWith("Hotel eliminado", {
+      description: '2 pasajeros regresaron a "Pasajeros sin habitación"',
+    });
+  });
+
+  it("useDeleteLodgingHotel con el único hotel deja la lista vacía (vuelve el estado vacío)", async () => {
+    del.mockResolvedValueOnce({
+      deletedHotelId: "h1",
+      deletedRoomsCount: 1,
+      releasedPassengersCount: 0,
+    } as never);
+    const { wrapper, queryClient } = setup(makeLodging([makeRoom("r1")]));
+    const { result } = renderHook(() => useDeleteLodgingHotel("t1"), { wrapper });
+    result.current.mutate({ hotelId: "h1" });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
+    expect(cached?.hotels).toEqual([]);
+    expect(cached?.totalRooms).toBe(0);
+  });
+
+  it("useDeleteLodgingHotel regresa el hotel si la API falla", async () => {
+    del.mockRejectedValueOnce({ status: 402, message: "Solo lectura" });
+    const { wrapper, queryClient } = setup(makeLodging([makeRoom("r1")]));
+    const { result } = renderHook(() => useDeleteLodgingHotel("t1"), { wrapper });
+    result.current.mutate({ hotelId: "h1" });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"))?.hotels).toHaveLength(
+      1,
+    );
+    expect(toast.error).toHaveBeenCalledWith("No se pudo eliminar el hotel", {
+      description: "Solo lectura",
+    });
   });
 
   describe("mutaciones simultáneas", () => {

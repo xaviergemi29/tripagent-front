@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { TargetBedDeletion, TargetRoomDeletion } from "../../../schemas/lodging.schema";
 import { DeleteBedModal } from "../DeleteBedModal";
+import { DeleteHotelModal } from "../DeleteHotelModal";
 import { DeleteRoomModal } from "../DeleteRoomModal";
 
 const bed: TargetBedDeletion = {
@@ -113,5 +114,58 @@ describe("DeleteRoomModal", () => {
     expect(screen.getByRole("button", { name: "Eliminando..." })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("DeleteHotelModal", () => {
+  const hotel = {
+    hotelId: "h1",
+    hotelName: "Hotel Sierra",
+    totalRooms: 3,
+    assignedPassengersCount: 0,
+  };
+
+  it("sin pasajeros asignados usa el texto de habitaciones registradas y confirma", async () => {
+    const onConfirm = vi.fn();
+    render(<DeleteHotelModal targetHotel={hotel} onClose={vi.fn()} onConfirm={onConfirm} />);
+    expect(
+      screen.getByText(
+        "¿Eliminar Hotel Sierra? Se borrarán también sus 3 habitaciones registradas.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sí, eliminar hotel" }));
+    expect(onConfirm).toHaveBeenCalledWith(hotel);
+  });
+
+  it("con pasajeros asignados avisa que volverán a 'Pasajeros sin habitación'", () => {
+    render(
+      <DeleteHotelModal
+        targetHotel={{ ...hotel, assignedPassengersCount: 4 }}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "¿Eliminar Hotel Sierra? Se borrarán 3 habitaciones y 4 pasajeros volverán a 'Pasajeros sin habitación'.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("concuerda en singular y no se dibuja sin objetivo", () => {
+    const { rerender } = render(
+      <DeleteHotelModal
+        targetHotel={{ ...hotel, totalRooms: 1, assignedPassengersCount: 1 }}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "¿Eliminar Hotel Sierra? Se borrarán 1 habitación y 1 pasajero volverá a 'Pasajeros sin habitación'.",
+      ),
+    ).toBeInTheDocument();
+    rerender(<DeleteHotelModal targetHotel={null} onClose={vi.fn()} onConfirm={vi.fn()} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

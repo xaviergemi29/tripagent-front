@@ -7,6 +7,8 @@ const lodgingQuery = vi.fn();
 const assignMutate = vi.fn();
 const deleteBedMutate = vi.fn();
 const deleteRoomMutate = vi.fn();
+const deleteHotelMutate = vi.fn();
+const updateHotelMutate = vi.fn();
 const activity = vi.fn();
 vi.mock("../../../hooks/useLodging", () => ({
   useTourLodging: () => lodgingQuery(),
@@ -17,6 +19,13 @@ vi.mock("../../../hooks/useLodging", () => ({
   useUpdateLodgingRoom: () => ({ mutate: vi.fn() }),
   useDeleteLodgingBed: () => ({ mutate: deleteBedMutate, isPending: false }),
   useDeleteLodgingRoom: () => ({ mutate: deleteRoomMutate, isPending: false }),
+  useDeleteLodgingHotel: () => ({ mutate: deleteHotelMutate, isPending: false }),
+  useUpdateLodgingHotel: () => ({
+    mutate: updateHotelMutate,
+    isPending: false,
+    error: null,
+    reset: vi.fn(),
+  }),
 }));
 const copy = vi.fn<(text: string) => Promise<boolean>>(async () => true);
 vi.mock("@/shared/utils/clipboard", () => ({ copyToClipboard: (text: string) => copy(text) }));
@@ -56,6 +65,8 @@ describe("LodgingTabContent", () => {
     assignMutate.mockReset();
     deleteBedMutate.mockReset();
     deleteRoomMutate.mockReset();
+    deleteHotelMutate.mockReset();
+    updateHotelMutate.mockReset();
     copy.mockClear();
     toastSuccess.mockClear();
     toastError.mockClear();
@@ -197,6 +208,8 @@ describe("LodgingTabContent", () => {
     expect(screen.getByText("Hab. 102")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copiar Rooming List" })).toBeInTheDocument();
     for (const name of [
+      /Editar hotel/,
+      /Eliminar hotel/,
       /Registrar habitaciones/,
       /Agregar otro hotel/,
       /^Asignar/,
@@ -204,6 +217,80 @@ describe("LodgingTabContent", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("sin teléfono del hotel no ofrece 'Enviar por WhatsApp'", () => {
+    lodgingQuery.mockReturnValue({ data: LODGING });
+    render(<LodgingTabContent {...baseProps} />);
+    expect(screen.queryByRole("link", { name: /Enviar por WhatsApp/ })).not.toBeInTheDocument();
+  });
+
+  it("con teléfono del hotel muestra sus datos y 'Enviar por WhatsApp' con el Rooming List, también en solo consulta", () => {
+    const withPhone = {
+      ...LODGING,
+      hotels: [
+        {
+          ...LODGING.hotels[0],
+          phone: "+522281422143",
+          checkInNotes: "Check-in 15:00",
+          stayNotes: "Noche del 14 al 15 nov",
+        },
+      ],
+    };
+    lodgingQuery.mockReturnValue({ data: withPhone });
+    const { rerender } = render(<LodgingTabContent {...baseProps} />);
+    expect(screen.getByText("Check-in 15:00")).toBeInTheDocument();
+    expect(screen.getByText("Noche del 14 al 15 nov")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /Enviar por WhatsApp/ });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const href = link.getAttribute("href") ?? "";
+    expect(href.startsWith("https://wa.me/522281422143?text=")).toBe(true);
+    expect(decodeURIComponent(href)).toContain("ROOMING LIST - HUASTECA");
+    expect(decodeURIComponent(href)).toContain("Estancia: Noche del 14 al 15 nov");
+    rerender(<LodgingTabContent {...baseProps} readOnly />);
+    expect(screen.getByRole("link", { name: /Enviar por WhatsApp/ })).toBeInTheDocument();
+  });
+
+  it("'Eliminar hotel' confirma con el copy exacto y se cierra al confirmar", async () => {
+    lodgingQuery.mockReturnValue({ data: LODGING });
+    render(<LodgingTabContent {...baseProps} />);
+    await userEvent.click(screen.getByRole("button", { name: /Eliminar hotel/ }));
+    expect(
+      screen.getByText(
+        "¿Eliminar Hotel Sierra? Se borrarán también sus 2 habitaciones registradas.",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sí, eliminar hotel" }));
+    expect(deleteHotelMutate).toHaveBeenCalledWith({ hotelId: "h1" });
+    expect(screen.queryByText(/¿Eliminar Hotel Sierra\?/)).not.toBeInTheDocument();
+  });
+
+  it("'Editar hotel' precarga los datos y envía el PATCH con null para lo vaciado", async () => {
+    lodgingQuery.mockReturnValue({
+      data: {
+        ...LODGING,
+        hotels: [{ ...LODGING.hotels[0], phone: "+522281422143", stayNotes: "Noche 1" }],
+      },
+    });
+    render(<LodgingTabContent {...baseProps} />);
+    await userEvent.click(screen.getByRole("button", { name: /Editar hotel/ }));
+    expect(screen.getByLabelText("WhatsApp / Teléfono del hotel (opcional)")).toHaveValue(
+      "2281422143",
+    );
+    await userEvent.clear(screen.getByLabelText("Fechas o noches en este hotel (opcional)"));
+    await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(updateHotelMutate).toHaveBeenCalledWith(
+      {
+        hotelId: "h1",
+        name: "Hotel Sierra",
+        phone: "+522281422143",
+        phoneCountry: "MX",
+        checkInNotes: null,
+        stayNotes: null,
+      },
+      expect.anything(),
+    );
   });
 
   it("en solo consulta sin hoteles informa pero no ofrece el botón", () => {

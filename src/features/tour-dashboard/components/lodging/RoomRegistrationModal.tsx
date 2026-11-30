@@ -1,8 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { Bed, BedDouble, Copy, Minus, Plus, Trash2, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { useFieldArray, useForm, useFormState, useWatch } from "react-hook-form";
+import {
+  Bed,
+  BedDouble,
+  ChevronDown,
+  Copy,
+  Minus,
+  Plus,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +35,8 @@ import {
   type BedKind,
   type RoomBeds,
 } from "@/shared/utils/lodging-beds.util";
+import { DEFAULT_PHONE_COUNTRY } from "@/shared/utils/phone.util";
+import { HotelOptionalFields } from "./HotelOptionalFields";
 import { useRegisterLodgingRooms } from "../../hooks/useLodging";
 import {
   registerLodgingRoomsFormSchema,
@@ -89,8 +101,21 @@ function RoomRegistrationForm({
 }: RoomRegistrationFormProps) {
   const { register, handleSubmit, setValue, control } = useForm<RegisterLodgingRoomsFormInput>({
     resolver: zodResolver(registerLodgingRoomsFormSchema),
-    defaultValues: { hotelName: initialHotelName, rooms: [EMPTY_ROOM] },
+    defaultValues: {
+      hotelName: initialHotelName,
+      phone: "",
+      phoneCountry: DEFAULT_PHONE_COUNTRY,
+      checkInNotes: "",
+      stayNotes: "",
+      rooms: [EMPTY_ROOM],
+    },
   });
+  const { errors } = useFormState({ control });
+  const [showOptional, setShowOptional] = useState(false);
+  // Un error en un opcional plegado se abre solo: si no, el envío fallaría sin explicación.
+  const optionalOpen =
+    showOptional || Boolean(errors.phone || errors.checkInNotes || errors.stayNotes);
+  const phoneCountry = useWatch({ control, name: "phoneCountry" });
   const { fields, append, remove } = useFieldArray({ control, name: "rooms" });
   const hotelName = useWatch({ control, name: "hotelName" });
   const rooms = useWatch({ control, name: "rooms" });
@@ -131,6 +156,39 @@ function RoomRegistrationForm({
             className="h-11 w-full rounded-xl border-slate-200 px-3.5 text-base text-slate-900 placeholder:text-slate-400 sm:text-sm"
             {...register("hotelName")}
           />
+          <button
+            type="button"
+            aria-expanded={optionalOpen}
+            aria-controls="lodging-hotel-optional"
+            onClick={() => setShowOptional((current) => !current)}
+            className="flex items-center gap-1.5 rounded-lg py-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+          >
+            {optionalOpen ? (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            Agregar teléfono, horarios o fechas del hotel (opcional)
+          </button>
+          {/* Siempre montado (oculto) para que lo capturado no se pierda al plegarlo. */}
+          <div id="lodging-hotel-optional" hidden={!optionalOpen} className="pt-2">
+            <HotelOptionalFields
+              idPrefix="lodging-hotel"
+              disabled={isSubmitting}
+              phone={{
+                registration: register("phone"),
+                country: phoneCountry,
+                onCountryChange: (country) =>
+                  setValue("phoneCountry", country, { shouldDirty: true, shouldValidate: true }),
+                error: errors.phone?.message,
+              }}
+              checkIn={{
+                registration: register("checkInNotes"),
+                error: errors.checkInNotes?.message,
+              }}
+              stay={{ registration: register("stayNotes"), error: errors.stayNotes?.message }}
+            />
+          </div>
         </div>
 
         <div>

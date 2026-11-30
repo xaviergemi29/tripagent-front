@@ -5,6 +5,8 @@ import {
   LODGING_ROOM_NUMBER_MAX,
   LODGING_SLOT_INDEX,
 } from "@/shared/constants/domain.constants";
+import { phoneCountrySchema, refinePhone } from "@/shared/schemas/phone.schema";
+import { toE164 } from "@/shared/utils/phone.util";
 import {
   exceedsRegisterLimits,
   groupRoomsByBeds,
@@ -21,8 +23,17 @@ const bedsFields = {
   singleBeds: z.number().int().min(0).max(LODGING_BED_LIMITS.singleMax),
 };
 
+/** Datos opcionales del hotel (espejo de la API): textos ≤ 160 y teléfono E.164 con su país. */
+const hotelOptionalFields = {
+  phone: z.string().nullable().optional(),
+  phoneCountry: z.string().optional(),
+  checkInNotes: z.string().trim().max(LODGING_LIMITS.hotelNotesMax).nullable().optional(),
+  stayNotes: z.string().trim().max(LODGING_LIMITS.hotelNotesMax).nullable().optional(),
+};
+
 export const registerLodgingRoomsInputSchema = z.object({
   hotelName: z.string().trim().min(1).max(LODGING_LIMITS.hotelNameMax),
+  ...hotelOptionalFields,
   rooms: z
     .array(
       z.object({
@@ -35,6 +46,14 @@ export const registerLodgingRoomsInputSchema = z.object({
 });
 export type RegisterLodgingRoomsInput = z.infer<typeof registerLodgingRoomsInputSchema>;
 
+/** Campos opcionales del hotel en el formulario (teléfono nacional + país, y dos textos). */
+const hotelOptionalFormFields = {
+  phone: z.string().optional(),
+  phoneCountry: phoneCountrySchema,
+  checkInNotes: z.string().trim().max(LODGING_LIMITS.hotelNotesMax, "Máximo 160 caracteres"),
+  stayNotes: z.string().trim().max(LODGING_LIMITS.hotelNotesMax, "Máximo 160 caracteres"),
+};
+
 /** Formulario del modal: una fila por habitación, con sus camas. */
 export const registerLodgingRoomsFormSchema = z
   .object({
@@ -43,19 +62,65 @@ export const registerLodgingRoomsFormSchema = z
       .trim()
       .min(1, "Escribe el nombre del hotel")
       .max(LODGING_LIMITS.hotelNameMax, "Máximo 120 caracteres"),
+    ...hotelOptionalFormFields,
     rooms: z.array(z.object(bedsFields)).min(1).max(LODGING_LIMITS.totalRoomsMax),
   })
+  .superRefine((value, ctx) => refinePhone(ctx, value.phone, value.phoneCountry, ["phone"]))
   .refine(({ rooms }) => rooms.every(isValidBeds) && !exceedsRegisterLimits(rooms), {
     path: ["rooms"],
     message: "Elige al menos una cama en cada habitación",
   });
 export type RegisterLodgingRoomsFormInput = z.infer<typeof registerLodgingRoomsFormSchema>;
 
-/** Del formulario al cuerpo de la API: habitaciones idénticas agrupadas y nombre recortado. */
+/**
+ * Del formulario al cuerpo de la API: habitaciones idénticas agrupadas y nombre recortado. Solo
+ * viajan los opcionales que el operador llenó (el teléfono, siempre con su país).
+ */
 export function toRegisterLodgingRoomsInput(
   form: RegisterLodgingRoomsFormInput,
 ): RegisterLodgingRoomsInput {
-  return { hotelName: form.hotelName.trim(), rooms: groupRoomsByBeds(form.rooms) };
+  const phone = toE164(form.phone, form.phoneCountry);
+  return {
+    hotelName: form.hotelName.trim(),
+    ...(phone ? { phone, phoneCountry: form.phoneCountry } : {}),
+    ...(form.checkInNotes ? { checkInNotes: form.checkInNotes } : {}),
+    ...(form.stayNotes ? { stayNotes: form.stayNotes } : {}),
+    rooms: groupRoomsByBeds(form.rooms),
+  };
+}
+
+/** `PATCH /lodging/:tourId/hotels/:hotelId`: parcial; `null` limpia el campo. */
+export const updateLodgingHotelInputSchema = z.object({
+  name: z.string().trim().min(1).max(LODGING_LIMITS.hotelNameMax).optional(),
+  ...hotelOptionalFields,
+});
+export type UpdateLodgingHotelInput = z.infer<typeof updateLodgingHotelInputSchema>;
+
+/** Formulario "Editar hotel". */
+export const editLodgingHotelFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Escribe el nombre del hotel")
+      .max(LODGING_LIMITS.hotelNameMax, "Máximo 120 caracteres"),
+    ...hotelOptionalFormFields,
+  })
+  .superRefine((value, ctx) => refinePhone(ctx, value.phone, value.phoneCountry, ["phone"]));
+export type EditLodgingHotelFormInput = z.infer<typeof editLodgingHotelFormSchema>;
+
+/** Valores del formulario → cuerpo del PATCH: lo vacío se envía como `null` (limpia el dato). */
+export function toUpdateLodgingHotelInput(
+  form: EditLodgingHotelFormInput,
+): UpdateLodgingHotelInput {
+  const phone = toE164(form.phone, form.phoneCountry);
+  return {
+    name: form.name.trim(),
+    phone,
+    ...(phone ? { phoneCountry: form.phoneCountry } : {}),
+    checkInNotes: form.checkInNotes || null,
+    stayNotes: form.stayNotes || null,
+  };
 }
 
 /** Cama ocupada: `slotIndex` (1..capacidad) y la fila de `booking_passengers` que la ocupa. */
@@ -85,6 +150,10 @@ export const lodgingRoomOutputSchema = z
 export const lodgingHotelOutputSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** WhatsApp / teléfono del hotel en E.164 (sin columna de país); opcional. */
+  phone: z.string().nullable().catch(null),
+  checkInNotes: z.string().nullable().catch(null),
+  stayNotes: z.string().nullable().catch(null),
   createdAt: z.string(),
   rooms: z.array(lodgingRoomOutputSchema),
 });
@@ -156,6 +225,26 @@ export const deleteLodgingRoomOutputSchema = z.object({
   releasedPassengers: z.number().int(),
 });
 export type DeleteLodgingRoomOutput = z.infer<typeof deleteLodgingRoomOutputSchema>;
+
+/** `PATCH /lodging/:tourId/hotels/:hotelId`. */
+export const updateLodgingHotelOutputSchema = z.object({ hotel: lodgingHotelOutputSchema });
+export type UpdateLodgingHotelOutput = z.infer<typeof updateLodgingHotelOutputSchema>;
+
+/** `DELETE /lodging/:tourId/hotels/:hotelId`: hotel, habitaciones y asignaciones; los pasajeros siguen en el tour. */
+export const deleteLodgingHotelOutputSchema = z.object({
+  deletedHotelId: z.string(),
+  deletedRoomsCount: z.number().int(),
+  releasedPassengersCount: z.number().int(),
+});
+export type DeleteLodgingHotelOutput = z.infer<typeof deleteLodgingHotelOutputSchema>;
+
+/** Hotel que el operador va a eliminar (estado del diálogo de confirmación). */
+export interface TargetHotelDeletion {
+  hotelId: string;
+  hotelName: string;
+  totalRooms: number;
+  assignedPassengersCount: number;
+}
 
 /** `DELETE …/beds/:slotIndex`: la habitación ya sin la cama completa y cuántos pasajeros quedaron sin cama. */
 export const deleteLodgingBedOutputSchema = z.object({
