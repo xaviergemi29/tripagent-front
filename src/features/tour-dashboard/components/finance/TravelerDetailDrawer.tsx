@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { X, User, AlertTriangle, Pencil, RotateCcw } from "lucide-react";
+import { X, User, AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useCancelFullBooking,
@@ -137,28 +137,9 @@ export function TravelerDetailDrawer({
                 <User className="h-5 w-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <SheetTitle className="text-lg font-bold text-slate-900">
-                    {traveler.fullName}
-                  </SheetTitle>
-                  {!isAuditMode ? (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-10 w-10 shrink-0 rounded-full text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
-                      title="Editar Datos"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  ) : (
-                    <div
-                      title="Acción no disponible: El tour ya finalizó."
-                      className="cursor-help p-2"
-                    >
-                      <Pencil className="h-4 w-4 text-slate-300" />
-                    </div>
-                  )}
-                </div>
+                <SheetTitle className="text-lg font-bold text-slate-900">
+                  {traveler.fullName}
+                </SheetTitle>
                 <p className="text-xs font-semibold text-slate-500 uppercase">
                   {isTitular ? "Titular de Reserva" : "Acompañante"}
                 </p>

@@ -46,6 +46,7 @@ import { ACTIVE_STEP_ATTRIBUTE, CompanionsManager } from "./CompanionsManager";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import type { ApiIssue } from "@/lib/api-issue";
 import { useCreateBooking } from "../hooks/useBookings";
 import { PublicBookingLayout } from "@/components/layout/public/PublicBookingLayout";
 import { TourSummaryCard } from "./TourSummaryCard";
@@ -75,6 +76,7 @@ import {
   readRegistrationDraft,
   saveRegistrationDraft,
 } from "../utils/registration-storage.util";
+import { getFirstErrorStep, mapRegisterIssues } from "../utils/register-issues.util";
 
 const INPUT_CLASS = "h-12 text-base";
 const LOCKED_INPUT_CLASS =
@@ -331,8 +333,26 @@ export function TourRegistrationView({
         // La reserva ya cambió de estado (p. ej. se registró desde otra pestaña): se recarga.
         forgetRegistrationData(token);
         router.refresh();
+      } else if (error.status === 400) {
+        showServerFieldErrors(error.issues ?? []);
       }
     }
+  };
+
+  /**
+   * Un 400 con `issues`: cada error se pone junto a su campo (tipo `server`; se limpia al editarlo
+   * porque el formulario revalida al cambiar) y el formulario salta al paso del primero. Los que
+   * no tienen campo solo van en el aviso que ya mostró el hook.
+   */
+  const showServerFieldErrors = (issues: readonly ApiIssue[]): void => {
+    const fieldErrors = mapRegisterIssues(issues, companionCount);
+    const firstStep = getFirstErrorStep(fieldErrors);
+    if (firstStep === null) return;
+    fieldErrors.forEach(({ field, message }) => {
+      methods.setError(field, { type: "server", message });
+    });
+    if (firstStep !== currentStep) goToStep(firstStep);
+    showFirstStepError();
   };
 
   /** Envío con errores: dice dónde están (titular, acompañante N) y lleva al primero. */

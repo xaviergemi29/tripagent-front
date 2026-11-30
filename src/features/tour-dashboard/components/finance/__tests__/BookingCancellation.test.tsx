@@ -113,6 +113,16 @@ beforeEach(() => {
 });
 
 describe("Drawer financiero: libro contable de la reserva", () => {
+  it("la cabecera no ofrece 'Editar Datos' (el perfil se edita en el Directorio), ni con Modo Auditoría", () => {
+    const { unmount } = renderDrawer();
+    expect(screen.queryByTitle("Editar Datos")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cerrar" })).toBeInTheDocument();
+    unmount();
+    renderDrawer({ isAuditMode: true });
+    expect(screen.queryByTitle("Editar Datos")).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/Acción no disponible/)).not.toBeInTheDocument();
+  });
+
   it("muestra 3 métricas: total con lugares + retención, pagado neto y saldo a favor", () => {
     renderDrawer();
     const summary = screen.getByLabelText("Resumen de la reserva");

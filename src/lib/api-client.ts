@@ -1,5 +1,6 @@
 import axios, { AxiosError } from "axios";
 import { API_BASE_URL, API_TIMEOUT_MS } from "./api-config";
+import { parseApiIssues, type ApiIssue } from "./api-issue";
 
 // Estructura de payload de error devuelta por Fastify / Zod / Custom Handlers
 export interface FastifyErrorPayload {
@@ -27,7 +28,8 @@ export interface ApiError {
   status: number;
   message: string;
   code?: string;
-  issues?: unknown[];
+  /** Errores por campo de un 400 de validación (solo los bien formados). */
+  issues?: ApiIssue[];
   /** 409 `CAPACITY_EXCEEDED`: lugares que sí quedan en el tour. */
   availableSeats?: number;
   /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: asientos de staff asignados (croquis + bloqueos). */
@@ -99,7 +101,7 @@ apiClient.interceptors.response.use(
       status: error.response?.status || 500,
       message: rawMessage,
       code: responseData?.code,
-      issues: responseData?.issues || [],
+      issues: parseApiIssues(responseData?.issues),
       availableSeats: responseData?.availableSeats,
       // Campos extra de un 409 `STAFF_SEATS_EXCEED_CAPACITY`; solo se copian si son del tipo esperado.
       ...(typeof responseData?.assignedStaffSeats === "number" && {

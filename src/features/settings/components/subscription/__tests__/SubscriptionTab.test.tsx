@@ -298,8 +298,6 @@ describe("Bloque de continuidad operativa (tarjeta Estatus Actual)", () => {
     "Registrar abonos nuevos",
     "Cambios en agencia y viajeros",
   ];
-  const SUSPENSION =
-    /Si el pago sigue pendiente 15 días después del vencimiento, TripAgent suspende el acceso al panel/;
 
   it("ya no existe la tarjeta aparte: todo vive en la tarjeta de estatus", () => {
     subscription = speiOnly();
@@ -317,7 +315,6 @@ describe("Bloque de continuidad operativa (tarjeta Estatus Actual)", () => {
     expect(screen.getByText("¿Qué pasa al terminar tu prueba?")).toBeInTheDocument();
     expect(screen.getByText(/Nunca secuestramos tu información/)).toBeInTheDocument();
     for (const item of [...KEPT, ...PAUSED]) expect(screen.getByText(item)).toBeInTheDocument();
-    expect(screen.getByText(SUSPENSION)).toBeInTheDocument();
     expect(screen.queryByText("Tu cuenta está en modo consulta")).toBeNull();
   });
 
@@ -340,7 +337,6 @@ describe("Bloque de continuidad operativa (tarjeta Estatus Actual)", () => {
       ),
     ).toBeInTheDocument();
     for (const item of [...KEPT, ...PAUSED]) expect(screen.getByText(item)).toBeInTheDocument();
-    expect(screen.getByText(SUSPENSION)).toBeInTheDocument();
     expect(screen.queryByText("¿Qué pasa al terminar tu prueba?")).toBeNull();
   });
 

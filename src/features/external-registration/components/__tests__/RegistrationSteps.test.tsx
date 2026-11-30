@@ -453,6 +453,61 @@ describe("Registro paso a paso: respuesta de la API", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("400 con issues: marca el campo del acompañante 2, salta a su paso y avisa en español", async () => {
+    const user = userEvent.setup();
+    createBooking.mockRejectedValueOnce({
+      status: 400,
+      code: "FST_ERR_VALIDATION",
+      message: "Hay datos con formato inválido",
+      issues: [
+        { path: ["companions", 1, "whatsappPhone"], message: "El WhatsApp no es válido" },
+        { path: ["token"], message: "Token inválido" },
+      ],
+    });
+    renderRegistration({
+      prefillData: COMPLETE_PREFILL,
+      tourInfo: { title: "Huasteca", departureDateTime: "2026-12-20", reservedSeats: 3 },
+    });
+    await user.click(screen.getByText("Viajo acompañado"));
+    await clickNext(user);
+    await fillCompanion(user, 0);
+    await user.click(screen.getByRole("button", { name: /Añadir otro acompañante/ }));
+    await user.type(screen.getAllByPlaceholderText("Ej. Lizeth Colorado")[1]!, "Mia Torres");
+    await user.type(screen.getByLabelText("WhatsApp del acompañante 2"), "2283335555");
+    await selectBirthDate(user, companionBirthId(1), "1994-01-10");
+    await clickNext(user);
+    await user.click(privacyCheckbox());
+    expect(stepHeading()).toHaveTextContent("Paso 4 de 4: Revisa y confirma");
+
+    await user.click(submitButton());
+    await waitFor(() => expect(stepHeading()).toHaveTextContent("Paso 3 de 4: Acompañante 2"));
+    expect(await screen.findByText("El WhatsApp no es válido")).toBeVisible();
+    expect(refresh).not.toHaveBeenCalled();
+
+    // El error del servidor se limpia al editar el campo.
+    await user.type(screen.getByLabelText("WhatsApp del acompañante 2"), "1");
+    await waitFor(() =>
+      expect(screen.queryByText("El WhatsApp no es válido")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("400 sin issues (o con paths sin campo): no marca ningún campo ni cambia de paso", async () => {
+    const user = userEvent.setup();
+    createBooking.mockRejectedValueOnce({
+      status: 400,
+      code: "FST_ERR_VALIDATION",
+      message: "Hay datos con formato inválido",
+      issues: [],
+    });
+    renderRegistration({ prefillData: COMPLETE_PREFILL });
+    await clickNext(user);
+    await user.click(privacyCheckbox());
+    await user.click(submitButton());
+    await waitFor(() => expect(createBooking).toHaveBeenCalledTimes(1));
+    expect(stepHeading()).toHaveTextContent("Paso 2 de 2: Revisa y confirma");
+    expect(visibleErrors()).toEqual([]);
+  });
+
   it("describeRegisterError no muestra el texto técnico de una validación fallida", () => {
     const validation: ApiError = {
       status: 400,
@@ -461,5 +516,27 @@ describe("Registro paso a paso: respuesta de la API", () => {
     };
     expect(describeRegisterError(validation)).not.toMatch(/Invalid input/);
     expect(describeRegisterError({ status: 409, message: "Ya registrado" })).toBe("Ya registrado");
+  });
+
+  it("describeRegisterError usa los issues en español: el primero con su persona y cuántos más", () => {
+    const base = { status: 400, code: "FST_ERR_VALIDATION", message: "Resumen" };
+    expect(
+      describeRegisterError({
+        ...base,
+        issues: [{ path: ["companions", 1, "whatsappPhone"], message: "El WhatsApp no es válido" }],
+      }),
+    ).toBe("Acompañante 2: El WhatsApp no es válido");
+    expect(
+      describeRegisterError({
+        ...base,
+        issues: [
+          { path: ["mainClient", "emergencyContactPhone"], message: "Teléfono inválido" },
+          { path: ["token"], message: "Token inválido" },
+          { path: ["hasCompanions"], message: "Dato inválido" },
+        ],
+      }),
+    ).toBe("Titular: Teléfono inválido (y 2 errores más)");
+    // Sin issues: aviso genérico.
+    expect(describeRegisterError({ ...base, issues: [] })).toMatch(/no cumple el formato/);
   });
 });
