@@ -90,6 +90,7 @@ Sin carpetas `mocks/`: los datos de prueba viven en cada `__tests__/`.
 - Campos numéricos controlados: `NumericInput` (`components/shared`). `<input type="number">` nativo: `onWheel={blurNumberInputOnWheel}`.
 - Campos con `id` + `<Label htmlFor>`; texto `text-base sm:text-sm` (evita el zoom de iOS).
 - `PhoneField` con `autoComplete="off"` salvo el WhatsApp propio del titular, la pre-reserva y la agencia.
+- **Contraseñas** (espejo de la API): un solo `passwordSchema` (`shared/schemas/password.schema.ts`: `trim()`, 8–72 caracteres y 72 bytes UTF-8) en login, registro y cambio; `newPasswordSchema` agrega `isTrivialPassword` (`shared/utils/password-strength.util.ts`; lista y secuencias idénticas a la API) y se usa solo al elegir contraseña (registro y nueva). El login no aplica la lista de triviales. Campos con `PasswordInput` (mostrar/ocultar, `autoComplete` `new-password` o `current-password`); `PasswordStrengthMeter` (orientativo, no bloquea) en registro y nueva contraseña, no en el login.
 
 ## Componentes y UI
 

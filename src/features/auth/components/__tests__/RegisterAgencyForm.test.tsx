@@ -56,7 +56,7 @@ describe("Registro de agencia (/registro)", () => {
     await user.click(screen.getByRole("button", { name: /Activar mis 30 días gratis/ }));
 
     expect(await screen.findByText("Ingresa un correo electrónico válido")).toBeInTheDocument();
-    expect(screen.getByText("La contraseña debe tener mínimo 8 caracteres")).toBeInTheDocument();
+    expect(screen.getByText("La contraseña debe tener al menos 8 caracteres")).toBeInTheDocument();
     expect(screen.getByText("Ingresa tu número de WhatsApp")).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
   });
@@ -70,6 +70,30 @@ describe("Registro de agencia (/registro)", () => {
     expect(password).toHaveAttribute("type", "text");
     await user.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
     expect(password).toHaveAttribute("type", "password");
+  });
+
+  it("rechaza una contraseña trivial y muestra el indicador de fortaleza", async () => {
+    const user = userEvent.setup();
+    render(<RegisterAgencyForm plan="todo-incluido" />);
+    const password = screen.getByLabelText("Contraseña");
+
+    await user.type(password, "12345678");
+    expect(screen.getByText("Débil")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Activar mis 30 días gratis/ }));
+    expect(await screen.findByText(/menos común/)).toBeInTheDocument();
+
+    await user.clear(password);
+    await user.type(password, "mi viaje a oaxaca");
+    expect(screen.getByText("Fuerte")).toBeInTheDocument();
+  });
+
+  it("recorta los espacios de la contraseña antes de enviarla", async () => {
+    const user = userEvent.setup();
+    render(<RegisterAgencyForm plan="todo-incluido" />);
+    await fillForm(user);
+    await user.type(screen.getByLabelText("Contraseña"), "  ");
+    await user.click(screen.getByRole("button", { name: /Activar mis 30 días gratis/ }));
+    expect(mutate.mock.calls[0]![0]).toMatchObject({ password: "secreta123" });
   });
 
   it("correo ya registrado (409): el mensaje va junto al correo con enlace al login", async () => {

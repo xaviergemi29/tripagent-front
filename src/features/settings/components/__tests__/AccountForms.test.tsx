@@ -60,6 +60,27 @@ describe("Cambio de contraseña (SecurityTab)", () => {
   });
 });
 
+describe("SecurityTab: contraseña nueva", () => {
+  it("bloquea triviales, muestra fortaleza y alterna la visibilidad", async () => {
+    const user = userEvent.setup();
+    render(<SecurityTab />);
+    const next = screen.getByLabelText("Nueva Contraseña");
+
+    await user.type(next, "12345678");
+    expect(await screen.findByText(/menos común/)).toBeInTheDocument();
+    expect(screen.getByText("Débil")).toBeInTheDocument();
+
+    await user.clear(next);
+    await user.type(next, "mi viaje a oaxaca");
+    expect(screen.getByText("Fuerte")).toBeInTheDocument();
+
+    expect(next).toHaveAttribute("type", "password");
+    expect(screen.getAllByRole("button", { name: "Mostrar contraseña" })).toHaveLength(3);
+    await user.click(screen.getAllByRole("button", { name: "Mostrar contraseña" })[1]!);
+    expect(next).toHaveAttribute("type", "text");
+  });
+});
+
 describe("Login", () => {
   it("habilita el botón al llenar y envía correo y contraseña", async () => {
     const user = userEvent.setup();
@@ -68,10 +89,23 @@ describe("Login", () => {
     expect(submit).toBeDisabled();
 
     await user.type(screen.getByPlaceholderText("admin@agencia.com"), "ana@agencia.mx");
-    await user.type(screen.getByPlaceholderText("••••••••••••"), "secreta1");
+    await user.type(screen.getByPlaceholderText("••••••••••••"), "secreta12");
     expect(submit).toBeEnabled();
     await user.click(submit);
-    expect(login.mock.calls[0]![0]).toEqual({ email: "ana@agencia.mx", password: "secreta1" });
+    expect(login.mock.calls[0]![0]).toEqual({ email: "ana@agencia.mx", password: "secreta12" });
+  });
+
+  it("tiene botón mostrar/ocultar, sin indicador de fortaleza, y envía la contraseña recortada", async () => {
+    const user = userEvent.setup();
+    render(<LoginPage />);
+    const field = screen.getByPlaceholderText("••••••••••••");
+    await user.type(field, " secreta12 ");
+    expect(screen.queryByText("Débil")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Mostrar contraseña" }));
+    expect(field).toHaveAttribute("type", "text");
+    await user.type(screen.getByPlaceholderText("admin@agencia.com"), "ana@agencia.mx");
+    await user.click(screen.getByRole("button", { name: /Iniciar Sesión/ }));
+    expect(login.mock.calls.at(-1)![0]).toEqual({ email: "ana@agencia.mx", password: "secreta12" });
   });
 
   it("muestra el error de la API dentro del formulario y lo quita al corregir", async () => {

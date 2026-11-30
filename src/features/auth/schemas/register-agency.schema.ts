@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPasswordSchema } from "@/shared/schemas/password.schema";
 import { phoneCountrySchema, refinePhone } from "@/shared/schemas/phone.schema";
 
 /**
@@ -21,10 +22,7 @@ export const registerAgencyFormSchema = z
     whatsapp: z.string().trim(),
     whatsappCountry: phoneCountrySchema,
     email: z.string().trim().toLowerCase().pipe(z.email("Ingresa un correo electrónico válido")),
-    password: z
-      .string()
-      .min(8, "La contraseña debe tener mínimo 8 caracteres")
-      .max(72, "La contraseña es demasiado larga"),
+    password: newPasswordSchema,
     plan: z.string().default("todo-incluido"),
   })
   .superRefine((data, ctx) =>

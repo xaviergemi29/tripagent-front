@@ -1,10 +1,12 @@
 import z from "zod";
+import { newPasswordSchema, passwordSchema } from "@/shared/schemas/password.schema";
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-    newPassword: z.string().min(6, "La nueva contraseña debe tener al menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "La nueva contraseña debe tener al menos 6 caracteres"),
+    // Espejo de la API: la actual 8–72 (sin regla de triviales), la nueva además no trivial.
+    currentPassword: passwordSchema,
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string().trim().min(1, "Confirma la nueva contraseña"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Las contraseñas no coinciden",

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, AtSign, Building2, Eye, EyeOff, Loader2, User } from "lucide-react";
+import { AlertCircle, AtSign, Building2, Loader2, User } from "lucide-react";
 
+import { PasswordInput } from "@/components/shared/PasswordInput";
+import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
 import { PhoneField } from "@/components/shared/PhoneField";
 import { SimplifiedPrivacyNotice } from "@/components/shared/SimplifiedPrivacyNotice";
 import { SUPPORT_EMAIL, TRIPAGENT_ADDRESS, TRIPAGENT_LEGAL_NAME } from "@/lib/support-config";
@@ -52,7 +54,6 @@ function FieldShell({ invalid, children }: { invalid: boolean; children: ReactNo
 
 /** Formulario de alta de agencia: crea la cuenta, abre la sesión y lleva a /tours. */
 export function RegisterAgencyForm({ plan }: RegisterAgencyFormProps) {
-  const [showPassword, setShowPassword] = useState(false);
   const { mutate, isPending, error, reset: resetMutation } = useRegisterAgency();
 
   const form = useForm<RegisterAgencyFormInput, unknown, RegisterAgencyInput>({
@@ -71,6 +72,7 @@ export function RegisterAgencyForm({ plan }: RegisterAgencyFormProps) {
   const { register, handleSubmit, setValue, trigger, setError, control } = form;
   const { errors } = useFormState({ control });
   const whatsappCountry = useWatch({ control, name: "whatsappCountry" });
+  const password = useWatch({ control, name: "password" });
 
   // 409 (correo ya registrado) se explica junto al correo; lo demás (429, red, 500) arriba.
   const generalError = error && error.status !== 409 ? error : null;
@@ -219,31 +221,17 @@ export function RegisterAgencyForm({ plan }: RegisterAgencyFormProps) {
           <label htmlFor="register-password" className={LABEL_CLASS}>
             Contraseña
           </label>
-          <FieldShell invalid={!!errors.password}>
-            <input
-              id="register-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="Mínimo 8 caracteres"
-              disabled={isPending}
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? "register-password-error" : undefined}
-              className={INPUT_CLASS}
-              {...register("password")}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="shrink-0 rounded-md p-1 text-slate-400 hover:text-slate-600 focus-visible:ring-1 focus-visible:ring-indigo-500 focus-visible:outline-none"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </FieldShell>
+          <PasswordInput
+            id="register-password"
+            autoComplete="new-password"
+            placeholder="Mínimo 8 caracteres"
+            disabled={isPending}
+            aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? "register-password-error" : undefined}
+            className="h-12 rounded-2xl border-slate-200/90 bg-slate-50/70 px-4 text-base focus-visible:border-indigo-600 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-indigo-600/10 sm:text-sm"
+            {...register("password")}
+          />
+          <PasswordStrengthMeter password={password} />
           <FieldError id="register-password-error" message={errors.password?.message} />
         </div>
 

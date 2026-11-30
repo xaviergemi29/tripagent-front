@@ -1,11 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, KeyRound, Loader2 } from "lucide-react";
-import { useForm, useFormState } from "react-hook-form";
+import { PasswordInput } from "@/components/shared/PasswordInput";
+import { PasswordStrengthMeter } from "@/components/shared/PasswordStrengthMeter";
+import { useForm, useFormState, useWatch } from "react-hook-form";
 import { ChangePasswordInput, changePasswordSchema } from "@/features/auth/schemas/security.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useChangePassword } from "@/features/auth/hooks/useAuth";
@@ -22,6 +24,7 @@ function PasswordField({
   registration,
   error,
   disabled,
+  children,
 }: {
   id: string;
   label: string;
@@ -29,21 +32,23 @@ function PasswordField({
   registration: UseFormRegisterReturn;
   error?: string;
   disabled: boolean;
+  /** Contenido bajo el campo (indicador de fortaleza). */
+  children?: ReactNode;
 }) {
   return (
     <div>
       <Label htmlFor={id} className="mb-1.5 text-xs font-semibold text-slate-700">
         {label}
       </Label>
-      <Input
+      <PasswordInput
         id={id}
-        type="password"
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
         disabled={disabled}
         className="h-12 rounded-xl border-slate-200 bg-white px-4 py-3 text-base focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-100 sm:h-10 sm:py-2 sm:text-sm"
         {...registration}
       />
+      {children}
       {error && <p className="mt-1 text-xs font-medium text-red-500">{error}</p>}
     </div>
   );
@@ -69,6 +74,7 @@ export function SecurityTab() {
   // `useFormState` en lugar de `formState` de `useForm` (mismo criterio que las demás pestañas,
   // por el React Compiler).
   const { errors, isValid } = useFormState({ control });
+  const newPassword = useWatch({ control, name: "newPassword" });
 
   const handlePasswordChange = async (formData: ChangePasswordInput): Promise<void> => {
     try {
@@ -142,7 +148,9 @@ export function SecurityTab() {
               registration={register("newPassword")}
               error={errors.newPassword?.message}
               disabled={isPending}
-            />
+            >
+              <PasswordStrengthMeter password={newPassword} />
+            </PasswordField>
             <PasswordField
               id="confirmPass"
               label="Confirmar Nueva Contraseña"

@@ -4,21 +4,12 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Compass,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  Loader2,
-  ShieldCheck,
-  ArrowRight,
-  AlertCircle,
-} from "lucide-react";
+import { Compass, Mail, Lock, Loader2, ShieldCheck, ArrowRight, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/shared/PasswordInput";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { ExpiredSessionNotice } from "@/features/auth/components/ExpiredSessionNotice";
@@ -27,7 +18,6 @@ import type { ApiError } from "@/lib/api-client";
 import { loginSchema, type LoginInput } from "@/features/auth/schemas/login.schema";
 
 export default function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   // El aviso de sesión cerrada (?expired=true) se oculta al empezar a escribir o enviar.
   const [expiredNoticeDismissed, setExpiredNoticeDismissed] = useState(false);
@@ -145,30 +135,21 @@ export default function LoginPage() {
                 Contraseña
               </Label>
             </div>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="••••••••••••"
-                disabled={isPending}
-                className={`h-11 rounded-xl pr-10 pl-10 text-sm transition-colors ${
-                  errors.password || authError
-                    ? "border-red-300 bg-red-50/10 focus-visible:ring-red-400"
-                    : "border-slate-200 bg-white focus-visible:ring-indigo-600"
-                }`}
-                {...register("password", { onChange: handleInputChange })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-600 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            <PasswordInput
+              id="password"
+              autoComplete="current-password"
+              placeholder="••••••••••••"
+              disabled={isPending}
+              leadingIcon={
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              }
+              className={`h-11 rounded-xl pl-10 text-base transition-colors sm:text-sm ${
+                errors.password || authError
+                  ? "border-red-300 bg-red-50/10 focus-visible:ring-red-400"
+                  : "border-slate-200 bg-white focus-visible:ring-indigo-600"
+              }`}
+              {...register("password", { onChange: handleInputChange })}
+            />
             <div className="min-h-[20px]">
               {errors.password && (
                 <p className="animate-in fade-in slide-in-from-top-1 mt-1 text-xs font-semibold text-red-600">
