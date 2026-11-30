@@ -15,6 +15,7 @@ const baseSubscription = (): SubscriptionOutput => ({
   trialDaysRemaining: 6,
   trialExpired: false,
   isReadOnly: false,
+  daysUntilExpiration: 6,
   // 28 de noviembre, 17:59 en CDMX.
   trialEndsAt: "2026-11-28T23:59:59.000Z",
   currentPeriodEndsAt: null,

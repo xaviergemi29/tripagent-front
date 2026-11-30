@@ -22,6 +22,12 @@ export const subscriptionOutputSchema = z.object({
    * toda mutación de negocio con 402; el front oculta o deshabilita esas acciones sin recalcular.
    */
   isReadOnly: z.boolean(),
+  /**
+   * Aviso preventivo (2026-11-30): días calendario de CDMX para que venza la prueba, el periodo
+   * pagado o la baja programada (`0` = hoy). `null` si no hay vencimiento que avisar o si la cuenta
+   * ya está en Solo Lectura. La API lo calcula; el front solo compara con el umbral del aviso.
+   */
+  daysUntilExpiration: z.number().int().nonnegative().nullable(),
   /** ISO. Si la agencia no tenía fecha guardada, la API usa el alta + 30 días. */
   trialEndsAt: z.string(),
   /**

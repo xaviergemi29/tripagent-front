@@ -36,3 +36,21 @@ export const formatSubscriptionDate = (iso: string): string =>
     year: "numeric",
     timeZone: "America/Mexico_City",
   }).format(new Date(iso));
+
+/** El aviso preventivo del panel aparece cuando faltan este número de días o menos. */
+export const EXPIRING_WARNING_MAX_DAYS = 5;
+
+/** "hoy", "en 1 día" o "en N días": cuándo ocurre el vencimiento (`0` no se dice "en 0 días"). */
+export const formatDaysUntil = (days: number): string =>
+  days === 0 ? "hoy" : days === 1 ? "en 1 día" : `en ${days} días`;
+
+/**
+ * Clave del cierre del aviso preventivo (`sessionStorage`): ligada al estado, a la fecha del
+ * vencimiento y a los días que faltan. Así reaparece si cambia el estado o la fecha (p. ej. tras
+ * pagar o reprogramar) y, con la pestaña abierta, cada día, hasta el "vence hoy".
+ */
+export const buildExpiringDismissKey = (
+  status: string,
+  expiresAt: string | null | undefined,
+  daysUntilExpiration: number,
+): string => `${status}:${expiresAt ?? "sin-fecha"}:${daysUntilExpiration}`;

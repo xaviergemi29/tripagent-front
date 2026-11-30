@@ -119,7 +119,7 @@ Derecho a asiento (`hasSeatRight`, `requiredDeposit`), estado de la reserva (`bo
 ## Modos de solo consulta
 
 - **Modo Auditoría** (tour FINALIZADO o CANCELADO): `TourDashboardView` apaga acciones sin pasar el callback (`onX={isAuditMode ? undefined : …}`); `SeatMapCanvas readOnly`; sin cambio de vehículo también EN CURSO con unidad (`canChangeVehicle`). Editar tour: `isTourReadOnly`. Excepción: reembolsos en CANCELADO.
-- **Solo Lectura por suscripción:** `useSubscriptionAccess()` → usa **`canWrite`** para ocultar/deshabilitar (falso mientras carga). `isAuditMode` del Centro de Control ya lo incluye. `/tours/new` y `/tours/[id]/edit` en `WritableAccountGuard`. Banner `SubscriptionReadOnlyBanner` en el layout del panel. Contraseña y Suscripción siguen operativas.
+- **Solo Lectura por suscripción:** `useSubscriptionAccess()` → usa **`canWrite`** para ocultar/deshabilitar (falso mientras carga). `isAuditMode` del Centro de Control ya lo incluye. `/tours/new` y `/tours/[id]/edit` en `WritableAccountGuard`. Banner `SubscriptionReadOnlyBanner` en el layout del panel. Aviso preventivo `SubscriptionExpiringBanner` (mismo layout): solo con `!isReadOnly` y `daysUntilExpiration` ≤ `EXPIRING_WARNING_MAX_DAYS` (5), texto por estado y "hoy" / "en 1 día" / "en N días" con `formatDaysUntil`; se cierra por pestaña (`sessionStorage`, clave `buildExpiringDismissKey` = estado + fecha de vencimiento + días restantes, así reaparece cada día hasta el «hoy»); el front no calcula fechas. Contraseña y Suscripción siguen operativas.
 
 ## Funcionalidades: dónde está cada cosa
 
