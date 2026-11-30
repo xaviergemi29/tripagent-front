@@ -16,6 +16,7 @@ import {
   buildExpiringDismissKey,
   formatDaysUntil,
   formatSubscriptionDate,
+  getAvailablePaymentChannels,
 } from "../../utils/subscription.util";
 
 const DISMISS_STORAGE_KEY = "tripagent_dismiss_subscription_expiring";
@@ -74,12 +75,24 @@ function buildCopy(subscription: SubscriptionOutput, days: number): ExpiringCopy
         description: `Después de esa fecha${dateSuffix} tu cuenta pasará a modo solo lectura. Puedes reactivar tu suscripción antes del corte.`,
         cta: "Revisar mi suscripción",
       };
-    default:
+    default: {
+      const { hasCard, hasSpei } = getAvailablePaymentChannels(subscription);
+      const nextCut = `Tu próximo corte es${dateSuffix || " pronto"}.`;
+      if (hasCard) {
+        return {
+          title: `El periodo de tu plan vence ${when}`,
+          description: `${nextCut} Consulta cómo pagar por SPEI o con tarjeta para conservar el acceso completo.`,
+          cta: "Ver métodos de pago",
+        };
+      }
       return {
         title: `El periodo de tu plan vence ${when}`,
-        description: `Tu próximo corte es${dateSuffix || " pronto"}. Consulta cómo pagar por SPEI o con tarjeta para conservar el acceso completo.`,
-        cta: "Ver métodos de pago",
+        description: hasSpei
+          ? `${nextCut} Consulta cómo pagar por transferencia SPEI para conservar el acceso completo.`
+          : `${nextCut} Consulta cómo renovar tu plan para conservar el acceso completo.`,
+        cta: hasSpei ? "Cómo pagar por SPEI" : "Ver métodos de pago",
       };
+    }
   }
 }
 

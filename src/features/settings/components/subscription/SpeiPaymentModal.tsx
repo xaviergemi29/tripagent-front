@@ -159,8 +159,8 @@ export function SpeiPaymentModal({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 sm:flex-nowrap">
               <dt className="w-full text-slate-500 sm:w-auto">CLABE Interbancaria:</dt>
-              <dd className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-                <span className="font-mono font-bold tracking-wider text-slate-900">
+              <dd className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">
+                <span className="font-mono font-bold tracking-wider text-slate-900 tabular-nums">
                   {formatClabeForDisplay(spei.clabe)}
                 </span>
                 <CopyButton
@@ -177,8 +177,8 @@ export function SpeiPaymentModal({
                   Indispensable para identificar tu pago
                 </span>
               </dt>
-              <dd className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-                <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono font-bold text-indigo-700">
+              <dd className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">
+                <span className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono font-bold break-all text-indigo-700 tabular-nums">
                   {spei.reference}
                 </span>
                 <CopyButton

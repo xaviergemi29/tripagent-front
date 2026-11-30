@@ -91,8 +91,8 @@ describe("Texto y CTA por estado", () => {
     expect(cta).toHaveAttribute("href", SUBSCRIPTION_HREF);
   });
 
-  it("active: recuerda el corte del periodo con su fecha y lleva a los métodos de pago", () => {
-    subscription = withPlan("active", 3);
+  it("active con tarjeta: recuerda el corte con su fecha y lleva a los métodos de pago", () => {
+    subscription = { ...withPlan("active", 3), stripePaymentLink: "https://buy.stripe.com/x" };
     render(<SubscriptionExpiringBanner />);
 
     expect(screen.getByText(/El periodo de tu plan vence en 3 días/)).toBeInTheDocument();
@@ -101,6 +101,30 @@ describe("Texto y CTA por estado", () => {
       "href",
       SUBSCRIPTION_HREF,
     );
+  });
+
+  it("active sin tarjeta: habla solo de transferencia SPEI", () => {
+    subscription = {
+      ...withPlan("active", 3),
+      stripePaymentLink: null,
+      speiDetails: { bank: "B", beneficiary: "T", clabe: "012180015551234567", reference: "R-1" },
+    };
+    render(<SubscriptionExpiringBanner />);
+
+    expect(screen.getByText(/pagar por transferencia SPEI/)).toBeInTheDocument();
+    expect(screen.queryByText(/con tarjeta/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Cómo pagar por SPEI" })).toHaveAttribute(
+      "href",
+      SUBSCRIPTION_HREF,
+    );
+  });
+
+  it("active sin ningún canal: copy genérico sin mencionar SPEI ni tarjeta", () => {
+    subscription = { ...withPlan("active", 3), stripePaymentLink: null, speiDetails: null };
+    render(<SubscriptionExpiringBanner />);
+
+    expect(screen.getByText(/cómo renovar tu plan/)).toBeInTheDocument();
+    expect(screen.queryByText(/SPEI|tarjeta/)).toBeNull();
   });
 
   it("cancel_scheduled: avisa del paso a solo lectura y lleva a Suscripción para reactivar", () => {

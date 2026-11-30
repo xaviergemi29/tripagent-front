@@ -17,6 +17,18 @@ export const buildStripeCheckoutUrl = (paymentLink: string, agencyId: string): s
   return url.toString();
 };
 
+/**
+ * Canales de cobro de TripAgent que la API tiene configurados. Única fuente de verdad para el copy
+ * y los botones de pago: sin Payment Link no se ofrece la tarjeta; sin datos SPEI no hay transferencia.
+ */
+export const getAvailablePaymentChannels = (subscription: {
+  stripePaymentLink: string | null;
+  speiDetails: unknown;
+}): { hasCard: boolean; hasSpei: boolean } => ({
+  hasCard: Boolean(subscription.stripePaymentLink),
+  hasSpei: Boolean(subscription.speiDetails),
+});
+
 /** Mensaje prellenado para enviar el comprobante SPEI por WhatsApp. */
 export const buildSpeiReceiptMessage = (agencyName: string, reference: string): string =>
   `¡Hola TripAgent! Adjunto mi comprobante de pago SPEI para activar el Plan PRO de mi agencia: ${agencyName} (Referencia: ${reference}).`;

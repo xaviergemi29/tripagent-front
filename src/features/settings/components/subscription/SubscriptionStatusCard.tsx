@@ -8,6 +8,7 @@ import {
   getTrialConsumedPercent,
   toMexicoDateString,
 } from "../../utils/subscription.util";
+import { SubscriptionContinuityInfo } from "./SubscriptionContinuityInfo";
 
 type StatusTone = "amber" | "red" | "emerald" | "slate";
 
@@ -118,8 +119,8 @@ export function SubscriptionStatusCard({ subscription }: { subscription: Subscri
   const percentConsumed = getTrialConsumedPercent(trialDaysConsumed, trialDaysTotal);
 
   return (
-    <section className="flex flex-col justify-between rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8">
-      <div>
+    <section className="flex h-full flex-col rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8">
+      <div className="mb-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
             Estatus Actual
@@ -174,23 +175,25 @@ export function SubscriptionStatusCard({ subscription }: { subscription: Subscri
             {view.metricsTitle}
           </span>
           <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-indigo-100/60 bg-indigo-50/50 p-4">
-              <span className="block text-3xl font-extrabold text-indigo-950">
+            <div className="flex flex-wrap items-baseline gap-x-2 rounded-2xl border border-indigo-100/60 bg-indigo-50/50 px-4 py-3">
+              <span className="text-3xl font-extrabold text-indigo-950">
                 {metrics.activeToursCount.toLocaleString("es-MX")}
               </span>
               <span className="text-xs font-medium text-slate-600">Tours activos</span>
             </div>
-            <div className="rounded-2xl border border-indigo-100/60 bg-indigo-50/50 p-4">
-              <span className="block text-3xl font-extrabold text-indigo-950">
+            <div className="flex flex-wrap items-baseline gap-x-2 rounded-2xl border border-indigo-100/60 bg-indigo-50/50 px-4 py-3">
+              <span className="text-3xl font-extrabold text-indigo-950">
                 {metrics.registeredTravelersCount.toLocaleString("es-MX")}
               </span>
               <span className="text-xs font-medium text-slate-600">Viajeros registrados</span>
             </div>
           </div>
         </div>
+
+        <SubscriptionContinuityInfo subscription={subscription} />
       </div>
 
-      <div className="mt-8 flex items-start gap-3 border-t border-slate-100 pt-4 text-xs text-slate-600">
+      <div className="mt-auto flex items-start gap-3 border-t border-slate-100 pt-4 text-xs text-slate-600">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
         <p>
           <strong className="text-slate-800">Tus datos están protegidos:</strong> Siempre tendrás

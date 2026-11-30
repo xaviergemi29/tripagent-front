@@ -16,7 +16,6 @@ import { CancelSubscriptionDialog } from "./CancelSubscriptionDialog";
 import { ProPlanCard } from "./ProPlanCard";
 import { SpeiPaymentModal } from "./SpeiPaymentModal";
 import { SubscriptionStatusCard } from "./SubscriptionStatusCard";
-import { TrialLockInfo } from "./TrialLockInfo";
 
 /**
  * Configuración → Suscripción (`?tab=subscription`): estado actual, Plan Agencia PRO, candado suave
@@ -98,7 +97,7 @@ export function SubscriptionTab() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SubscriptionStatusCard subscription={subscription} />
         <ProPlanCard
           subscription={subscription}
@@ -106,8 +105,6 @@ export function SubscriptionTab() {
           onPayWithSpei={speiDetails ? () => setIsSpeiOpen(true) : undefined}
         />
       </div>
-
-      <TrialLockInfo />
 
       {canCancel && (
         <div className="text-center sm:text-right">

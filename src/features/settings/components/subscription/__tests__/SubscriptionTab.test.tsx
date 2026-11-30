@@ -95,7 +95,9 @@ describe("Configuración → Suscripción", () => {
     // Precio: cifra grande y "MXN/mes" chico, con el formato de `formatCurrency`.
     expect(screen.getByText("$999.00")).toBeInTheDocument();
     expect(screen.getByText(/MXN\/mes/)).toBeInTheDocument();
-    expect(screen.getByText("¿Qué pasa si vence mi periodo de prueba?")).toBeInTheDocument();
+    // La información del "candado suave" vive dentro de la tarjeta de estatus (sin tarjeta aparte).
+    expect(screen.queryByText("¿Qué pasa si vence mi periodo de prueba?")).toBeNull();
+    expect(screen.getByText("¿Qué pasa al terminar tu prueba?")).toBeInTheDocument();
   });
 
   it("'Activar Plan con Tarjeta' redirige a Stripe con client_reference_id = agencia", async () => {
@@ -119,7 +121,14 @@ describe("Configuración → Suscripción", () => {
     expect(
       within(dialog).getByText("IVA incluido · Suscripción mensual Plan PRO"),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("012 180 01554920182 3")).toBeInTheDocument();
+    const clabe = within(dialog).getByText("012 180 01554920182 3");
+    expect(clabe).toBeInTheDocument();
+    // Cifras de ancho fijo y filas que se acomodan en 360 px sin recortar números ni el botón.
+    expect(clabe).toHaveClass("tabular-nums");
+    expect(clabe.parentElement).toHaveClass("flex-wrap", "min-w-0");
+    const reference = within(dialog).getByText("BRUJI-7492");
+    expect(reference).toHaveClass("tabular-nums", "break-all");
+    expect(reference.parentElement).toHaveClass("flex-wrap");
 
     await user.click(within(dialog).getByRole("button", { name: "Copiar CLABE" }));
     expect(copy).toHaveBeenCalledWith("012180015549201823");
@@ -171,21 +180,80 @@ describe("Configuración → Suscripción", () => {
     expect(within(dialog).getByText("BRUJI-7492")).toBeInTheDocument();
   });
 
-  it("sin canales de pago configurados, los botones se ven deshabilitados con un aviso", () => {
+  it("sin ningún canal: sin botones de pago, con el aviso de no disponible", () => {
     subscription = { ...baseSubscription(), speiDetails: null, stripePaymentLink: null };
     render(<SubscriptionTab />);
 
-    expect(screen.getByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Transferencia SPEI/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Transferencia SPEI/ })).toBeNull();
     expect(screen.getByText(/Contacta a TripAgent para activar tu plan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pagos? seguros?/)).toBeNull();
   });
 
-  it("con un solo canal configurado, el otro queda deshabilitado", () => {
+  it("solo SPEI: botón primario de transferencia, sin tarjeta ni aviso de no disponible", () => {
     subscription = { ...baseSubscription(), stripePaymentLink: null };
     render(<SubscriptionTab />);
 
-    expect(screen.getByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Transferencia SPEI/ })).toBeEnabled();
+    const spei = screen.getByRole("button", { name: /Pagar por Transferencia SPEI/ });
+    expect(spei).toBeEnabled();
+    expect(spei).toHaveClass("bg-indigo-600", "text-white");
+    expect(screen.queryByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeNull();
+    expect(screen.queryByText("Uno de los medios de pago aún no está disponible.")).toBeNull();
+    expect(
+      screen.getByText("Pago seguro por SPEI • Activación en menos de 15 min en horario hábil"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Verás tu CLABE y referencia única al continuar")).toBeInTheDocument();
+    expect(spei).toHaveClass("min-h-[48px]", "w-full");
+  });
+
+  it("la tarjeta del plan comunica los 6 beneficios reales", () => {
+    render(<SubscriptionTab />);
+
+    expect(screen.getByText("Plan Agencia PRO")).toBeInTheDocument();
+    expect(
+      screen.getByText("Controla lugares, cobranza, habitaciones y abordaje desde un solo lugar."),
+    ).toBeInTheDocument();
+    for (const title of [
+      "Tours ilimitados y enlace para viajeros",
+      "Croquis del autobús y pase de lista",
+      "Hospedaje y rooming list",
+      "Control de anticipos, abonos y saldos",
+      "Estados de cuenta PDF con tu logo",
+      "Soporte directo por WhatsApp",
+    ]) {
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+    expect(screen.getByText(/Tus clientes registran a sus acompañantes/)).toBeInTheDocument();
+    // Ya no se prometen cosas que el producto no tiene o se dijeron con otras palabras.
+    expect(screen.queryByText("Tours y folletos ilimitados")).toBeNull();
+  });
+
+  it("las dos tarjetas comparten altura y el pie de datos protegidos queda abajo", () => {
+    const { container } = render(<SubscriptionTab />);
+
+    // Sin `items-start`: el grid estira ambas tarjetas a la misma altura en escritorio.
+    expect(container.querySelector(".lg\\:grid-cols-2")).not.toHaveClass("items-start");
+
+    // La tarjeta de estatus agrupa su contenido arriba y ancla el pie con `mt-auto`.
+    const footer = screen.getByText(/Tus datos están protegidos/).closest("div");
+    expect(footer).toHaveClass("mt-auto", "border-t", "border-slate-100", "pt-4");
+    expect(footer?.parentElement).toHaveClass("flex", "h-full", "flex-col");
+  });
+
+  it("con Payment Link: ambos botones y el texto de tarjeta o transferencia", () => {
+    render(<SubscriptionTab />);
+
+    expect(screen.getByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Pagar por Transferencia SPEI/ })).toBeEnabled();
+    expect(screen.getByText("Pagos seguros con tarjeta o transferencia SPEI")).toBeInTheDocument();
+  });
+
+  it("con tarjeta y sin SPEI, SPEI queda deshabilitado con aviso", () => {
+    subscription = { ...baseSubscription(), speiDetails: null };
+    render(<SubscriptionTab />);
+
+    expect(screen.getByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Transferencia SPEI/ })).toBeDisabled();
     expect(
       screen.getByText("Uno de los medios de pago aún no está disponible."),
     ).toBeInTheDocument();
@@ -212,6 +280,149 @@ describe("Configuración → Suscripción", () => {
 
     expect(screen.getByText("Prueba vencida")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Venció:/ })).toBeInTheDocument();
+  });
+});
+
+describe("Bloque de continuidad operativa (tarjeta Estatus Actual)", () => {
+  const speiOnly = () => ({ ...baseSubscription(), stripePaymentLink: null });
+  const KEPT = [
+    "Manifiestos y estados de cuenta en PDF",
+    "Historial de tours, croquis y abonos",
+    "Tu base de viajeros completa",
+    "Enlaces de viajeros ya entregados",
+  ];
+  const PAUSED = [
+    "Crear y editar tours",
+    "Reservas rápidas y ventas desde folletos",
+    "Asignar y reubicar asientos",
+    "Registrar abonos nuevos",
+    "Cambios en agencia y viajeros",
+  ];
+  const SUSPENSION =
+    /Si el pago sigue pendiente 15 días después del vencimiento, TripAgent suspende el acceso al panel/;
+
+  it("ya no existe la tarjeta aparte: todo vive en la tarjeta de estatus", () => {
+    subscription = speiOnly();
+    render(<SubscriptionTab />);
+
+    expect(screen.queryByText("¿Qué pasa si vence mi periodo de prueba?")).toBeNull();
+    expect(screen.getAllByText("Lo que conservas")).toHaveLength(1);
+    expect(screen.getAllByText("Lo que se pausa")).toHaveLength(1);
+  });
+
+  it("prueba vigente: qué pasa al terminar, qué se conserva, qué se pausa y los 15 días", () => {
+    subscription = speiOnly();
+    render(<SubscriptionTab />);
+
+    expect(screen.getByText("¿Qué pasa al terminar tu prueba?")).toBeInTheDocument();
+    expect(screen.getByText(/Nunca secuestramos tu información/)).toBeInTheDocument();
+    for (const item of [...KEPT, ...PAUSED]) expect(screen.getByText(item)).toBeInTheDocument();
+    expect(screen.getByText(SUSPENSION)).toBeInTheDocument();
+    expect(screen.queryByText("Tu cuenta está en modo consulta")).toBeNull();
+  });
+
+  it.each([
+    ["prueba vencida", { trialExpired: true, isReadOnly: true }],
+    ["pago pendiente", { status: "past_due", isReadOnly: true }],
+    ["cancelada", { status: "canceled", isReadOnly: true }],
+    [
+      "baja programada ya vencida",
+      { status: "cancel_scheduled", isReadOnly: true, currentPeriodEndsAt: "2026-11-20T05:59:59Z" },
+    ],
+  ] as const)("%s: modo consulta, listas y camino para retomar por SPEI", (_label, patch) => {
+    subscription = { ...speiOnly(), ...patch } as SubscriptionOutput;
+    render(<SubscriptionTab />);
+
+    expect(screen.getByText("Tu cuenta está en modo consulta")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Activa el Plan Agencia PRO por transferencia SPEI para retomar tu operación al instante, sin perder ningún dato.",
+      ),
+    ).toBeInTheDocument();
+    for (const item of [...KEPT, ...PAUSED]) expect(screen.getByText(item)).toBeInTheDocument();
+    expect(screen.getByText(SUSPENSION)).toBeInTheDocument();
+    expect(screen.queryByText("¿Qué pasa al terminar tu prueba?")).toBeNull();
+  });
+
+  it("plan activo: detalles de la suscripción y recordatorio breve, sin las listas", () => {
+    subscription = {
+      ...speiOnly(),
+      status: "active",
+      currentPeriodEndsAt: "2026-12-31T05:59:59.999Z",
+    };
+    render(<SubscriptionTab />);
+
+    expect(screen.getByText("Detalles de tu suscripción")).toBeInTheDocument();
+    expect(screen.getByText("Operación completa habilitada")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Tienes acceso ilimitado a tours, enlaces de viajeros, croquis del autobús, rooming list y estados de cuenta PDF.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Renovación manual sin cargos automáticos")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Tú decides cuándo renovar tu siguiente mensualidad por transferencia SPEI antes de tu fecha de corte.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Si no renuevas a tiempo, la cuenta pasa a modo consulta/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Lo que se pausa")).toBeNull();
+  });
+
+  it("baja programada que aún opera: no promete renovar y explica el corte y la reactivación", () => {
+    subscription = {
+      ...speiOnly(),
+      status: "cancel_scheduled",
+      currentPeriodEndsAt: "2026-12-31T05:59:59.999Z",
+      cancellation: { canceledAt: null, reason: null, comment: null },
+    };
+    render(<SubscriptionTab />);
+
+    expect(screen.getByText("Operación completa habilitada")).toBeInTheDocument();
+    expect(screen.getByText("Operas hasta tu fecha de corte")).toBeInTheDocument();
+    expect(screen.queryByText("Renovación manual sin cargos automáticos")).toBeNull();
+    expect(screen.queryByText("Lo que se pausa")).toBeNull();
+  });
+
+  it("con Payment Link el copy menciona también la tarjeta; sin ningún canal no nombra medio", () => {
+    subscription = { ...baseSubscription(), trialExpired: true, isReadOnly: true };
+    const { unmount } = render(<SubscriptionTab />);
+    expect(
+      screen.getByText(
+        "Activa el Plan Agencia PRO por transferencia SPEI o con tarjeta para retomar tu operación al instante, sin perder ningún dato.",
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    subscription = {
+      ...baseSubscription(),
+      trialExpired: true,
+      isReadOnly: true,
+      stripePaymentLink: null,
+      speiDetails: null,
+    };
+    render(<SubscriptionTab />);
+    expect(
+      screen.getByText(
+        "Activa el Plan Agencia PRO para retomar tu operación al instante, sin perder ningún dato.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("va debajo de las métricas y antes del pie de datos protegidos", () => {
+    subscription = speiOnly();
+    render(<SubscriptionTab />);
+
+    const metrics = screen.getByText("Valor obtenido en tu prueba");
+    const heading = screen.getByText("¿Qué pasa al terminar tu prueba?");
+    const footer = screen.getByText(/Tus datos están protegidos/);
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(metrics, heading)).toBe(true);
+    expect(follows(heading, footer)).toBe(true);
+    expect(footer.closest("div")).toHaveClass("mt-auto", "border-t", "border-slate-100", "pt-4");
   });
 });
 
