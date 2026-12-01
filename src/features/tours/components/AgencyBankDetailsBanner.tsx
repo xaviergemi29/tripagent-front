@@ -40,22 +40,32 @@ export function AgencyBankDetailsBanner({
           </div>
           <div className="flex flex-col">
             <span className="text-xs leading-snug font-bold tracking-wide text-slate-800 uppercase">
-              Datos bancarios oficiales de tu agencia
+              {hasBankData
+                ? "Datos bancarios oficiales de tu agencia"
+                : "Datos bancarios para transferencia"}
             </span>
-            <span className="text-[10px] font-semibold tracking-wider text-indigo-500 uppercase">
-              (Configurados en Ajustes)
-            </span>
+            {hasBankData && (
+              <span className="text-[10px] font-semibold tracking-wider text-indigo-500 uppercase">
+                (Configurados en Ajustes)
+              </span>
+            )}
           </div>
         </div>
 
-        <Link
-          href={settingsUrl}
-          className="group inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-indigo-600 transition-colors hover:text-indigo-800 hover:underline"
-        >
-          <Settings className="h-3.5 w-3.5 text-indigo-600 transition-transform duration-200 group-hover:rotate-45" />
-          <span>Editar en Configuración</span>
-          <ArrowRight className="h-3 w-3 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        {/* Sin cuentas no se ofrece salir: perdería lo capturado; "Configurar cuenta ahora" abre un modal.
+            Con cuentas, la edición se abre en otra pestaña para conservar el avance del formulario. */}
+        {hasBankData && (
+          <Link
+            href={settingsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-indigo-600 transition-colors hover:text-indigo-800 hover:underline"
+          >
+            <Settings className="h-3.5 w-3.5 text-indigo-600 transition-transform duration-200 group-hover:rotate-45" />
+            <span>Editar en Configuración</span>
+            <ArrowRight className="h-3 w-3 text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        )}
       </div>
 
       {hasBankData ? (

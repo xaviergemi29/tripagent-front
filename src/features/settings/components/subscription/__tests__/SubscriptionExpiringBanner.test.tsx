@@ -216,7 +216,7 @@ describe("Cierre durante la sesión", () => {
     render(<SubscriptionExpiringBanner />);
 
     const close = screen.getByRole("button", { name: "Cerrar aviso" });
-    expect(close).toHaveClass("min-h-9", "min-w-9", "p-2");
+    expect(close).toHaveClass("h-9", "w-9");
     expect(screen.getByRole("status")).toHaveClass("bg-amber-50");
   });
 

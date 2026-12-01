@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TourForm } from "../TourForm";
@@ -98,9 +98,9 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** Paso 1 (Excursión y Cupo) con los datos mínimos válidos, y "Siguiente". */
 async function completeStep1(user: User) {
-  await user.type(screen.getByLabelText("Nombre del Tour"), "Cascadas de Cuetzalan");
+  await user.type(screen.getByLabelText(/Nombre del Tour/), "Cascadas de Cuetzalan");
   fireEvent.change(screen.getByLabelText(/Fecha de Salida/), { target: { value: "2027-02-14" } });
-  await user.type(screen.getByLabelText(/Capacidad total del vehículo/), "20");
+  await user.type(screen.getByLabelText(/Capacidad total de la unidad/), "20");
   await user.click(nextButton());
   await screen.findByRole("button", { name: /Añadir Parada/ });
 }
@@ -109,12 +109,12 @@ async function completeStep1(user: User) {
 async function completeStep2(user: User) {
   await user.type(screen.getByPlaceholderText("Ej. Oxxo Tec, Veracruz"), "Plaza Central");
   await user.click(nextButton());
-  await screen.findByLabelText(/Precio Total por Pasajero/);
+  await screen.findByLabelText(/Precio total por pasajero/);
 }
 
 /** Paso 3 (Finanzas) con precio y Transferencia, y "Siguiente" hasta el último paso. */
 async function completeStep3(user: User) {
-  await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+  await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
   await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
   await user.click(nextButton());
   await screen.findByText("Resumen antes de guardar");
@@ -161,7 +161,7 @@ describe("TourForm — wizard de 4 pasos", () => {
     ]) {
       expect(screen.getByRole("button", { name: new RegExp(title) })).toBeDisabled();
     }
-    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del Tour/)).toBeInTheDocument();
     expect(
       screen.getByLabelText(new RegExp(TOUR_FORM_COPY.fields.description.replace(/[()]/g, "\\$&"))),
     ).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("TourForm — wizard de 4 pasos", () => {
     expect(screen.getByLabelText(/Lugares bloqueados para staff/)).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /Nacional/ })).toBeInTheDocument();
     // Los campos de otros pasos no se muestran.
-    expect(screen.queryByLabelText(/Precio Total por Pasajero/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Precio total por pasajero/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Anterior/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: TOUR_FORM_COPY.actions.reset })).toBeEnabled();
   });
@@ -181,7 +181,7 @@ describe("TourForm — wizard de 4 pasos", () => {
     await user.click(nextButton());
 
     expect(await screen.findByText(/al menos 5 caracteres/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del Tour/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Paso 1: Excursión y Cupo" })).toHaveAttribute(
       "aria-current",
       "step",
@@ -191,9 +191,9 @@ describe("TourForm — wizard de 4 pasos", () => {
   it("Enter en un campo de un paso intermedio valida el paso, no guarda", async () => {
     const user = userEvent.setup();
     render(<TourForm />);
-    await user.type(screen.getByLabelText("Nombre del Tour"), "Corto{Enter}");
+    await user.type(screen.getByLabelText(/Nombre del Tour/), "Corto{Enter}");
     expect(createTour).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del Tour/)).toBeInTheDocument();
   });
 
   it("los pasos completados se marcan y se puede volver a ellos desde la barra", async () => {
@@ -203,27 +203,34 @@ describe("TourForm — wizard de 4 pasos", () => {
 
     const step1 = screen.getByRole("button", { name: "Paso 1: Excursión y Cupo (completado)" });
     await user.click(step1);
-    expect(screen.getByLabelText("Nombre del Tour")).toHaveValue("Cascadas de Cuetzalan");
+    expect(screen.getByLabelText(/Nombre del Tour/)).toHaveValue("Cascadas de Cuetzalan");
 
     await user.click(nextButton());
     await user.click(screen.getByRole("button", { name: /Anterior/ }));
-    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del Tour/)).toBeInTheDocument();
   });
 
   it("Paso 2: llegada independiente explica que no hay paradas y pide el punto de reunión", async () => {
     const user = userEvent.setup();
     render(<TourForm />);
-    await completeStep1(user);
-
-    await user.click(screen.getByText("Hiking / Punto de encuentro"));
-    expect(
-      screen.getByText(/Con llegada independiente no hay paradas de transporte/),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Añadir Parada/ })).not.toBeInTheDocument();
-
-    await user.type(screen.getByPlaceholderText("Ej. Refugio 1, Parque Nacional"), "Refugio 1");
+    await user.type(screen.getByLabelText(/Nombre del Tour/), "Cascadas de Cuetzalan");
+    fireEvent.change(screen.getByLabelText(/Fecha de Salida/), { target: { value: "2027-02-14" } });
+    await user.click(screen.getByRole("radio", { name: /Hiking \/ Llegada independiente/ }));
+    await user.type(screen.getByLabelText(/Cupo máximo de participantes/), "20");
     await user.click(nextButton());
-    expect(await screen.findByLabelText(/Precio Total por Pasajero/)).toBeInTheDocument();
+
+    expect(await screen.findByText("2. Punto de Encuentro")).toBeInTheDocument();
+    expect(
+      screen.getByText(/aparecerán en el folleto público y en el pase de tus participantes/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Añadir Parada/ })).toBeInTheDocument();
+
+    await user.type(
+      screen.getByPlaceholderText("Ej. Caseta Parque Nacional Cofre de Perote"),
+      "Refugio 1",
+    );
+    await user.click(nextButton());
+    expect(await screen.findByLabelText(/Precio total por pasajero/)).toBeInTheDocument();
   });
 
   it("Paso 4: muestra el resumen del tour antes de guardar", async () => {
@@ -247,7 +254,7 @@ describe("TourForm — finanzas", () => {
     await goToFinance(user);
     expect(screen.queryByText("El precio debe ser mayor a 0")).not.toBeInTheDocument();
 
-    const price = screen.getByLabelText(/Precio Total por Pasajero/);
+    const price = screen.getByLabelText(/Precio total por pasajero/);
     fireEvent.change(price, { target: { value: "100" } });
     fireEvent.change(price, { target: { value: "" } });
     expect(await screen.findByText("El precio debe ser mayor a 0")).toBeInTheDocument();
@@ -257,7 +264,7 @@ describe("TourForm — finanzas", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     const staff = screen.getByLabelText(/Lugares bloqueados para staff/) as HTMLInputElement;
-    const capacity = screen.getByLabelText(/Capacidad total del vehículo/) as HTMLInputElement;
+    const capacity = screen.getByLabelText(/Capacidad total de la unidad/) as HTMLInputElement;
     expect(staff.value).toBe("");
     fireEvent.change(staff, { target: { value: "2" } });
     expect(staff.value).toBe("2");
@@ -274,19 +281,55 @@ describe("TourForm — finanzas", () => {
     expect(deposit.value).toBe("0.5");
   });
 
-  it("anticipo en $0: aviso destacado de que el cliente paga el 100%", async () => {
+  it("el aviso de anticipo cambia con $0, anticipo parcial y pago completo", async () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
 
-    const alert = screen.getByRole("alert", { name: "" });
-    expect(screen.getByText("Sin anticipo")).toBeInTheDocument();
-    expect(alert).toBeTruthy();
-    expect(screen.getByText(/el cliente pagará el 100% para asegurar lugares/)).toBeInTheDocument();
+    // $0: pago completo al apartar.
+    expect(screen.getByText("Sin anticipo (Pago completo al apartar)")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Al dejar el anticipo en \$0\.00 MXN, el cliente cubrirá el 100% del viaje para confirmar su lugar\./,
+      ),
+    ).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Anticipo/), { target: { value: "300" } });
-    expect(screen.queryByText("Sin anticipo")).not.toBeInTheDocument();
-    expect(screen.getByText(/y liquidará antes de salir/)).toBeInTheDocument();
+    // Parcial: aparta con el anticipo y liquida el resto.
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
+    fireEvent.change(screen.getByLabelText(/Anticipo por pasajero/), { target: { value: "300" } });
+    expect(screen.getByText("Apartado con anticipo")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /El cliente aparta con \$300\.00 MXN por persona y liquida los \$900\.00 MXN restantes antes del viaje\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Sin anticipo \(Pago completo/)).not.toBeInTheDocument();
+
+    // Igual al precio: 100% al apartar.
+    fireEvent.change(screen.getByLabelText(/Anticipo por pasajero/), { target: { value: "1200" } });
+    expect(screen.getByText("Anticipo igual al precio total")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /El cliente pagará el 100% \(\$1,200\.00 MXN\) desde el momento de apartar\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("los métodos de cobro se marcan como obligatorios y se explican", async () => {
+    const user = userEvent.setup();
+    render(<TourForm />);
+    await goToFinance(user);
+
+    expect(screen.getByText(/Métodos de cobro habilitados/)).toHaveTextContent("*");
+    expect(
+      screen.getByText(
+        "Selecciona al menos una opción. Tus viajeros la verán en su enlace de reserva.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Precio total por pasajero/)).toHaveAttribute(
+      "placeholder",
+      "0.00",
+    );
   });
 
   it("Transferencia muestra las cuentas bancarias de la agencia, con la tarjeta enmascarada", async () => {
@@ -300,15 +343,17 @@ describe("TourForm — finanzas", () => {
     expect(screen.getByText("Tarjeta •••• 5678")).toBeInTheDocument();
   });
 
-  it("Tarjeta muestra un aviso de advertencia destacado y Efectivo exige instrucciones", async () => {
+  it("Tarjeta muestra un aviso informativo azul y Efectivo exige instrucciones", async () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
 
     await user.click(screen.getByRole("checkbox", { name: "Tarjeta" }));
     expect(screen.queryByPlaceholderText("https://...")).not.toBeInTheDocument();
-    expect(screen.getByText("Pago con tarjeta")).toBeInTheDocument();
-    expect(screen.getByText(/te escribirán por WhatsApp/).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByText("Cobro con tarjeta habilitado")).toBeInTheDocument();
+    expect(
+      screen.getByText(/podrán escribirte por WhatsApp/).closest('[role="alert"]'),
+    ).not.toBeNull();
 
     await user.click(screen.getByRole("checkbox", { name: "Efectivo" }));
     expect(screen.getByPlaceholderText("Ej. Paga directo al abordar")).toBeInTheDocument();
@@ -321,7 +366,7 @@ describe("TourForm — finanzas", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
-    await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
     await user.click(nextButton());
 
     expect(await screen.findByText(/método de cobro/)).toBeInTheDocument();
@@ -383,11 +428,19 @@ describe("TourForm — guardar", () => {
     await fillValidTour(user);
     const pdf = new File(["%PDF"], "itinerario.pdf", { type: "application/pdf" });
     await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, pdf);
-    expect(screen.getByText("itinerario.pdf")).toBeInTheDocument();
+    expect(screen.getAllByText("itinerario.pdf").length).toBeGreaterThan(0);
 
+    // En el último paso "Limpiar formulario" no se ofrece (evita un clic junto a "Guardar").
+    expect(
+      screen.queryByRole("button", { name: TOUR_FORM_COPY.actions.reset }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Anterior/ }));
     await user.click(screen.getByRole("button", { name: TOUR_FORM_COPY.actions.reset }));
+    // Con cambios capturados pide confirmación antes de borrar.
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Limpiar formulario" }));
 
-    expect(screen.getByLabelText("Nombre del Tour")).toHaveValue("");
+    expect(screen.getByLabelText(/Nombre del Tour/)).toHaveValue("");
     expect(screen.getByRole("button", { name: /Paso 4: Instrucciones/ })).toBeDisabled();
   });
 });
@@ -397,7 +450,7 @@ describe("TourForm — 'Siguiente' en el Paso 3 nunca guarda", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
-    await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
     await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
 
     const next = nextButton();
@@ -414,7 +467,7 @@ describe("TourForm — 'Siguiente' en el Paso 3 nunca guarda", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
-    await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
     await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
     await user.click(nextButton());
     await screen.findByText("Resumen antes de guardar");
@@ -444,7 +497,7 @@ describe("TourForm — edición", () => {
     const user = userEvent.setup();
     render(<TourForm tour={savedTour()} />);
 
-    const title = screen.getByLabelText("Nombre del Tour");
+    const title = screen.getByLabelText(/Nombre del Tour/);
     await user.clear(title);
     await user.type(title, "Zacatlán y Chignahuapan");
     await openStep(user, 4);
@@ -537,7 +590,7 @@ describe("TourForm — edición", () => {
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Ej. 1 (guía)")).toBeInTheDocument();
 
-    const capacity = screen.getByLabelText(/Capacidad total del vehículo/);
+    const capacity = screen.getByLabelText(/Capacidad total de la unidad/);
     await user.clear(capacity);
     await user.type(capacity, "20");
     expect(
@@ -545,6 +598,38 @@ describe("TourForm — edición", () => {
         "La capacidad no puede superar los 14 asientos de la unidad asignada (Sprinter 14). Cambia primero el vehículo en el Centro de Control.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("con unidad asignada la modalidad no se puede cambiar y se explica por qué", () => {
+    render(
+      <TourForm
+        tour={savedTour({ vehicle: { id: "v1", name: "Sprinter 14", passengerSeats: 14 } })}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: /Hiking \/ Llegada independiente/ })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Tour con Transporte/ })).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Este tour ya tiene un vehículo asignado (Sprinter 14). No se puede cambiar a Llegada independiente.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("'Descartar cambios' aparece solo con cambios y restaura el tour guardado", async () => {
+    const user = userEvent.setup();
+    render(<TourForm tour={savedTour()} />);
+    expect(screen.queryByRole("button", { name: "Descartar cambios" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpiar formulario" })).not.toBeInTheDocument();
+
+    const title = screen.getByLabelText(/Nombre del Tour/);
+    const original = (title as HTMLInputElement).value;
+    await user.type(title, " editado");
+    await user.click(await screen.findByRole("button", { name: "Descartar cambios" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Descartar cambios" }));
+
+    expect(screen.getByLabelText(/Nombre del Tour/)).toHaveValue(original);
+    expect(screen.queryByRole("button", { name: "Descartar cambios" })).not.toBeInTheDocument();
   });
 
   it("409 MAX_CAPACITY_EXCEEDS_VEHICLE: vuelve al Paso 1 y marca la capacidad", async () => {
@@ -570,7 +655,7 @@ describe("TourForm — edición", () => {
         /La capacidad no puede superar los 14 asientos de la unidad asignada/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Nombre del Tour")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre del Tour/)).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -585,7 +670,7 @@ describe("TourForm — edición", () => {
     await openStep(user, 3);
 
     expect(screen.getByText(/Moneda y precio congelados/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Precio Total por Pasajero/)).toBeDisabled();
+    expect(screen.getByLabelText(/Precio total por pasajero/)).toBeDisabled();
     expect(screen.getByRole("radio", { name: /USD/ })).toBeDisabled();
     expect(screen.getByLabelText(/Anticipo por pasajero/)).toBeEnabled();
   });
@@ -615,7 +700,7 @@ describe("TourForm — edición", () => {
     ).toBeInTheDocument();
     await user.click(submitButton("Guardar Cambios"));
 
-    expect(await screen.findByLabelText(/Precio Total por Pasajero/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Precio total por pasajero/)).toBeInTheDocument();
     expect(updateTour).not.toHaveBeenCalled();
   });
 });
@@ -624,6 +709,27 @@ describe("TourForm — edición", () => {
 // transferencia, sin sacarlo del formulario; solo transferencia sin CLABE no se puede guardar.
 describe("TourForm — transferencia sin CLABE en la agencia", () => {
   const AGENCY_WITHOUT_CLABE = { bankAccounts: [] };
+
+  it("sin cuentas no hay enlace de salida a Configuración; con cuentas abre en otra pestaña", async () => {
+    agencyData = AGENCY_WITHOUT_CLABE;
+    const user = userEvent.setup();
+    const { unmount } = render(<TourForm />);
+    await goToFinance(user);
+    await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
+    expect(screen.getByText("Datos bancarios para transferencia")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Editar en Configuración/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Configurados en Ajustes/i)).not.toBeInTheDocument();
+    unmount();
+
+    agencyData = AGENCY_WITH_CLABE;
+    render(<TourForm />);
+    await goToFinance(user);
+    await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
+    const link = screen.getByRole("link", { name: /Editar en Configuración/ });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Datos bancarios oficiales de tu agencia")).toBeInTheDocument();
+  });
 
   it("avisa debajo de Transferencia y abre el modal sin perder lo capturado", async () => {
     agencyData = AGENCY_WITHOUT_CLABE;
@@ -640,10 +746,13 @@ describe("TourForm — transferencia sin CLABE en la agencia", () => {
 
     await user.click(screen.getByRole("button", { name: "Configurar cuenta ahora" }));
     expect(await screen.findByText("Agregar cuenta bancaria")).toBeInTheDocument();
+    // Sin errores antes de interactuar (el foco automático no marca el campo en rojo).
+    expect(screen.getByLabelText("Banco *")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByText(/obligatorio/i)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Banco *"), "BBVA");
     await user.type(screen.getByLabelText("Titular de la cuenta *"), "Bruji Tours SA");
     await user.type(screen.getByLabelText("CLABE interbancaria *"), "012 180 001234567891");
-    await user.click(screen.getByRole("button", { name: "Guardar cuenta" }));
+    await user.click(screen.getByRole("button", { name: "Guardar cuenta bancaria" }));
 
     await waitFor(() => expect(saveBankAccount).toHaveBeenCalledTimes(1));
     expect(saveBankAccount.mock.calls[0]?.[0]).toEqual({
@@ -655,7 +764,7 @@ describe("TourForm — transferencia sin CLABE en la agencia", () => {
     expect(createTour).not.toHaveBeenCalled(); // el modal no envía el formulario del tour
     await user.keyboard("{Escape}");
     await openStep(user, 1);
-    expect(screen.getByLabelText("Nombre del Tour")).toHaveValue("Cascadas de Cuetzalan");
+    expect(screen.getByLabelText(/Nombre del Tour/)).toHaveValue("Cascadas de Cuetzalan");
   });
 
   it("solo transferencia y sin CLABE: no avanza del Paso 3 y explica qué hacer", async () => {
@@ -663,17 +772,15 @@ describe("TourForm — transferencia sin CLABE en la agencia", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
-    await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
     await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
     await user.click(nextButton());
 
+    // Un solo aviso (banner ámbar con "Configurar cuenta ahora"), sin repetir el error en rojo.
     expect(
-      (
-        await screen.findAllByText(
-          "Activa pago en efectivo o agrega tu CLABE para que tus clientes sepan cómo apartar",
-        )
-      ).length,
-    ).toBeGreaterThan(0);
+      await screen.findByText(/Aún no has configurado tu cuenta bancaria/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Configurar cuenta ahora" })).toBeInTheDocument();
     expect(screen.queryByText("Resumen antes de guardar")).not.toBeInTheDocument();
   });
 
@@ -683,7 +790,7 @@ describe("TourForm — transferencia sin CLABE en la agencia", () => {
     const user = userEvent.setup();
     render(<TourForm />);
     await goToFinance(user);
-    await user.type(screen.getByLabelText(/Precio Total por Pasajero/), "1200");
+    await user.type(screen.getByLabelText(/Precio total por pasajero/), "1200");
     await user.click(screen.getByRole("checkbox", { name: "Transferencia" }));
     await user.click(screen.getByRole("checkbox", { name: "Efectivo" }));
     await user.type(

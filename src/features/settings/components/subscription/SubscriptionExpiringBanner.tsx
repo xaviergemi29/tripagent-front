@@ -128,7 +128,7 @@ export function SubscriptionExpiringBanner() {
   return (
     <div
       role="status"
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-3 border-b border-l-4 border-amber-200 border-l-amber-400 bg-amber-50 px-4 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:items-center md:px-6"
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:items-center md:px-6"
     >
       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
       <p className="text-sm wrap-break-word text-amber-900">
@@ -137,7 +137,7 @@ export function SubscriptionExpiringBanner() {
       <Button
         variant="ghost"
         size="icon"
-        className="-mt-2 -mr-2 min-h-9 min-w-9 shrink-0 p-2 text-amber-700 hover:bg-amber-100 hover:text-amber-900 sm:order-4 sm:mt-0 sm:mr-0"
+        className="-my-1.5 -mr-2 h-9 w-9 shrink-0 text-amber-700 hover:bg-amber-100 hover:text-amber-900 sm:order-4 sm:my-0 sm:mr-0"
         onClick={handleDismiss}
         aria-label="Cerrar aviso"
       >

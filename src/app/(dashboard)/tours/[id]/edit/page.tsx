@@ -88,16 +88,13 @@ function EditTourContent() {
             </Link>
           </Button>
           <span className="mx-2 text-slate-300">/</span>
+          <span className="text-sm font-medium text-slate-700">Editar Tour</span>
         </div>
       </div>
 
-      <div className="container mx-auto flex justify-center px-4 py-6">
+      <div className="container mx-auto flex justify-center px-4 pt-6 pb-10">
         <div className="w-full max-w-3xl space-y-6">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900">
-              Editar Tour: {tour.title}
-            </h2>
-          </div>
+          <h1 className="sr-only">Editar Tour: {tour.title}</h1>
           <TourForm tour={tour} />
         </div>
       </div>

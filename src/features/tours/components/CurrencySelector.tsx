@@ -121,9 +121,7 @@ export function CurrencySelector({ disabled = false }: CurrencySelectorProps) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-800">
-                  USD ($) — Dólares Estadounidenses
-                </span>
+                <span className="text-xs font-bold text-slate-800">USD ($) — Dólares</span>
               </div>
               <p className="mt-0.5 text-[11px] text-slate-500">Destinos internacionales y aéreos</p>
             </div>

@@ -35,7 +35,7 @@ describe("TourSummaryView", () => {
   it("muestra los datos completos", () => {
     renderView();
     const card = screen.getByRole("region", { name: "Resumen antes de guardar" });
-    expect(card).toHaveTextContent("• Paso 4 de 4");
+    expect(card).toHaveTextContent("Verificación final");
     expect(card).toHaveTextContent("Cascadas de Cuetzalan");
     expect(card).toHaveTextContent("Destino Nacional (México)");
     expect(card).toHaveTextContent("Sábado, 14 de febrero");
@@ -89,16 +89,29 @@ describe("TourSummaryView", () => {
       boardingPoints: [{ location: "Refugio 1", time: "08:00" }],
     });
     const card = screen.getByRole("region");
-    expect(card).toHaveTextContent("llegada independiente");
-    expect(card).toHaveTextContent("Punto de reunión");
+    expect(card).toHaveTextContent("Punto de encuentro y hora de cita");
+    expect(card).toHaveTextContent("de reunión");
     expect(card).toHaveTextContent("Refugio 1");
     expect(card).not.toHaveTextContent(/paradas\)/);
+  });
+
+  it("staff en singular y folleto: archivo nuevo o ya cargado", () => {
+    const { rerender } = renderView({ staffSeats: 1, brochureFileName: "itinerario.pdf" });
+    expect(screen.getByRole("region")).toHaveTextContent("1 asiento para staff");
+    expect(screen.getByText("itinerario.pdf")).toBeInTheDocument();
+    expect(screen.getByRole("region")).not.toHaveTextContent("Sin folleto PDF adjunto");
+
+    rerender(<TourSummaryView {...baseProps} staffSeats={1} hasSavedBrochure />);
+    expect(screen.getByText("Folleto PDF cargado")).toBeInTheDocument();
   });
 
   it("sin nombre y sin instrucciones", () => {
     renderView({ title: "  ", postPaymentInstructions: " " });
     expect(screen.getByText("Sin nombre asignado")).toBeInTheDocument();
-    expect(screen.queryByText(/Instrucciones post-pago/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Sin instrucciones específicas (aplican políticas generales)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sin folleto PDF adjunto")).toBeInTheDocument();
   });
 
   it("regreso el mismo día e internacional con USD", () => {

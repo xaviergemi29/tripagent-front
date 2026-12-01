@@ -62,7 +62,10 @@ function BankAccountForm({
   const isPending = createMutation.isPending || updateMutation.isPending;
   const form = useForm<BankAccountFormInput, unknown, BankAccountInput>({
     resolver: zodResolver(bankAccountFormSchema),
-    mode: "onTouched",
+    // Sin errores al abrir (el foco automático del primer campo no debe marcarlo en rojo): se
+    // valida al guardar y, desde ahí, en cada cambio.
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     // Una cuenta migrada puede traer banco o titular vacíos: al editarla se exigen.
     defaultValues: {
       bankName: account?.bankName ?? "",
@@ -166,16 +169,27 @@ function BankAccountForm({
           </p>
         ) : (
           <p className="text-xs text-slate-500">
-            Se muestra en el enlace de reserva; nunca se imprime en el estado de cuenta PDF.
+            Se muestra en el enlace de reserva, en el estado de cuenta PDF y en el mensaje de
+            WhatsApp.
           </p>
         )}
       </div>
 
       <DialogFooter className="gap-2 sm:gap-0">
-        <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isPending}
+          className="h-11 sm:h-10"
+        >
           Cancelar
         </Button>
-        <Button type="submit" disabled={isPending}>
+        <Button
+          type="submit"
+          disabled={isPending}
+          className="h-11 bg-indigo-600 font-semibold text-white hover:bg-indigo-700 sm:h-10"
+        >
           {isPending ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Guardando...
@@ -183,7 +197,7 @@ function BankAccountForm({
           ) : account ? (
             "Guardar cambios"
           ) : (
-            "Guardar cuenta"
+            "Guardar cuenta bancaria"
           )}
         </Button>
       </DialogFooter>

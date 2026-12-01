@@ -39,7 +39,7 @@ const BUTTON_SIZE = "h-11 w-full sm:h-10 sm:w-auto";
 const CONFIRM_VARIANT_CLASSES = {
   default: "",
   indigo: "bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-600",
-  destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+  destructive: "bg-destructive text-white hover:bg-destructive/90",
 } as const;
 
 export function ConfirmDialog({

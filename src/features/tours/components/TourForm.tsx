@@ -13,10 +13,12 @@ import {
   CalendarRange,
   FileText,
   Loader2,
+  RotateCcw,
   Save,
   Wallet,
 } from "lucide-react";
 import { Stepper, type StepperStep } from "@/components/ui/stepper";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import { TOUR_FORM_COPY } from "../constants/copy";
 import { Button } from "@/components/ui/button";
@@ -48,7 +50,11 @@ import { TourBoardingSection } from "./form-sections/TourBoardingSection";
 import { TourAssetSection } from "./form-sections/TourAssetSection";
 import { TourFinanceSection } from "./form-sections/TourFinanceSection";
 import { TourInstructionsField } from "./form-sections/TourInstructionsField";
-import { CONFLICT_CODE, DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
+import {
+  CONFLICT_CODE,
+  DEFAULT_CURRENCY,
+  TOUR_MODALITY,
+} from "@/shared/constants/domain.constants";
 import { isApiError } from "@/lib/api-error";
 import type { ApiError } from "@/lib/api-client";
 import { ReleaseStaffSeatsDialog } from "./ReleaseStaffSeatsDialog";
@@ -56,7 +62,7 @@ import { TourSummary } from "./form-sections/TourSummary";
 import {
   TOUR_FORM_LAST_STEP,
   TOUR_FORM_STEP_FIELDS,
-  TOUR_FORM_STEP_TITLES,
+  getTourFormStepTitles,
   findFirstStepWithError,
   hasPaymentMethodsIssue,
 } from "../utils/tour-form-steps.util";
@@ -70,10 +76,11 @@ interface TourFormProps {
 const SAVE_ARMING_DELAY_MS = 600;
 
 const STEP_ICONS = [CalendarRange, Bus, Wallet, FileText];
-const TOUR_FORM_STEPS: StepperStep[] = TOUR_FORM_STEP_TITLES.map((title, index) => ({
-  title,
-  icon: STEP_ICONS[index],
-}));
+const buildTourFormSteps = (transportModality?: string | null): StepperStep[] =>
+  getTourFormStepTitles(transportModality).map((title, index) => ({
+    title,
+    icon: STEP_ICONS[index],
+  }));
 
 export function TourForm({ tour }: TourFormProps) {
   const isEditing = !!tour;
@@ -158,10 +165,19 @@ export function TourForm({ tour }: TourFormProps) {
 
   // `useWatch` (no `form.watch`): compatible con el React Compiler. Solo los campos que disparan
   // validaciones cruzadas; la sección de finanzas observa los suyos.
-  const [depositValue, price, departureDateTime, returnDate, maxCapacity] = useWatch({
-    control: form.control,
-    name: ["depositPerPerson", "price", "departureDateTime", "returnDate", "maxCapacity"],
-  });
+  const [depositValue, price, departureDateTime, returnDate, maxCapacity, transportModality] =
+    useWatch({
+      control: form.control,
+      name: [
+        "depositPerPerson",
+        "price",
+        "departureDateTime",
+        "returnDate",
+        "maxCapacity",
+        "transportModality",
+      ],
+    });
+  const tourFormSteps = buildTourFormSteps(transportModality);
   const depositPerPerson = depositValue || 0;
   const [acceptsBankTransfer] = useWatch({ control: form.control, name: ["acceptsBankTransfer"] });
 
@@ -208,8 +224,38 @@ export function TourForm({ tour }: TourFormProps) {
     }
   }, [tour, form]);
 
-  // "Limpiar" también regresa el folleto a su estado inicial (vive fuera del formulario).
+  // Respaldo no destructivo al alternar modalidad: el staff capturado para "con transporte"
+  // se respalda en un ref y vuelve si la persona regresa a esa modalidad.
+  const stashedStaffCapacityRef = useRef(0);
+  const [hasStashedData, setHasStashedData] = useState(false);
+
+  const handleModalityChange = (next: TourInput["transportModality"]): void => {
+    const current = form.getValues("transportModality") ?? TOUR_MODALITY.TRANSPORT_INCLUDED;
+    if (next === current) return;
+    const dirtyOptions = { shouldDirty: true, shouldValidate: true } as const;
+    if (next === TOUR_MODALITY.INDEPENDENT_ACCESS) {
+      // Las paradas se conservan (un hiking también puede tener más de un punto); solo el staff
+      // se respalda, porque sin vehículo no hay lugares que bloquear.
+      const staff = Number(form.getValues("staffCapacity")) || 0;
+      stashedStaffCapacityRef.current = staff;
+      form.setValue("staffCapacity", 0, dirtyOptions);
+      setHasStashedData(staff > 0);
+    } else {
+      const staff = stashedStaffCapacityRef.current;
+      const max = Number(form.getValues("maxCapacity")) || 0;
+      if (staff > 0 && staff < max) form.setValue("staffCapacity", staff, dirtyOptions);
+      stashedStaffCapacityRef.current = 0;
+      setHasStashedData(false);
+    }
+    form.setValue("transportModality", next, dirtyOptions);
+  };
+
+  // "Limpiar formulario" (alta) con confirmación si ya hay cambios; "Descartar cambios" (edición)
+  // restaura los datos del tour guardado. En ambos casos el folleto vuelve a su estado inicial.
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const handleReset = (): void => {
+    stashedStaffCapacityRef.current = 0;
+    setHasStashedData(false);
     form.reset();
     setBrochureFile(null);
     setExistingBrochure(initialBrochureUrl);
@@ -230,6 +276,7 @@ export function TourForm({ tour }: TourFormProps) {
       const paymentIssue = hasPaymentMethodsIssue(tourFormSchema, form.getValues());
       if (paymentIssue) {
         form.setError("root.paymentMethods", { type: "custom", message: paymentIssue });
+        toast.error("Revisa los métodos de cobro", { description: paymentIssue });
         isStepValid = false;
       } else {
         form.clearErrors("root.paymentMethods");
@@ -241,6 +288,7 @@ export function TourForm({ tour }: TourFormProps) {
     setCurrentStep((step) => Math.min(step + 1, TOUR_FORM_LAST_STEP));
   };
 
+  const isFirstStep = currentStep === 0;
   const goToPreviousStep = (): void => setCurrentStep((step) => Math.max(step - 1, 0));
 
   // Desde la barra: pasos ya completados (o, al editar, cualquiera) para corregir datos.
@@ -355,16 +403,15 @@ export function TourForm({ tour }: TourFormProps) {
           <CardTitle className="text-2xl font-semibold text-slate-800">
             {isEditing ? "Modificar Configuración del Tour" : TOUR_FORM_COPY.title}
           </CardTitle>
-          <CardDescription className="text-base">
-            {isEditing
-              ? "Actualiza las fechas, logística de abordaje, cupos y condiciones de pago de esta excursión."
-              : TOUR_FORM_COPY.description}
-          </CardDescription>
+          <CardDescription className="text-base">{TOUR_FORM_COPY.description}</CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-6 px-6 pt-6 sm:px-8">
+        <CardContent className="space-y-6 px-3.5 pt-4 sm:px-8 sm:pt-6">
+          <p className="text-xs font-medium text-slate-500 sm:hidden">
+            Paso {currentStep + 1} de {tourFormSteps.length}
+          </p>
           <Stepper
-            steps={TOUR_FORM_STEPS}
+            steps={tourFormSteps}
             currentStep={currentStep}
             completedSteps={completedSteps}
             isStepClickable={isStepClickable}
@@ -401,7 +448,12 @@ export function TourForm({ tour }: TourFormProps) {
               className="space-y-8"
             >
               {currentStep === 0 && (
-                <TourGeneralSection minDepartureDate={minDepartureDate} vehicle={assignedVehicle} />
+                <TourGeneralSection
+                  minDepartureDate={minDepartureDate}
+                  vehicle={assignedVehicle}
+                  onModalityChange={handleModalityChange}
+                  hasStashedData={hasStashedData}
+                />
               )}
               {currentStep === 1 && <TourBoardingSection />}
               {currentStep === 2 && (
@@ -423,74 +475,121 @@ export function TourForm({ tour }: TourFormProps) {
                     setExistingBrochure={setExistingBrochure}
                     isProcessing={isProcessing}
                   />
-                  <TourSummary />
+                  <TourSummary
+                    brochureFileName={brochureFile?.name ?? null}
+                    hasSavedBrochure={existingBrochure !== null && brochureFile === null}
+                  />
                 </>
               )}
             </form>
           </FormProvider>
         </CardContent>
 
-        <CardFooter className="flex flex-col-reverse justify-end gap-3 rounded-b-xl border-t border-slate-200 bg-slate-50/80 px-6 pt-5 pb-6 sm:flex-row sm:items-center sm:px-8">
+        {/* Móvil, Paso 1: columna (Siguiente arriba, secundaria debajo). Pasos 2-4: cuadrícula
+            Anterior | primaria y la secundaria debajo. Escritorio: Anterior a la izquierda y la
+            secundaria + primaria SIEMPRE a la derecha (también en el Paso 1, sin Anterior). */}
+        <CardFooter
+          className={`gap-3 rounded-b-xl border-t border-slate-200/80 bg-slate-50/80 px-4 pt-5 pb-6 sm:flex sm:flex-row sm:items-center sm:justify-between sm:px-8 ${
+            isFirstStep ? "flex flex-col" : "grid grid-cols-[1fr_1.35fr]"
+          }`}
+        >
           {/* En el último paso explica por qué "Guardar" está deshabilitado. */}
           {currentStep === TOUR_FORM_LAST_STEP &&
             !form.formState.isValid &&
             (isEditing || form.formState.isDirty) && (
               <p
                 role="status"
-                className="flex items-center gap-1.5 text-xs font-medium text-amber-700 sm:mr-auto"
+                className="col-span-2 row-start-1 flex items-center gap-1.5 text-xs font-medium text-amber-700 sm:mr-4"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 Completa o corrige los campos marcados para poder guardar.
               </p>
             )}
-          {currentStep > 0 && (
+          {!isFirstStep && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={goToPreviousStep}
               disabled={isProcessing}
-              className="sm:mr-auto"
+              className="col-start-1 row-start-2 h-11 w-full font-semibold sm:h-10 sm:w-auto"
             >
               <ArrowLeft className="mr-1.5 h-4 w-4" /> Anterior
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={handleReset} disabled={isProcessing}>
-            {TOUR_FORM_COPY.actions.reset}
-          </Button>
-          {currentStep < TOUR_FORM_LAST_STEP ? (
-            <Button
-              // `key` distinto del de "Guardar": React no reutiliza el mismo <button> cambiándole
-              // el `type`, así el clic que avanza nunca activa el envío nativo del formulario.
-              key="next-step"
-              type="button"
-              onClick={() => void goToNextStep()}
-              className="flex h-11 min-w-[140px] items-center gap-2 rounded-xl bg-indigo-600 px-6 font-semibold text-white shadow-sm hover:bg-indigo-700"
-            >
-              Siguiente <ArrowRight className="h-4 w-4" />
-            </Button>
-          ) : (
-            <Button
-              key="save-tour"
-              type="submit"
-              form="tour-form"
-              // Solo mientras guarda: con un error en otro paso, el clic lleva a ese paso (onInvalid).
-              disabled={isProcessing}
-              className="flex h-11 min-w-[140px] items-center gap-2 rounded-xl bg-indigo-600 px-6 font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.99] disabled:bg-slate-300 disabled:text-slate-500"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Guardando...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />{" "}
-                  {isEditing ? "Guardar Cambios" : TOUR_FORM_COPY.actions.submit}
-                </>
-              )}
-            </Button>
-          )}
+          <div
+            className={
+              isFirstStep
+                ? "flex w-full flex-col-reverse gap-2.5 sm:ml-auto sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-3"
+                : "contents sm:ml-auto sm:flex sm:items-center sm:gap-3"
+            }
+          >
+            {(isEditing ? form.formState.isDirty : currentStep < TOUR_FORM_LAST_STEP) && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsResetConfirmOpen(true)}
+                disabled={isProcessing}
+                className={`sm:h-10 sm:w-auto sm:border sm:border-slate-200 sm:bg-white sm:text-sm sm:text-slate-700 ${
+                  isFirstStep
+                    ? "h-10 w-full border border-slate-200 bg-white text-sm text-slate-700"
+                    : "col-span-2 row-start-3 h-9 justify-self-center text-xs text-slate-500"
+                }`}
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {isEditing ? TOUR_FORM_COPY.actions.discard : TOUR_FORM_COPY.actions.reset}
+              </Button>
+            )}
+            {currentStep < TOUR_FORM_LAST_STEP ? (
+              <Button
+                // `key` distinto del de "Guardar": React no reutiliza el mismo <button> cambiándole
+                // el `type`, así el clic que avanza nunca activa el envío nativo del formulario.
+                key="next-step"
+                type="button"
+                onClick={() => void goToNextStep()}
+                className={`flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm hover:bg-indigo-700 sm:h-10 sm:w-auto sm:min-w-[140px] sm:px-6 ${
+                  isFirstStep ? "" : "col-start-2 row-start-2"
+                }`}
+              >
+                Siguiente <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                key="save-tour"
+                type="submit"
+                form="tour-form"
+                // Solo mientras guarda: con un error en otro paso, el clic lleva a ese paso (onInvalid).
+                disabled={isProcessing}
+                className="col-start-2 row-start-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.99] disabled:bg-slate-300 disabled:text-slate-500 sm:h-10 sm:w-auto sm:min-w-[140px] sm:px-6"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Guardando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />{" "}
+                    {isEditing ? "Guardar Cambios" : TOUR_FORM_COPY.actions.submit}
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </CardFooter>
       </Card>
+
+      <ConfirmDialog
+        isOpen={isResetConfirmOpen}
+        onOpenChange={setIsResetConfirmOpen}
+        title={isEditing ? "¿Descartar los cambios?" : "¿Limpiar el formulario?"}
+        description={
+          isEditing
+            ? "Se restaurarán los datos guardados del tour."
+            : "Se borrarán todos los datos capturados y volverás al Paso 1."
+        }
+        confirmText={isEditing ? "Descartar cambios" : "Limpiar formulario"}
+        isDestructive
+        onConfirm={handleReset}
+      />
 
       {staffConflict && (
         <ReleaseStaffSeatsDialog

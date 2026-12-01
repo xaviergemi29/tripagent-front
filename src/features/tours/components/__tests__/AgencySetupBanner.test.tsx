@@ -8,9 +8,15 @@ vi.mock("@/features/settings/hooks/useAgency", () => ({
   useAgency: () => ({ data: agency }),
 }));
 
+let isReadOnly = false;
+vi.mock("@/features/settings/hooks/useSubscriptionAccess", () => ({
+  useSubscriptionAccess: () => ({ isReadOnly }),
+}));
+
 describe("AgencySetupBanner", () => {
   beforeEach(() => {
     agency = undefined;
+    isReadOnly = false;
   });
 
   it("sin cuentas bancarias: invita a completar la agencia con enlace a Configuración", () => {
@@ -18,9 +24,9 @@ describe("AgencySetupBanner", () => {
     render(<AgencySetupBanner />);
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Completa los datos de tu agencia (logo y cuenta para transferencias) para que tus estados de cuenta y enlaces de pago salgan listos para cobrar.",
+      "Registra tu cuenta bancaria (CLABE) y opcionalmente tu logotipo para que tus estados de cuenta y enlaces de pago salgan listos para cobrar.",
     );
-    expect(screen.getByRole("link", { name: "Configurar" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Configurar cuenta" })).toHaveAttribute(
       "href",
       "/settings?tab=agency",
     );
@@ -37,6 +43,13 @@ describe("AgencySetupBanner", () => {
         },
       ],
     };
+    render(<AgencySetupBanner />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("con la cuenta en Modo Solo Lectura no se muestra", () => {
+    agency = { bankAccounts: [] };
+    isReadOnly = true;
     render(<AgencySetupBanner />);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

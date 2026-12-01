@@ -84,7 +84,7 @@ export function Stepper({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "mx-2 h-0.5 flex-1 rounded-full",
+                    "mx-2 h-0.5 min-w-[16px] flex-1 rounded-full",
                     completedSteps.has(index) ? "bg-indigo-600" : "bg-slate-200",
                   )}
                 />

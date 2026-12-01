@@ -84,7 +84,7 @@ describe("Configuración → Agencia → Cuentas bancarias", () => {
     const dialog = await screen.findByRole("dialog", { name: "Agregar cuenta bancaria" });
 
     // Enviar vacío marca los obligatorios y no llama a la API.
-    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta" }));
+    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta bancaria" }));
     expect(await within(dialog).findByText("El banco es obligatorio")).toBeInTheDocument();
     expect(within(dialog).getByText("El titular es obligatorio")).toBeInTheDocument();
     expect(within(dialog).getByText(/exactamente 18 números/)).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe("Configuración → Agencia → Cuentas bancarias", () => {
       "012-180-00123456789-1",
     );
     await user.type(within(dialog).getByLabelText(/Número de tarjeta/), "4152 3134 1234 5678");
-    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta" }));
+    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta bancaria" }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post.mock.calls[0]![0]).toEqual({
@@ -204,7 +204,7 @@ describe("Configuración → Agencia → Cuentas bancarias", () => {
     await user.type(within(dialog).getByLabelText("Banco *"), "Nu");
     await user.type(within(dialog).getByLabelText("Titular de la cuenta *"), "Bruji Tours SA");
     await user.type(within(dialog).getByLabelText("CLABE interbancaria *"), account(1).clabeNumber);
-    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta" }));
+    await user.click(within(dialog).getByRole("button", { name: "Guardar cuenta bancaria" }));
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith("No se pudo agregar la cuenta bancaria", {

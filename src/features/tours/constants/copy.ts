@@ -1,6 +1,6 @@
 export const TOUR_FORM_COPY = {
   title: "Configurar Nuevo Tour",
-  description: "Define el itinerario, número de asientos, moneda base y pasarelas de cobranza.",
+  description: "Configura la modalidad, cupo, ubicación de salida y reglas de cobro de tu viaje.",
   fields: {
     title: {
       label: "Título del Tour",
@@ -36,7 +36,8 @@ export const TOUR_FORM_COPY = {
   confirmInstruction: "Instrucciones Post-Pago / Confirmación",
   actions: {
     submit: "Guardar Tour",
-    reset: "Limpiar",
+    reset: "Limpiar formulario",
+    discard: "Descartar cambios",
   },
   errors: {
     titleMinLength: "El título debe tener al menos 5 caracteres",

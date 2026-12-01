@@ -24,17 +24,12 @@ export default function NewTourPage() {
             </Link>
           </Button>
           <span className="mx-2 text-slate-300">/</span>
+          <span className="text-sm font-medium text-slate-700">Nuevo Tour</span>
         </div>
       </div>
-      <div className="container mx-auto flex justify-center px-4 py-6">
+      <div className="container mx-auto flex justify-center px-4 pt-6 pb-10">
         <div className="w-full max-w-3xl space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Nuevo Tour</h1>
-            <p className="mt-1 text-slate-500">
-              Organiza los detalles logísticos de tu tour, políticas de abordaje y las reglas de
-              pago para tus clientes.
-            </p>
-          </div>
+          <h1 className="sr-only">Nuevo Tour</h1>
 
           {/* Modo Solo Lectura por suscripción: redirige a Suscripción (2026-11-18). */}
           <WritableAccountGuard>

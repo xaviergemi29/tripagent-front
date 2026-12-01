@@ -14,6 +14,12 @@ export const TOUR_FORM_STEP_TITLES = [
 
 export const TOUR_FORM_LAST_STEP = TOUR_FORM_STEP_TITLES.length - 1;
 
+/** Títulos de los pasos; el 2 depende de la modalidad elegida en el Paso 1. */
+export const getTourFormStepTitles = (transportModality?: string | null): readonly string[] =>
+  TOUR_FORM_STEP_TITLES.map((title, index) =>
+    index === 1 && transportModality === "INDEPENDENT_ACCESS" ? "Punto de Encuentro" : title,
+  );
+
 export const TOUR_FORM_STEP_FIELDS = [
   [
     "title",
@@ -21,10 +27,11 @@ export const TOUR_FORM_STEP_FIELDS = [
     "destinationType",
     "departureDateTime",
     "returnDate",
+    "transportModality",
     "maxCapacity",
     "staffCapacity",
   ],
-  ["transportModality", "boardingPoints"],
+  ["boardingPoints"],
   [
     "currency",
     "price",

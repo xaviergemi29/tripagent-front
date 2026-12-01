@@ -3,7 +3,7 @@
 import { Controller, useFormContext, useFormState, useWatch } from "react-hook-form";
 import { useState, type ComponentProps } from "react";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
-import { AlertCircle, AlertTriangle, Info, Lock, Wallet } from "lucide-react";
+import { AlertCircle, Info, Lock, Wallet } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import type { AgencyOutput } from "@/features/settings/schemas/agency.schema";
-import { TRANSFER_WITHOUT_CLABE_ERROR, type TourInput } from "../../schemas/tour.schema";
+import { type TourInput } from "../../schemas/tour.schema";
 import { CurrencySelector } from "../CurrencySelector";
 import { AgencyBankDetailsBanner } from "../AgencyBankDetailsBanner";
 import { BankAccountQuickModal } from "@/features/settings/components/BankAccountQuickModal";
@@ -28,22 +28,32 @@ interface TourFinanceSectionProps {
   isRetryingAgency?: boolean;
 }
 
-/** Campo numérico de dinero (vacío ⇄ 0, ver `NumericInput`) con el código de divisa como prefijo. */
+/** Campo numérico de dinero (vacío ⇄ 0, ver `NumericInput`): "$" a la izquierda y la divisa a la derecha. */
 function MoneyInput({
   currency,
   ...inputProps
 }: { currency: string } & ComponentProps<typeof NumericInput>) {
   return (
     <div className="relative">
-      <div className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-xs font-bold text-slate-400">
-        $ {currency}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-bold text-slate-400"
+      >
+        $
       </div>
       <NumericInput
         min="0"
         step="any"
-        className="rounded-xl bg-white pl-14 text-base font-semibold text-slate-900 sm:text-sm"
+        placeholder="0.00"
+        className="h-11 rounded-xl bg-white pr-16 pl-8 text-base font-semibold text-slate-900 sm:h-10 sm:text-sm"
         {...inputProps}
       />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-xs font-bold text-slate-400"
+      >
+        {currency}
+      </div>
     </div>
   );
 }
@@ -71,18 +81,26 @@ export function TourFinanceSection({
   // `useFormState` (no `formState` del contexto): compatible con el React Compiler.
   const formState = useFormState({ control });
   // `useWatch` (no `watch`): compatible con el React Compiler.
-  const [selectedCurrency, acceptsBankTransfer, acceptsCreditCard, acceptsCash, depositValue] =
-    useWatch({
-      control,
-      name: [
-        "currency",
-        "acceptsBankTransfer",
-        "acceptsCreditCard",
-        "acceptsCash",
-        "depositPerPerson",
-      ],
-    });
-  const depositPerPerson = depositValue || 0;
+  const [
+    selectedCurrency,
+    acceptsBankTransfer,
+    acceptsCreditCard,
+    acceptsCash,
+    depositValue,
+    priceValue,
+  ] = useWatch({
+    control,
+    name: [
+      "currency",
+      "acceptsBankTransfer",
+      "acceptsCreditCard",
+      "acceptsCash",
+      "depositPerPerson",
+      "price",
+    ],
+  });
+  const depositPerPerson = Number(depositValue) || 0;
+  const priceTotal = Number(priceValue) || 0;
   const currency = selectedCurrency || DEFAULT_CURRENCY;
   // Misma condición que `buildTourFormSchema` (solo con los datos de la agencia ya cargados).
   const transferWithoutClabe =
@@ -91,6 +109,26 @@ export function TourFinanceSection({
     !!acceptsBankTransfer &&
     !acceptsCreditCard &&
     !acceptsCash;
+
+  const fmt = (value: number): string => formatCurrency(value, { currency });
+  // Sin anticipo mayor al precio (ese caso ya lo marca el campo en rojo): no hay aviso.
+  const depositBanner =
+    depositPerPerson === 0
+      ? {
+          title: "Sin anticipo (Pago completo al apartar)",
+          description: `Al dejar el anticipo en ${fmt(0)}, el cliente cubrirá el 100% del viaje para confirmar su lugar.`,
+        }
+      : priceTotal > 0 && depositPerPerson < priceTotal
+        ? {
+            title: "Apartado con anticipo",
+            description: `El cliente aparta con ${fmt(depositPerPerson)} por persona y liquida los ${fmt(priceTotal - depositPerPerson)} restantes antes del viaje.`,
+          }
+        : priceTotal > 0 && depositPerPerson === priceTotal
+          ? {
+              title: "Anticipo igual al precio total",
+              description: `El cliente pagará el 100% (${fmt(priceTotal)}) desde el momento de apartar.`,
+            }
+          : null;
 
   return (
     <div className="space-y-5 rounded-xl border border-indigo-100 bg-indigo-50/30 p-5 sm:p-6">
@@ -119,7 +157,7 @@ export function TourFinanceSection({
           render={({ field, fieldState }) => (
             <div className="space-y-1.5">
               <Label htmlFor="tour-price" className="text-xs font-bold text-slate-700">
-                Precio Total por Pasajero ({selectedCurrency}){" "}
+                Precio total por pasajero ({selectedCurrency}){" "}
                 <span className="text-red-500">*</span>
               </Label>
               <MoneyInput
@@ -165,55 +203,40 @@ export function TourFinanceSection({
                 onValueChange={field.onChange}
               />
 
-              {/* Error del anticipo o ayuda con lo que pagará el cliente hoy */}
+              {/* Error del anticipo (el aviso de lo que paga el cliente va en el banner de abajo) */}
               <div className="min-h-[24px] pt-1">
                 {fieldState.error ? (
                   <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {fieldState.error.message}
                   </p>
-                ) : (
-                  Number(depositPerPerson) > 0 && (
-                    <div className="flex items-start gap-1.5 text-[11px] leading-tight">
-                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span className="font-medium text-indigo-600">
-                        Pagará <strong>{formatCurrency(depositPerPerson, { currency })} hoy</strong>{" "}
-                        y liquidará antes de salir.
-                      </span>
-                    </div>
-                  )
-                )}
+                ) : null}
               </div>
             </div>
           )}
         />
       </div>
 
-      {/* Anticipo $0: el cliente paga todo para asegurar su lugar. Antes era una línea gris de 11 px
-          que los operadores no leían; ahora es un aviso destacado debajo de los precios. */}
-      {Number(depositPerPerson) === 0 && (
+      {/* Aviso según el anticipo capturado: qué pagará el cliente para apartar y cuánto liquida después. */}
+      {depositBanner && (
         <Alert className="border-sky-200 bg-sky-50 px-3.5 py-3 text-sky-950">
           <Info className="text-sky-600" />
-          <AlertTitle className="font-semibold text-sky-950">Sin anticipo</AlertTitle>
+          <AlertTitle className="font-semibold text-sky-950">{depositBanner.title}</AlertTitle>
           <AlertDescription className="text-sky-900">
-            <p>
-              En <strong>{formatCurrency(0, { currency })}</strong> el cliente pagará el 100% para
-              asegurar lugares.
-            </p>
+            <p>{depositBanner.description}</p>
           </AlertDescription>
         </Alert>
       )}
 
       <div className="space-y-3 pt-2">
-        <Label className="font-semibold text-slate-700">Métodos de cobro habilitados</Label>
+        <Label className="font-semibold text-slate-700">
+          Métodos de cobro habilitados <span className="text-red-500">*</span>
+        </Label>
+        <p className="text-xs text-slate-500">
+          Selecciona al menos una opción. Tus viajeros la verán en su enlace de reserva.
+        </p>
         {/* Solo transferencia y la agencia sin CLABE (OBS-038): el schema deshabilita "Guardar" y aquí
             se explica por qué en cuanto pasa (el error de raíz solo se dibuja al enviar). */}
-        {transferWithoutClabe && (
-          <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-red-500">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-            {TRANSFER_WITHOUT_CLABE_ERROR}
-          </p>
-        )}
         {formState.errors.root?.paymentMethods && !transferWithoutClabe && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-red-500">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -228,7 +251,7 @@ export function TourFinanceSection({
               control={control}
               render={({ field }) => (
                 <div
-                  className={`flex items-center rounded-lg border p-3 transition-colors ${field.value ? "border-indigo-200 bg-indigo-50" : "border-slate-200 bg-white"}`}
+                  className={`flex min-h-11 items-center rounded-lg border p-3 transition-colors ${field.value ? "border-indigo-200 bg-indigo-50" : "border-slate-200 bg-white"}`}
                 >
                   <Checkbox id={name} checked={field.value} onCheckedChange={field.onChange} />
                   <Label
@@ -269,13 +292,15 @@ export function TourFinanceSection({
 
           {/* Tarjeta sin enlace de pago (2026-11-22): el Magic Link ofrece contactar a la agencia. */}
           {acceptsCreditCard && (
-            <Alert className="border-amber-300 bg-amber-50 px-3.5 py-3 text-amber-950">
-              <AlertTriangle className="text-amber-600" />
-              <AlertTitle className="font-semibold text-amber-950">Pago con tarjeta</AlertTitle>
-              <AlertDescription className="text-amber-900">
+            <Alert className="rounded-xl border-blue-200/80 bg-blue-50/70 p-3.5 text-blue-950">
+              <Info className="text-blue-600" />
+              <AlertTitle className="font-semibold text-blue-950">
+                Cobro con tarjeta habilitado
+              </AlertTitle>
+              <AlertDescription className="text-blue-900">
                 <p>
-                  Tus viajeros verán la opción de pagar con tarjeta y te escribirán por WhatsApp
-                  para que les compartas cómo hacerlo.
+                  Tus viajeros verán esta opción y podrán escribirte por WhatsApp para coordinar el
+                  pago con tarjeta.
                 </p>
               </AlertDescription>
             </Alert>
@@ -291,7 +316,7 @@ export function TourFinanceSection({
                     htmlFor="tour-finance-instrucciones-para-efectivo"
                     className="text-sm font-semibold text-slate-700"
                   >
-                    Instrucciones para Efectivo
+                    Instrucciones para pago en efectivo <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     id="tour-finance-instrucciones-para-efectivo"
@@ -300,6 +325,7 @@ export function TourFinanceSection({
                     placeholder="Ej. Paga directo al abordar"
                     className="bg-white"
                   />
+                  <p className="text-[11px] text-slate-500">Mínimo 10 caracteres</p>
                   {fieldState.error && (
                     <p className="text-xs text-red-500">{fieldState.error.message}</p>
                   )}

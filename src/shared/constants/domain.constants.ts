@@ -148,6 +148,12 @@ export const DESTINATION_TYPE = {
   INTERNATIONAL: "INTERNATIONAL",
 } as const satisfies Record<string, DestinationType>;
 
+/** Modalidad del tour (`tours.transportModality`): `modality === TOUR_MODALITY.INDEPENDENT_ACCESS`. */
+export const TOUR_MODALITY = {
+  TRANSPORT_INCLUDED: "TRANSPORT_INCLUDED",
+  INDEPENDENT_ACCESS: "INDEPENDENT_ACCESS",
+} as const;
+
 // Rol de un pasajero dentro de su reserva. No es un enum de BD (allí es el booleano
 // `booking_passengers.isTitular`): es parte del contrato de la API (Centro de Control y
 // transferencia). Espejo de `tripagent-api/src/shared/constants/domain.constants.ts`.
