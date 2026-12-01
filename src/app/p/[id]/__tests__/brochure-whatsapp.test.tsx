@@ -20,7 +20,7 @@ const tour = (availability: Record<string, unknown>, phone: string | null = "+52
   title: "Zacatlán de las manzanas",
   currency: "MXN",
   transportModality: "TRANSPORT_INCLUDED",
-  durationHours: 12,
+  description: null,
   depositPerPerson: 500,
   price: 1200,
   departureDateTime: "2026-12-12",
@@ -90,5 +90,20 @@ describe("Folleto /p/[id]: mensaje de WhatsApp según el estado del tour", () =>
   it("sin teléfono de la agencia no se ofrece el WhatsApp", async () => {
     await renderPage(tour({ availableSeats: 0, isBookable: false }, null));
     expect(screen.queryByRole("link", { name: /Contactar asesor por WhatsApp/ })).toBeNull();
+  });
+});
+
+describe("Folleto público: 'Acerca de este viaje' (OBS-016)", () => {
+  it("con descripción, la muestra antes del precio", async () => {
+    await renderPage({ ...tour({}), description: "Visita guiada a las cascadas." });
+    const about = screen.getByRole("heading", { name: "Acerca de este viaje" });
+    expect(screen.getByText("Visita guiada a las cascadas.")).toBeInTheDocument();
+    const price = screen.getByText("Precio por Persona");
+    expect(about.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("con descripción null o vacía no dibuja la sección", async () => {
+    await renderPage({ ...tour({}), description: null });
+    expect(screen.queryByText("Acerca de este viaje")).not.toBeInTheDocument();
   });
 });

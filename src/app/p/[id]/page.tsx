@@ -13,6 +13,7 @@ import { TourSchedule } from "@/features/public-tours/components/TourSchedule";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BrochureDescription } from "@/features/public-tours/components/BrochureDescription";
 import { BrochureAvailability } from "@/features/public-tours/components/BrochureAvailability";
 import { BrochureCallToAction } from "@/features/public-tours/components/BrochureCallToAction";
 import { DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
@@ -135,6 +136,9 @@ export default async function PublicTourLanding({ params }: PublicTourLanding) {
           departureTime={firstBoardingTime}
         />
       </section>
+
+      {/* 2.1 ACERCA DE ESTE VIAJE (solo con descripción) */}
+      <BrochureDescription description={tour.description} />
 
       {/* 3. PRECIO Y ANTICIPO */}
       <section className="space-y-3 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">

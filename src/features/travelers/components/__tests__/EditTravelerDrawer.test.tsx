@@ -1,10 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EditTravelerDrawer } from "../EditTravelerDrawer";
 
 // Como en /travelers: el drawer empieza cerrado y se abre con un viajero. Debe cargar sus datos y
 // enviar lo editado (no los valores con los que se abrió).
+
+const toastError = vi.fn();
+vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
 
 const update = vi.fn<(...args: unknown[]) => Promise<object>>(async () => ({}));
 vi.mock("../../hooks/useTravelers", () => ({
@@ -129,5 +132,35 @@ describe("EditTravelerDrawer", () => {
     await user.click(screen.getByRole("button", { name: /Guardar Cambios/ }));
     expect(await screen.findByText("Correo electrónico inválido")).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("'Guardar Cambios' siempre está activo: con campos pendientes marca el error, avisa y se corrige en vivo (OBS-040)", async () => {
+    const user = userEvent.setup();
+    update.mockClear();
+    toastError.mockClear();
+    // Registro del apartado rápido: sin fecha de nacimiento.
+    const incomplete = { ...(traveler as object), birthDate: "" } as never;
+    render(<EditTravelerDrawer traveler={incomplete} isOpen onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Ana Torres");
+
+    // Sin errores al abrir y con el botón habilitado.
+    expect(screen.queryByText(/fecha de nacimiento/i, { selector: "p" })).not.toBeInTheDocument();
+    const save = screen.getByRole("button", { name: /Guardar Cambios/ });
+    expect(save).toBeEnabled();
+
+    await user.click(save);
+    expect(update).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith(
+      "Revisa los datos del viajero",
+      expect.objectContaining({ description: expect.any(String) }),
+    );
+    const error = await screen.findByRole("alert");
+    expect(error).toBeInTheDocument();
+    expect(save).toBeEnabled();
+
+    // Al corregir el campo, el error desaparece en vivo.
+    const birth = screen.getByLabelText(/Fecha de Nacimiento/);
+    await user.type(birth, "1990-05-29");
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
 });

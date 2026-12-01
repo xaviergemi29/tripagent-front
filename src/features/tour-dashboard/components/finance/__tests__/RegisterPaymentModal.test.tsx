@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterPaymentModal } from "../RegisterPaymentModal";
@@ -86,18 +86,28 @@ describe("RegisterPaymentModal", () => {
     expect(amount.value).toBe("5");
   });
 
-  it("un abono mayor al saldo pendiente no se envía y explica el tope (2026-11-17)", async () => {
+  it("un abono mayor al saldo pendiente explica el tope en vivo y deshabilita guardar (OBS-040)", async () => {
     const user = userEvent.setup();
     open("MXN"); // saldo pendiente $3,000
     const amount = await screen.findByLabelText(/Monto a abonar/);
+    const save = screen.getByRole("button", { name: /Guardar Abono/ });
+    await waitFor(() => expect(save).toBeEnabled());
+
     await user.clear(amount);
     await user.type(amount, "5000");
-    await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
 
     expect(
       await screen.findByText("El abono no puede superar el saldo pendiente de $3,000.00 MXN"),
     ).toBeInTheDocument();
+    expect(save).toBeDisabled();
     expect(createPayment).not.toHaveBeenCalled();
+
+    await user.clear(amount);
+    await user.type(amount, "2000");
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(
+      screen.queryByText("El abono no puede superar el saldo pendiente de $3,000.00 MXN"),
+    ).not.toBeInTheDocument();
   });
 
   it("corrección: admite hasta el monto anulado aunque el saldo aún no se haya recargado", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm, useFormState, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { getPassengerTypeAgeHint, getTodayInMexico } from "@/shared/utils/tour-date.util";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +16,10 @@ import { useUpdateTraveler } from "../hooks/useTravelers";
 import { editTravelerSchema, type EditTravelerFormInput } from "../schemas/traveler.schema";
 import type { TravelerInput, TravelerOutput } from "../schemas/traveler.schema";
 import { PASSENGER_TYPE } from "@/shared/constants/domain.constants";
+import {
+  FormFieldError,
+  scrollToFirstFormError,
+} from "@/features/external-registration/components/FormFieldError";
 import { PhoneField } from "@/components/shared/PhoneField";
 import { getPhoneCountryLabel, parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
 
@@ -41,9 +46,13 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
     storedWhatsapp.country,
   );
 
-  const { register, handleSubmit, setValue, trigger, control, reset } =
+  const { register, handleSubmit, setValue, getValues, trigger, control, reset } =
     useForm<EditTravelerFormInput>({
       resolver: zodResolver(editTravelerSchema),
+      // Validación progresiva (OBS-040): "Guardar Cambios" nunca se bloquea en silencio; los errores
+      // aparecen al tocar cada campo o al intentar guardar.
+      mode: "onTouched",
+      reValidateMode: "onChange",
       defaultValues: {
         passengerType: PASSENGER_TYPE.ADULT,
         whatsappCountry: storedWhatsapp.country,
@@ -64,12 +73,37 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
         : undefined,
     });
 
-  const { errors } = useFormState({ control });
+  const { errors, isSubmitting } = useFormState({ control });
   const watchPassengerType = useWatch({ control, name: "passengerType" });
   const watchBirthDate = useWatch({ control, name: "birthDate" });
   const ageHint = getPassengerTypeAgeHint(watchPassengerType, watchBirthDate);
   const whatsappCountry = useWatch({ control, name: "whatsappCountry" });
   const emergencyContactCountry = useWatch({ control, name: "emergencyContactCountry" });
+
+  // Al alternar Adulto / Niño solo se revalidan los campos que ya tienen valor o error: un campo
+  // vacío que la persona aún no toca no se marca en rojo.
+  const changePassengerType = (next: EditTravelerFormInput["passengerType"]): void => {
+    setValue("passengerType", next, { shouldDirty: true });
+    const fields = [
+      "fullName",
+      "birthDate",
+      "whatsappPhone",
+      "email",
+      "emergencyContactName",
+      "emergencyContactPhone",
+    ] as const;
+    const toRevalidate = fields.filter((name) => Boolean(errors[name]) || Boolean(getValues(name)));
+    if (toRevalidate.length > 0) void trigger(toRevalidate);
+  };
+
+  // Registros del apartado rápido pueden tener campos pendientes (fecha, contacto de emergencia):
+  // al guardar se marcan, se avisa y se lleva al primero.
+  const onInvalid = (): void => {
+    toast.error("Revisa los datos del viajero", {
+      description: "Hay campos obligatorios por completar o corregir.",
+    });
+    scrollToFirstFormError();
+  };
 
   const handleClose = (): void => {
     reset();
@@ -186,13 +220,16 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
         </div>
 
         {/* Formulario scrolleable */}
-        <form onSubmit={handleSubmit(onSubmit)} className="flex-1 space-y-5 overflow-y-auto p-6">
+        <form
+          onSubmit={handleSubmit(onSubmit, onInvalid)}
+          className="flex-1 space-y-5 overflow-y-auto p-6"
+        >
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-700">Categoría de Viajero *</label>
             <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
               <button
                 type="button"
-                onClick={() => setValue("passengerType", PASSENGER_TYPE.ADULT)}
+                onClick={() => changePassengerType(PASSENGER_TYPE.ADULT)}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-md py-2 text-xs font-semibold transition-all",
                   watchPassengerType === PASSENGER_TYPE.ADULT
@@ -204,7 +241,7 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
               </button>
               <button
                 type="button"
-                onClick={() => setValue("passengerType", PASSENGER_TYPE.CHILD)}
+                onClick={() => changePassengerType(PASSENGER_TYPE.CHILD)}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-md py-2 text-xs font-semibold transition-all",
                   watchPassengerType === PASSENGER_TYPE.CHILD
@@ -233,7 +270,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
             </Label>
             <Input id="edit-traveler-fullname" {...register("fullName")} />
             {errors.fullName && (
-              <p className="text-destructive text-xs">{errors.fullName.message}</p>
+              <FormFieldError className="text-destructive">
+                {errors.fullName.message}
+              </FormFieldError>
             )}
           </div>
 
@@ -257,7 +296,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
               className="appearance-none"
             />
             {errors.birthDate && (
-              <p className="text-destructive text-xs">{errors.birthDate.message}</p>
+              <FormFieldError className="text-destructive">
+                {errors.birthDate.message}
+              </FormFieldError>
             )}
             {/* Aviso, no bloquea: la edad no coincide con Adulto / Niño (2026-11-17). */}
             {ageHint && <p className="flex items-start gap-1 text-xs text-amber-700">{ageHint}</p>}
@@ -292,7 +333,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
               </p>
             )}
             {errors.whatsappPhone && (
-              <p className="text-destructive text-xs">{errors.whatsappPhone.message}</p>
+              <FormFieldError className="text-destructive">
+                {errors.whatsappPhone.message}
+              </FormFieldError>
             )}
           </div>
 
@@ -307,7 +350,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
                 type="email"
                 placeholder="correo@ejemplo.com"
               />
-              {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
+              {errors.email && (
+                <FormFieldError className="text-destructive">{errors.email.message}</FormFieldError>
+              )}
             </div>
           ) : (
             <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-500">
@@ -330,7 +375,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
                 {...register("emergencyContactName")}
               />
               {errors.emergencyContactName && (
-                <p className="text-destructive text-xs">{errors.emergencyContactName.message}</p>
+                <FormFieldError className="text-destructive">
+                  {errors.emergencyContactName.message}
+                </FormFieldError>
               )}
             </div>
             <div className="space-y-1.5">
@@ -353,7 +400,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
                 invalid={Boolean(errors.emergencyContactPhone)}
               />
               {errors.emergencyContactPhone && (
-                <p className="text-destructive text-xs">{errors.emergencyContactPhone.message}</p>
+                <FormFieldError className="text-destructive">
+                  {errors.emergencyContactPhone.message}
+                </FormFieldError>
               )}
             </div>
           </div>
@@ -370,8 +419,8 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
             Cancelar
           </Button>
           <Button
-            onClick={handleSubmit(onSubmit)}
-            disabled={isPending}
+            onClick={handleSubmit(onSubmit, onInvalid)}
+            disabled={isPending || isSubmitting}
             className="w-full bg-indigo-600 font-medium text-white shadow-xs hover:bg-indigo-700 sm:w-auto"
           >
             {isPending ? "Guardando..." : "Guardar Cambios"}

@@ -4,13 +4,14 @@ import { CURRENCIES, DEFAULT_CURRENCY } from "@/shared/constants/domain.constant
 export const publicTourOutputSchema = z.object({
   id: z.string(),
   title: z.string(),
+  /** Texto libre del operador (itinerario e inclusiones); la API envía `null` si está vacío (OBS-016). */
+  description: z.string().nullable().optional(),
   currency: z.enum(CURRENCIES).default(DEFAULT_CURRENCY),
   transportModality: z.string(),
-  durationHours: z.number(),
   depositPerPerson: z.number(),
   price: z.string().or(z.number()),
   departureDateTime: z.string(),
-  returnDate: z.string(),
+  returnDate: z.string().nullable(),
   brochureUrl: z.string().nullable(),
   boardingPoints: z.array(
     z.object({

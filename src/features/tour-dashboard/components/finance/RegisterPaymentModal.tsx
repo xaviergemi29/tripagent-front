@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch, Controller } from "react-hook-form";
+import { useForm, useFormState, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +72,8 @@ function RegisterPaymentForm({
   // el monto sale de los pesos y el tipo de cambio (RB-PAG-004), así que empieza vacío.
   const form = useForm<PaymentFormInput>({
     resolver: zodResolver(buildPaymentFormSchema({ isUSD })),
+    // Validación en vivo (OBS-040): un registro financiero no se guarda con datos inválidos.
+    mode: "onChange",
     defaultValues: {
       amount: correctionData ? correctionData.amount : isUSD ? 0 : balance,
       method: correctionData ? correctionData.method : PAYMENT_METHOD.TRANSFER,
@@ -86,6 +88,7 @@ function RegisterPaymentForm({
     control: form.control,
     name: ["amount", "collectedAmount", "exchangeRate"],
   });
+  const { isValid, isSubmitting } = useFormState({ control: form.control });
   const amountMXN = watchedMXN ?? 0;
   const exchangeRate = watchedRate ?? 0;
 
@@ -96,6 +99,20 @@ function RegisterPaymentForm({
     setIsAdjustingUSD(false);
     form.setValue("amount", convertMxnToUsd(nextMXN, nextRate) ?? 0, { shouldDirty: true });
   };
+
+  // Tope del monto (misma regla que valida `onSubmit` y la API): un reembolso, el saldo a reembolsar;
+  // un abono, el saldo pendiente (en una corrección, hasta el monto anulado). Se avisa en vivo.
+  const maxAmount = isRefund
+    ? balance
+    : correctionData
+      ? Math.max(balance, correctionData.amount)
+      : balance;
+  const limitError =
+    Number(amountUSD) > maxAmount + 0.005
+      ? isRefund
+        ? `El reembolso no puede superar ${formatCurrency(balance, { currency: tourCurrency })}`
+        : `El abono no puede superar el saldo pendiente de ${formatCurrency(maxAmount, { currency: tourCurrency })}`
+      : null;
 
   const onSubmit = (formData: PaymentFormInput): void => {
     // Un reembolso nunca supera el saldo a reembolsar (la API también lo valida).
@@ -181,14 +198,16 @@ function RegisterPaymentForm({
               </div>
             )}
           </div>
-          {isUSD && !fieldState.error && (
+          {isUSD && !fieldState.error && !limitError && (
             <p className="text-[11px] text-slate-400">
               Se calcula con los pesos y el tipo de cambio. Puedes ajustar los centavos antes de
               guardar.
             </p>
           )}
-          {fieldState.error && (
-            <p className="text-xs font-medium text-red-500">{fieldState.error.message}</p>
+          {(fieldState.error?.message ?? limitError) && (
+            <p role="alert" className="text-xs font-medium text-red-500">
+              {fieldState.error?.message ?? limitError}
+            </p>
           )}
         </div>
       )}
@@ -409,8 +428,10 @@ function RegisterPaymentForm({
                     )}
                   </div>
 
-                  {fieldState.error && (
-                    <p className="text-xs font-medium text-red-500">{fieldState.error.message}</p>
+                  {(fieldState.error?.message ?? limitError) && (
+                    <p role="alert" className="text-xs font-medium text-red-500">
+                      {fieldState.error?.message ?? limitError}
+                    </p>
                   )}
 
                   {canSubmitUSD && (
@@ -547,7 +568,9 @@ function RegisterPaymentForm({
         <Button
           type="submit"
           form="payment-form"
-          disabled={isPending || (isUSD && !canSubmitUSD)}
+          disabled={
+            isPending || isSubmitting || !isValid || Boolean(limitError) || (isUSD && !canSubmitUSD)
+          }
           className={`inline-flex min-w-[140px] items-center justify-center gap-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98] ${
             isRefund ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"
           }`}

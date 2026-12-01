@@ -97,10 +97,13 @@ export function PreBookingDialog({
     trigger,
     control,
     reset,
-    formState: { errors, isValid },
+    formState: { errors, isValid, isSubmitting },
   } = useForm<PreBookingFormInput>({
     resolver: zodResolver(createPreBookingFormSchema(seatsLeft)),
-    mode: "onChange",
+    // Validación progresiva (OBS-040): sin rojo antes de tocar cada campo; el botón sigue
+    // deshabilitado mientras el formulario no sea válido (RB-PUB-004).
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: emptyForm,
   });
 
@@ -391,6 +394,7 @@ export function PreBookingDialog({
                     id="pre-booking-adult-declaration"
                     checked={field.value === true}
                     onCheckedChange={(checked) => field.onChange(checked === true)}
+                    onBlur={field.onBlur}
                     disabled={isPending}
                     aria-invalid={!!fieldState.error}
                     className="mt-0.5"
@@ -436,7 +440,7 @@ export function PreBookingDialog({
           {/* Deshabilitado hasta que nombre, WhatsApp y lugares sean válidos (mismo schema Zod). */}
           <Button
             type="submit"
-            disabled={isPending || !isValid}
+            disabled={isPending || isSubmitting || !isValid}
             className="h-auto w-full rounded-2xl bg-indigo-600 px-4 py-3.5 text-base font-semibold text-white shadow-md transition-all hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? (
