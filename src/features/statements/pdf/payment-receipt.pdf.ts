@@ -18,6 +18,7 @@ import { formatPhoneForDisplay, toPhoneDigits } from "@/shared/utils/share-links
 import {
   formatAccountHolderForDisplay,
   formatBankNameForDisplay,
+  formatCardNumberForDisplay,
   formatClabeForDisplay,
 } from "@/shared/utils/bank-account.util";
 import {
@@ -74,6 +75,8 @@ export interface StatementPDFData {
       bankName: string;
       accountHolder: string;
       clabe: string;
+      /** Número de tarjeta (16 dígitos), opcional: se imprime como fila "Tarjeta" si existe. */
+      cardNumber?: string | null;
     }>;
     /**
      * Políticas generales de la agencia (Configuración → Políticas), texto libre ≤ 5000 caracteres.
@@ -855,12 +858,15 @@ export function createPaymentReceiptDocument(
   const isMultiAccount = bankAccounts.length > 1;
   const bankRowHeight = 5.6;
   const accountLabelHeight = isMultiAccount ? 5 : 0;
-  const accountBlockHeight = accountLabelHeight + 3 * bankRowHeight + 2.5;
-  const totalsHeight = 48;
-  const closingHeight = Math.max(
-    totalsHeight,
-    14.5 + bankAccounts.length * accountBlockHeight + 12,
+  const hasCard = (account: { cardNumber?: string | null }) => Boolean(account.cardNumber?.trim());
+  const getBlockHeight = (account: { cardNumber?: string | null }) =>
+    accountLabelHeight + (hasCard(account) ? 4 : 3) * bankRowHeight + 2.5;
+  const blockOffsets = bankAccounts.map((_, index) =>
+    bankAccounts.slice(0, index).reduce((sum, account) => sum + getBlockHeight(account), 0),
   );
+  const accountsHeight = bankAccounts.reduce((sum, account) => sum + getBlockHeight(account), 0);
+  const totalsHeight = 48;
+  const closingHeight = Math.max(totalsHeight, 14.5 + accountsHeight + 12);
   if (y + closingHeight > pageHeight - FOOTER_SPACE) {
     doc.addPage();
     y = CONTINUATION_TOP + 4;
@@ -949,7 +955,7 @@ export function createPaymentReceiptDocument(
       doc.text("Consulta con la agencia los medios de pago disponibles.", MARGIN + 5, y + 15);
     } else {
       bankAccounts.forEach((account, index) => {
-        const blockY = y + 14.5 + index * accountBlockHeight;
+        const blockY = y + 14.5 + blockOffsets[index];
         if (index > 0) {
           setDraw(SLATE_200);
           doc.line(MARGIN + 5, blockY - 4, MARGIN + infoWidth - 5, blockY - 4);
@@ -963,6 +969,11 @@ export function createPaymentReceiptDocument(
           ["Banco Emisor", formatBankNameForDisplay(account.bankName)],
           ["Titular", formatAccountHolderForDisplay(account.accountHolder)],
           ["CLABE Interbancaria", formatClabeForDisplay(account.clabe)],
+          ...(hasCard(account)
+            ? ([["Tarjeta", formatCardNumberForDisplay(account.cardNumber ?? "")]] as Array<
+                [string, string]
+              >)
+            : []),
         ];
         rows.forEach(([label, value], row) => {
           const rowY = blockY + accountLabelHeight + row * bankRowHeight;

@@ -1,17 +1,18 @@
 import type { Currency } from "@/shared/constants/domain.constants";
-import { formatClabeForDisplay } from "./bank-account.util";
+import { formatCardNumberForDisplay, formatClabeForDisplay } from "./bank-account.util";
 import { formatCurrency } from "./currency.util";
 import { buildWhatsAppUrl } from "./share-links.util";
 import { toInternationalDigits } from "./phone.util";
 
 /**
  * Cuentas de transferencia de la agencia que viajan en el mensaje, en orden (`bankAccounts` de
- * `GET /agencies`). Sin número de tarjeta (regla del PM): se ignora aunque venga.
+ * `GET /agencies`). La tarjeta, si existe, se incluye (decisión del desarrollador, 2026-11-30).
  */
 export type BookingWhatsAppBankAccounts = readonly {
   bankName: string;
   accountHolder: string;
   clabeNumber: string;
+  cardNumber?: string | null;
 }[];
 
 export interface BookingWhatsAppParams {
@@ -84,6 +85,8 @@ export function buildBookingWhatsAppMessage({
       if (bank) lines.push(`Banco: ${bank}`);
       if (holder) lines.push(`Titular: ${holder}`);
       lines.push(`CLABE: ${formatClabeForDisplay(account.clabeNumber)}`);
+      const card = clean(account.cardNumber);
+      if (card) lines.push(`Tarjeta: ${formatCardNumberForDisplay(card)}`);
     });
   }
 

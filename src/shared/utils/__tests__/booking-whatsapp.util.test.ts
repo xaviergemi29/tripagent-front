@@ -59,8 +59,8 @@ describe("buildBookingWhatsAppUrl", () => {
     expect(text).not.toContain("Cuenta 1");
   });
 
-  it("varias cuentas: todas en orden, numeradas, sin tarjeta", () => {
-    // Misma forma que `agency.bankAccounts`: la tarjeta viene, pero el mensaje no la usa.
+  it("varias cuentas: todas en orden, numeradas, con tarjeta si existe", () => {
+    // Misma forma que `agency.bankAccounts`: la tarjeta, si viene, se incluye.
     const santander = {
       bankName: "Santander",
       accountHolder: "Ana Brújula",
@@ -85,9 +85,9 @@ describe("buildBookingWhatsAppUrl", () => {
         "Banco: Santander",
         "Titular: Ana Brújula",
         "CLABE: 014 180 65501234567 8",
+        "Tarjeta: 4152 3134 1234 5678",
       ].join("\n"),
     );
-    expect(text).not.toContain("4152");
   });
 
   it("sin cuentas no hay bloque de transferencia ni 'undefined'", () => {

@@ -44,7 +44,12 @@ const source = (overrides: Partial<MagicLinkStatementSource> = {}): MagicLinkSta
     phone: "2281112222",
     email: "hola@viajesxalapa.mx",
     bankAccounts: [
-      { bankName: "BBVA", accountHolder: "Viajes Xalapa SA", clabeNumber: "012180001234567891" },
+      {
+        bankName: "BBVA",
+        accountHolder: "Viajes Xalapa SA",
+        clabeNumber: "012180001234567891",
+        cardNumber: "4152313412345678",
+      },
       { bankName: "Santander", accountHolder: "Ana Pérez", clabeNumber: "014180655012345678" },
     ],
     logoPath: "/uploads/logos/agency-1.png",
@@ -90,11 +95,21 @@ describe("buildMagicLinkStatement", () => {
     ]);
   });
 
-  it("todas las cuentas en orden, sin número de tarjeta; logo servido desde /public", () => {
+  it("todas las cuentas en orden, con tarjeta si existe; logo servido desde /public", () => {
     const { agency } = buildMagicLinkStatement(source());
     expect(agency.bankAccounts).toEqual([
-      { bankName: "BBVA", accountHolder: "Viajes Xalapa SA", clabe: "012180001234567891" },
-      { bankName: "Santander", accountHolder: "Ana Pérez", clabe: "014180655012345678" },
+      {
+        bankName: "BBVA",
+        accountHolder: "Viajes Xalapa SA",
+        clabe: "012180001234567891",
+        cardNumber: "4152313412345678",
+      },
+      {
+        bankName: "Santander",
+        accountHolder: "Ana Pérez",
+        clabe: "014180655012345678",
+        cardNumber: null,
+      },
     ]);
     expect(agency.logoUrl).toBe("http://localhost:3001/public/uploads/logos/agency-1.png");
     expect(agency.policies).toBe("Anticipo no reembolsable.");

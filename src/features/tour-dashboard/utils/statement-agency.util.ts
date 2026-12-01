@@ -40,6 +40,7 @@ export function buildOperatorStatementAgency(
       bankName: account.bankName,
       accountHolder: account.accountHolder,
       clabe: account.clabeNumber,
+      cardNumber: account.cardNumber ?? null,
     })),
     policies: agency?.policies ?? null,
   };

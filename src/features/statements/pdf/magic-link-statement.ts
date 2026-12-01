@@ -53,7 +53,12 @@ export interface MagicLinkStatementSource {
     phone?: string | null;
     email?: string | null;
     /** Cuentas de la agencia ya ordenadas (`agency.bankAccounts` del payload). */
-    bankAccounts?: Array<{ bankName: string; accountHolder: string; clabeNumber: string }>;
+    bankAccounts?: Array<{
+      bankName: string;
+      accountHolder: string;
+      clabeNumber: string;
+      cardNumber?: string | null;
+    }>;
     logoPath?: string | null;
     primaryColor?: string | null;
     secondaryColor?: string | null;
@@ -81,11 +86,12 @@ export function buildMagicLinkStatement(source: MagicLinkStatementSource): State
       primaryColor: agency.primaryColor ?? null,
       secondaryColor: agency.secondaryColor ?? null,
       accentColor: agency.accentColor ?? null,
-      // Sin número de tarjeta (decisión del PM): el PDF solo lleva banco, titular y CLABE.
+      // Con tarjeta si la cuenta la tiene (decisión del desarrollador, 2026-11-30).
       bankAccounts: (agency.bankAccounts ?? []).map((account) => ({
         bankName: account.bankName,
         accountHolder: account.accountHolder,
         clabe: account.clabeNumber,
+        cardNumber: account.cardNumber ?? null,
       })),
       policies: agency.policies ?? null,
     },

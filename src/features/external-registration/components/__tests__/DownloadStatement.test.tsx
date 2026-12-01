@@ -142,9 +142,14 @@ describe("Descargar Estado de Cuenta en PDF (Magic Link)", () => {
     await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
     const data = generate.mock.calls[0]![0];
     expect(data.financials).toMatchObject({ paidAmount: 2000, balanceDue: 2000 });
-    // Solo banco, titular y CLABE: el número de tarjeta nunca llega al PDF del cliente.
+    // Banco, titular, CLABE y tarjeta (decisión del desarrollador, 2026-11-30).
     expect(data.agency.bankAccounts).toEqual([
-      { bankName: "BBVA", accountHolder: "Bruji Tours SA", clabe: "012180001234567891" },
+      {
+        bankName: "BBVA",
+        accountHolder: "Bruji Tours SA",
+        clabe: "012180001234567891",
+        cardNumber: "4152313412345678",
+      },
     ]);
     expect(data.agency.policies).toBe("El anticipo no es reembolsable.");
     expect(data.tour.postPaymentInstructions).toBe("Llevar botas de montaña.");

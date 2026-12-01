@@ -31,7 +31,7 @@ const agency = {
 } as unknown as AgencyOutput;
 
 describe("buildOperatorStatementAgency (PDF del Centro de Control)", () => {
-  it("arma marca, contacto, todas las cuentas en orden sin tarjeta y políticas", () => {
+  it("arma marca, contacto, todas las cuentas en orden con tarjeta si existe y políticas", () => {
     const result = buildOperatorStatementAgency(agency, {
       logoPath: "/uploads/logos/agency-1.png",
       primaryColor: "#059669",
@@ -47,8 +47,13 @@ describe("buildOperatorStatementAgency (PDF del Centro de Control)", () => {
       secondaryColor: "#047857",
       accentColor: null,
       bankAccounts: [
-        { bankName: "BBVA", accountHolder: "Viajes Xalapa SA", clabe: "012180001234567891" },
-        { bankName: "", accountHolder: "", clabe: "014180655012345678" },
+        {
+          bankName: "BBVA",
+          accountHolder: "Viajes Xalapa SA",
+          clabe: "012180001234567891",
+          cardNumber: "4152313412345678",
+        },
+        { bankName: "", accountHolder: "", clabe: "014180655012345678", cardNumber: null },
       ],
       policies: "Anticipo no reembolsable.",
     });
