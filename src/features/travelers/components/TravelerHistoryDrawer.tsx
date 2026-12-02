@@ -21,11 +21,9 @@ import { QueryErrorState } from "@/components/shared/QueryErrorState";
 
 import { formatCurrency } from "@/shared/utils/currency.util";
 import {
-  BOOKING_STATUS,
   CURRENCIES,
   DEFAULT_CURRENCY,
   DESTINATION_TYPE,
-  PASSENGER_STATUS,
   TOUR_TEMPORAL_STATUS,
 } from "@/shared/constants/domain.constants";
 import type { TravelerHistoryOutput } from "../schemas/traveler.schema";
@@ -39,16 +37,15 @@ interface PropsTravelerHistoryDrawer {
 
 type HistoryItem = TravelerHistoryOutput["history"][number];
 
-export const isCancelledTrip = (trip: Pick<HistoryItem, "passengerStatus" | "bookingStatus">) =>
-  trip.passengerStatus === PASSENGER_STATUS.CANCELLED ||
-  trip.bookingStatus === BOOKING_STATUS.CANCELLED;
+/** Cancelado por el pasajero o la reserva: la regla la calcula la API (`isCancelled`), no se repite aquí. */
+export const isCancelledTrip = (trip: Pick<HistoryItem, "isCancelled">) => trip.isCancelled;
 
 /** Estado que muestra cada viaje. "Concluido" sale del `temporalStatus` de la API, que considera el
  * regreso y la hora de CDMX (antes se comparaba la salida con `new Date()`, que corría el día). */
 export type TripDisplayStatus = "UPCOMING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 export const resolveTripDisplayStatus = (
-  trip: Pick<HistoryItem, "passengerStatus" | "bookingStatus" | "temporalStatus">,
+  trip: Pick<HistoryItem, "isCancelled" | "temporalStatus">,
 ): TripDisplayStatus => {
   if (isCancelledTrip(trip) || trip.temporalStatus === TOUR_TEMPORAL_STATUS.CANCELLED) {
     return "CANCELLED";

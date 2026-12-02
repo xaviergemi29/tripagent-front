@@ -7,8 +7,7 @@ import {
 
 const trip = (overrides: Record<string, unknown>) =>
   ({
-    passengerStatus: "ACTIVE",
-    bookingStatus: "CONFIRMED",
+    isCancelled: false,
     destinationType: "NATIONAL",
     ...overrides,
   }) as never;
@@ -17,19 +16,18 @@ const matches = (value: string, t: never) =>
   HISTORY_FILTERS.find((f) => f.value === value)!.matches(t);
 
 describe("historial del viajero: filtros", () => {
-  it("cancelado = pasajero o reserva cancelados", () => {
-    expect(isCancelledTrip(trip({ passengerStatus: "CANCELLED" }))).toBe(true);
-    expect(isCancelledTrip(trip({ bookingStatus: "CANCELLED" }))).toBe(true);
+  it("cancelado = lo que marca la API (`isCancelled`), sin recalcularlo", () => {
+    expect(isCancelledTrip(trip({ isCancelled: true }))).toBe(true);
     expect(isCancelledTrip(trip({}))).toBe(false);
   });
 
   it("nacionales y extranjero excluyen los cancelados", () => {
     expect(matches("NATIONAL", trip({}))).toBe(true);
-    expect(matches("NATIONAL", trip({ bookingStatus: "CANCELLED" }))).toBe(false);
+    expect(matches("NATIONAL", trip({ isCancelled: true }))).toBe(false);
     expect(matches("INTERNATIONAL", trip({ destinationType: "INTERNATIONAL" }))).toBe(true);
     expect(matches("INTERNATIONAL", trip({}))).toBe(false);
-    expect(matches("CANCELLED", trip({ passengerStatus: "CANCELLED" }))).toBe(true);
-    expect(matches("ALL", trip({ passengerStatus: "CANCELLED" }))).toBe(true);
+    expect(matches("CANCELLED", trip({ isCancelled: true }))).toBe(true);
+    expect(matches("ALL", trip({ isCancelled: true }))).toBe(true);
   });
 });
 
@@ -43,7 +41,7 @@ describe("historial del viajero: estado de cada viaje (temporalStatus de la API)
   it("cancelado si lo canceló la agencia o si el pasajero o la reserva están cancelados", () => {
     expect(resolveTripDisplayStatus(trip({ temporalStatus: "CANCELADO" }))).toBe("CANCELLED");
     expect(
-      resolveTripDisplayStatus(trip({ temporalStatus: "FINALIZADO", bookingStatus: "CANCELLED" })),
+      resolveTripDisplayStatus(trip({ temporalStatus: "FINALIZADO", isCancelled: true })),
     ).toBe("CANCELLED");
   });
 });
