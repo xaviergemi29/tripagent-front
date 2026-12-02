@@ -36,4 +36,4 @@ export function EnrollmentField({
 export const ENROLLMENT_INPUT_CLASS = "h-11 text-base sm:text-sm";
 
 export const ENROLLMENT_SELECT_CLASS =
-  "h-11 w-full min-w-0 rounded-lg border pr-9 border-slate-300 bg-white px-3 text-base text-slate-900 sm:text-sm focus-visible:border-indigo-600 focus-visible:ring-3 focus-visible:ring-indigo-600/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-100";
+  "h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white pr-9 pl-3 text-base text-slate-900 sm:text-sm focus-visible:border-indigo-600 focus-visible:ring-3 focus-visible:ring-indigo-600/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-100";

@@ -70,7 +70,13 @@ export default function LoginPage() {
         </div>
 
         {/* Formulario RHF */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="space-y-4"
+          noValidate
+          // Extensiones del navegador (p. ej. Chrome con Gemini) inyectan `__gcruniqueid` en el <form>.
+          suppressHydrationWarning
+        >
           <Suspense fallback={null}>
             <ExpiredSessionNotice dismissed={expiredNoticeDismissed || Boolean(authError)} />
           </Suspense>

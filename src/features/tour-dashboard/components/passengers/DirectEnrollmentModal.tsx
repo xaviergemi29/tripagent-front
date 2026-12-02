@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stepper } from "@/components/ui/stepper";
 import { scrollToFirstFormError } from "@/features/external-registration/components/FormFieldError";
@@ -21,6 +22,7 @@ import { useAgency } from "@/features/settings/hooks/useAgency";
 import { useTourById } from "@/features/tours/hooks/useTours";
 import { useTravelerLookup } from "@/features/travelers/hooks/useTravelers";
 import { PASSENGER_TYPE, type PassengerType } from "@/shared/constants/domain.constants";
+import { hasReachedAge } from "@/shared/utils/tour-date.util";
 import { getStoredPhoneCountry, parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
 import {
   buildDirectEnrollmentFormSchema,
@@ -31,7 +33,10 @@ import {
 import { useDirectEnrollment } from "../../hooks/useBookingActions";
 import { buildDirectEnrollmentInput, getMaxCompanions } from "../../utils/direct-enrollment.util";
 import { describeDirectEnrollmentError } from "../../utils/direct-enrollment-errors.util";
-import { EnrollmentCompanionsStep } from "./direct-enrollment/EnrollmentCompanionsStep";
+import {
+  EnrollmentCompanionsStep,
+  type CompanionLookupStatus,
+} from "./direct-enrollment/EnrollmentCompanionsStep";
 import { EnrollmentReviewStep } from "./direct-enrollment/EnrollmentReviewStep";
 import { EnrollmentSuccessStep } from "./direct-enrollment/EnrollmentSuccessStep";
 import {
@@ -69,6 +74,7 @@ const TITULAR_STEP_FIELDS: FieldPath<DirectEnrollmentFormInput>[] = [
   "titular.email",
   "titular.emergencyContactName",
   "titular.emergencyContactPhone",
+  "titular.boardingPoint",
 ];
 
 /**
@@ -83,7 +89,7 @@ export function DirectEnrollmentModal({
   onClose,
   freeSeatsCount,
 }: DirectEnrollmentModalProps) {
-  const { data: tour, isError } = useTourById(isOpen ? tourId : undefined);
+  const { data: tour, isError, refetch, isRefetching } = useTourById(isOpen ? tourId : undefined);
   const [isBusy, setIsBusy] = useState(false);
 
   const handleOpenChange = (open: boolean): void => {
@@ -92,7 +98,7 @@ export function DirectEnrollmentModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-x-hidden overflow-y-hidden rounded-2xl border-slate-200 p-0 shadow-2xl sm:max-w-[600px]">
+      <DialogContent className="flex max-h-[min(90dvh,calc(100%-1.5rem))] w-[calc(100%-1.5rem)] max-w-[600px] flex-col gap-0 overflow-clip rounded-2xl border-slate-200 p-0 shadow-2xl sm:max-w-[600px]">
         <DialogTitle className="sr-only">Inscribir viajero</DialogTitle>
         <DialogDescription className="sr-only">
           Registra al titular y a sus acompañantes directamente en este tour.
@@ -113,26 +119,56 @@ export function DirectEnrollmentModal({
             onClose={onClose}
           />
         ) : (
-          <div className="space-y-4 p-5 sm:p-6" aria-busy={!isError}>
+          <>
             {isError ? (
-              <p className="py-6 text-center text-sm text-slate-500">
-                No se pudieron cargar los datos del tour. Cierra e intenta de nuevo.
-              </p>
+              <div className="p-4 sm:p-6">
+                <QueryErrorState
+                  variant="compact"
+                  resourceName="información del tour"
+                  resourceArticle="la"
+                  onRetry={() => refetch()}
+                  isRetrying={isRefetching}
+                />
+              </div>
             ) : (
-              <>
-                <Skeleton className="h-6 w-2/5" />
-                <Skeleton className="h-4 w-4/5" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-11 w-full" />
-                <Skeleton className="h-11 w-full" />
-                <Skeleton className="h-11 w-full" />
-                <span className="sr-only">Cargando el tour…</span>
-              </>
+              <EnrollmentLoadingSkeleton />
             )}
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Mientras llega el tour: replica las tres zonas del modal (encabezado, cuerpo y botones). */
+function EnrollmentLoadingSkeleton() {
+  return (
+    <div aria-busy="true" className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 space-y-3 border-b border-slate-200 bg-white p-4 pr-12 sm:p-5 sm:pr-12">
+        <Skeleton className="h-6 w-2/5" />
+        <Skeleton className="h-4 w-4/5" />
+        <div className="space-y-1.5 sm:hidden">
+          <Skeleton className="h-3.5 w-1/2" />
+          <Skeleton className="h-1.5 w-full rounded-full" />
+        </div>
+        <Skeleton className="hidden h-9 w-full sm:block" />
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 p-4 sm:p-6">
+        <div className="flex flex-col gap-2 min-[400px]:flex-row">
+          <Skeleton className="h-11 w-full flex-1" />
+          <Skeleton className="h-11 w-full min-[400px]:w-24" />
+        </div>
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <span className="sr-only">Cargando el tour…</span>
+      </div>
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <Skeleton className="h-11 w-full sm:w-28" />
+        <Skeleton className="h-11 w-full sm:w-32" />
+      </div>
+    </div>
   );
 }
 
@@ -159,6 +195,8 @@ function DirectEnrollmentForm({
 }: DirectEnrollmentFormProps) {
   const hasBoardingPoints = boardingPoints.length > 0;
   const maxCompanions = getMaxCompanions(freeSeatsCount);
+  // Con un solo punto de abordaje se deja elegido: se ahorra un clic.
+  const onlyBoardingPoint = boardingPoints.length === 1 ? boardingPoints[0]!.value : "";
   const { data: agency } = useAgency();
   const defaultCountry = getStoredPhoneCountry(agency?.phone, agency?.phoneCountry);
   const { lookupTraveler } = useTravelerLookup();
@@ -171,6 +209,9 @@ function DirectEnrollmentForm({
   const [isLookingUp, setIsLookingUp] = useState(false);
   /** Último número buscado como titular: evita repetir la misma búsqueda. */
   const [searchedPhone, setSearchedPhone] = useState<string | null>(null);
+  const [companionLookups, setCompanionLookups] = useState<
+    Record<string, CompanionLookupStatus | undefined>
+  >({});
   const reviewEnteredAt = useRef(0);
 
   const form = useForm<DirectEnrollmentFormInput>({
@@ -187,7 +228,7 @@ function DirectEnrollmentForm({
         emergencyContactName: "",
         emergencyContactPhone: "",
         emergencyContactCountry: defaultCountry,
-        boardingPoint: "",
+        boardingPoint: onlyBoardingPoint,
         isEnrolled: false,
       },
       companions: [],
@@ -273,7 +314,7 @@ function DirectEnrollmentForm({
     emergencyContactPhone: "",
     emergencyContactCountry: getValues("titular.whatsappCountry"),
     inheritBoardingPoint: true,
-    boardingPoint: "",
+    boardingPoint: onlyBoardingPoint,
     isEnrolled: false,
   });
 
@@ -284,14 +325,21 @@ function DirectEnrollmentForm({
   const lookupCompanion = async (index: number): Promise<void> => {
     const companion = getValues(`companions.${index}`);
     const phone = toE164(companion.whatsapp, companion.whatsappCountry);
+    const key = fields[index]?.id;
     if (!phone) {
       setValue(`companions.${index}.isEnrolled`, false);
+      if (key) setCompanionLookups((all) => ({ ...all, [key]: undefined }));
       return;
     }
+    if (key) setCompanionLookups((all) => ({ ...all, [key]: "loading" }));
     const traveler = await lookupTraveler(phone, tourId);
     // La persona pudo quitarse o cambiar de número mientras buscábamos.
     const current = getValues(`companions.${index}`);
-    if (!current || toE164(current.whatsapp, current.whatsappCountry) !== phone) return;
+    if (!current || toE164(current.whatsapp, current.whatsappCountry) !== phone) {
+      if (key) setCompanionLookups((all) => ({ ...all, [key]: undefined }));
+      return;
+    }
+    if (key) setCompanionLookups((all) => ({ ...all, [key]: traveler ? "found" : "new" }));
 
     setValue(`companions.${index}.isEnrolled`, Boolean(traveler?.isEnrolledInTour));
     if (traveler) {
@@ -299,9 +347,31 @@ function DirectEnrollmentForm({
       if (!current.fullName) setValue(`companions.${index}.fullName`, traveler.fullName, opts);
       if (!current.birthDate && traveler.birthDate) {
         setValue(`companions.${index}.birthDate`, traveler.birthDate, opts);
+        // La edad guardada decide Adulto o Menor: evita el error de incoherencia con el tipo.
+        const savedType = hasReachedAge(traveler.birthDate, 18)
+          ? PASSENGER_TYPE.ADULT
+          : PASSENGER_TYPE.CHILD;
+        if (savedType !== current.passengerType) changePassengerType(index, savedType);
       }
       if (!current.email && traveler.email) {
         setValue(`companions.${index}.email`, traveler.email, opts);
+      }
+      // Si ya tiene contacto de emergencia guardado se muestra ese, en lugar de heredar el del titular.
+      const emergency = parseStoredPhone(
+        traveler.emergencyContactPhone,
+        traveler.emergencyContactCountry,
+        current.whatsappCountry,
+      );
+      if (
+        traveler.emergencyContactName &&
+        emergency.nationalNumber &&
+        !current.emergencyContactName &&
+        !current.emergencyContactPhone
+      ) {
+        setValue(`companions.${index}.inheritEmergencyContact`, false, opts);
+        setValue(`companions.${index}.emergencyContactName`, traveler.emergencyContactName, opts);
+        setValue(`companions.${index}.emergencyContactPhone`, emergency.nationalNumber, opts);
+        setValue(`companions.${index}.emergencyContactCountry`, emergency.country, opts);
       }
       toast.success("Viajero encontrado", {
         description: "Datos autocompletados desde el historial.",
@@ -312,6 +382,11 @@ function DirectEnrollmentForm({
 
   const changePassengerType = (index: number, type: PassengerType): void => {
     setValue(`companions.${index}.passengerType`, type, { shouldDirty: true });
+    // Un menor no exige WhatsApp ni captura correo: se revalida para quitar los errores que dejó
+    // el adulto (también el de un campo que perdió el foco justo al tocar «Menor»).
+    if (type === PASSENGER_TYPE.CHILD) {
+      void trigger([`companions.${index}.whatsapp`, `companions.${index}.email`]);
+    }
     // Solo se revalida lo que ya tenía valor: no se marca en rojo un campo que aún no se llena.
     if (getValues(`companions.${index}.birthDate`)) void trigger(`companions.${index}.birthDate`);
     if (getValues(`companions.${index}.whatsapp`)) void trigger(`companions.${index}.whatsapp`);
@@ -339,13 +414,9 @@ function DirectEnrollmentForm({
   };
 
   const stepOfFirstError = (errors: FieldErrors<DirectEnrollmentFormInput>): number => {
-    const titularKeys = Object.keys(errors.titular ?? {}).filter((key) => key !== "boardingPoint");
-    if (titularKeys.length > 0) return STEP_TITULAR;
+    if (Object.keys(errors.titular ?? {}).length > 0) return STEP_TITULAR;
     const companionErrors = Array.isArray(errors.companions) ? errors.companions : [];
-    const companionHasDataError = companionErrors.some(
-      (item) => item && Object.keys(item).some((key) => key !== "boardingPoint"),
-    );
-    return companionHasDataError ? STEP_COMPANIONS : STEP_REVIEW;
+    return companionErrors.some((item) => item) ? STEP_COMPANIONS : STEP_REVIEW;
   };
 
   const onInvalid = (errors: FieldErrors<DirectEnrollmentFormInput>): void => {
@@ -381,11 +452,12 @@ function DirectEnrollmentForm({
   };
 
   const isDisabled = isPending;
+  const isBusyLookingUp = isLookingUp || Object.values(companionLookups).includes("loading");
   const companionKeys = fields.map((field) => field.id);
 
   return (
     <FormProvider {...form}>
-      <div className="shrink-0 border-b p-4 pr-12 sm:p-5 sm:pr-12">
+      <div className="shrink-0 border-b border-slate-200 bg-white p-4 pr-12 sm:p-5 sm:pr-12">
         <h2 className="text-lg font-bold text-slate-900">Inscribir viajero</h2>
         <p className="text-sm text-slate-500">Registra al grupo con sus datos completos.</p>
         {/* Celular: indicador compacto; el Stepper completo no cabe a 360 px. */}
@@ -398,7 +470,7 @@ function DirectEnrollmentForm({
             aria-valuemin={1}
             aria-valuemax={STEPS.length}
             aria-valuenow={step + 1}
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
           >
             <div
               className="h-full rounded-full bg-indigo-600 transition-all"
@@ -416,10 +488,16 @@ function DirectEnrollmentForm({
         />
       </div>
 
-      <form onSubmit={handleFormSubmit} noValidate className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <form
+        onSubmit={handleFormSubmit}
+        noValidate
+
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+      >
         <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6">
           {step === STEP_TITULAR && (
             <EnrollmentTitularStep
+              boardingPoints={boardingPoints}
               lookup={titularLookup}
               isLookingUp={isLookingUp}
               isDisabled={isDisabled}
@@ -429,6 +507,8 @@ function DirectEnrollmentForm({
           )}
           {step === STEP_COMPANIONS && (
             <EnrollmentCompanionsStep
+              boardingPoints={boardingPoints}
+              companionLookups={companionLookups}
               companionKeys={companionKeys}
               maxCompanions={maxCompanions}
               isDisabled={isDisabled}
@@ -441,12 +521,12 @@ function DirectEnrollmentForm({
           )}
           {step === STEP_REVIEW && (
             <EnrollmentReviewStep
+              companionKeys={companionKeys}
               boardingPoints={boardingPoints}
               currency={currency}
               unitPrice={unitPrice}
               depositPerPerson={depositPerPerson}
               submitError={submitError}
-              isDisabled={isDisabled}
             />
           )}
           {step === STEP_DONE && result && (
@@ -462,7 +542,7 @@ function DirectEnrollmentForm({
         </div>
 
         {step < STEP_DONE && (
-          <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6">
             {step === STEP_TITULAR ? (
               <Button
                 key="cancel"
@@ -491,7 +571,7 @@ function DirectEnrollmentForm({
                 key="next"
                 type="button"
                 onClick={() => void goNext()}
-                disabled={isDisabled || isLookingUp}
+                disabled={isDisabled || isBusyLookingUp}
                 className="h-11 w-full bg-indigo-600 font-semibold text-white hover:bg-indigo-700 sm:w-auto"
               >
                 {isLookingUp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

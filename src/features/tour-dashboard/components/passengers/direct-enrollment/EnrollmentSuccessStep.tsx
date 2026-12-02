@@ -48,7 +48,6 @@ export function EnrollmentSuccessStep({
       </div>
       <div className="space-y-1">
         <h4 className="text-lg font-bold text-slate-900">¡Viajeros inscritos en el tour!</h4>
-        <p className="text-sm text-slate-500">Referencia del grupo: {result.groupReference}</p>
       </div>
 
       <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-left">
@@ -105,6 +104,11 @@ export function EnrollmentSuccessStep({
           <WhatsAppIcon className="mr-2 h-5 w-5 fill-current" />
           Enviar enlace por WhatsApp
         </Button>
+        {!titularWhatsapp && (
+          <p className="text-xs text-slate-500">
+            No hay un WhatsApp válido del titular. Puedes compartirle el acceso con «Copiar enlace».
+          </p>
+        )}
         <Button
           type="button"
           variant="outline"

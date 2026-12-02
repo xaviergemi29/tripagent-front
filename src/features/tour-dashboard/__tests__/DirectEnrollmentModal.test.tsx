@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -19,13 +19,19 @@ vi.mock("@/features/settings/hooks/useAgency", () => ({
 }));
 
 const BOARDING_ID = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
-const tourState = {
+const tourState: {
+  data: Record<string, unknown> | undefined;
+  isError: boolean;
+  refetch: () => void;
+} = {
+  refetch: vi.fn(),
+  isError: false,
   data: {
     currency: "MXN",
     price: 1000,
     depositPerPerson: 200,
     boardingPoints: [{ id: BOARDING_ID, location: "Terminal Xalapa", time: "06:00" }],
-  } as Record<string, unknown>,
+  },
 };
 vi.mock("@/features/tours/hooks/useTours", () => ({
   useTourById: () => tourState,
@@ -50,6 +56,15 @@ const response = (overrides: Record<string, unknown> = {}) => ({
   companions: [],
   ...overrides,
 });
+
+function Wrapped() {
+  const client = new QueryClient();
+  return (
+    <QueryClientProvider client={client}>
+      <DirectEnrollmentModal tourId={TOUR_ID} isOpen onClose={vi.fn()} freeSeatsCount={10} />
+    </QueryClientProvider>
+  );
+}
 
 function renderModal(freeSeatsCount = 10) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -88,6 +103,10 @@ async function fillNewTitular(user: ReturnType<typeof userEvent.setup>) {
   await user.tab();
   await user.type(byId("de-titular-name"), "Carlos Pérez");
   fillBirth("de-titular-birth", "1990", "5", "10");
+  // El punto de abordaje del titular se elige en el mismo paso (si el tour los usa).
+  if (document.getElementById("de-titular-boarding")) {
+    await user.selectOptions(byId("de-titular-boarding"), BOARDING_ID);
+  }
 }
 
 const next = (user: ReturnType<typeof userEvent.setup>) =>
@@ -98,9 +117,13 @@ describe("DirectEnrollmentModal", () => {
     post.mockReset();
     lookupTraveler.mockReset();
     lookupTraveler.mockResolvedValue(null);
-    tourState.data.boardingPoints = [
-      { id: BOARDING_ID, location: "Terminal Xalapa", time: "06:00" },
-    ];
+    tourState.isError = false;
+    tourState.data = {
+      currency: "MXN",
+      price: 1000,
+      depositPerPerson: 200,
+      boardingPoints: [{ id: BOARDING_ID, location: "Terminal Xalapa", time: "06:00" }],
+    };
   });
 
   it("inscribe a un titular nuevo que viaja solo, avisa el éxito e invalida el Centro de Control", async () => {
@@ -112,11 +135,6 @@ describe("DirectEnrollmentModal", () => {
     await next(user); // → Acompañantes (viaja solo por defecto)
     await screen.findByRole("radio", { name: /Viaja solo/ });
     await next(user); // → Confirmar
-
-    await user.selectOptions(
-      await screen.findByLabelText(/Punto de abordaje del titular/),
-      BOARDING_ID,
-    );
     expect(screen.getByText("Total del viaje")).toBeInTheDocument();
     // Nota de autorización del titular (sin casilla), antes de confirmar.
     expect(screen.getByText(/declaras contar con la autorización del titular/)).toBeInTheDocument();
@@ -156,7 +174,7 @@ describe("DirectEnrollmentModal", () => {
       emergencyContactPhone: "",
       isEnrolledInTour: false,
     });
-    tourState.data.boardingPoints = [];
+    tourState.data = { ...tourState.data, boardingPoints: [] };
     post.mockResolvedValue(
       response({
         titular: { travelerId: TRAVELER_ID, fullName: "Ana Torres", boardingPoint: null },
@@ -240,15 +258,12 @@ describe("DirectEnrollmentModal", () => {
     // Tope alcanzado.
     expect(screen.getByRole("button", { name: /Agregar otro acompañante/ })).toBeDisabled();
     expect(screen.getAllByLabelText(/Usar el mismo contacto de emergencia/)).toHaveLength(2);
+    // Cada acompañante hereda el abordaje del titular por defecto.
+    expect(
+      screen.getAllByRole("checkbox", { name: /mismo punto de abordaje que el titular/i }),
+    ).toHaveLength(2);
 
     await next(user);
-    await user.selectOptions(
-      await screen.findByLabelText(/Punto de abordaje del titular/),
-      BOARDING_ID,
-    );
-    expect(
-      screen.getAllByRole("checkbox", { name: /Mismo punto de abordaje que el titular/ }),
-    ).toHaveLength(2);
     expect(screen.getByText("Grupo (3)")).toBeInTheDocument();
 
     await new Promise((resolve) => setTimeout(resolve, 650));
@@ -300,9 +315,7 @@ describe("DirectEnrollmentModal", () => {
     await user.type(byId("de-titular-whatsapp"), "2281234567");
     await user.tab();
 
-    expect(
-      await screen.findByText("Esta persona ya está inscrita en este tour"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Esta persona ya tiene lugar en este tour")).toBeInTheDocument();
     await next(user);
     expect(
       await screen.findByText("Esta persona ya cuenta con un lugar activo en este tour"),
@@ -335,10 +348,6 @@ describe("DirectEnrollmentModal", () => {
     await fillNewTitular(user);
     await next(user);
     await next(user);
-    await user.selectOptions(
-      await screen.findByLabelText(/Punto de abordaje del titular/),
-      BOARDING_ID,
-    );
     await new Promise((resolve) => setTimeout(resolve, 650));
     await user.click(screen.getByRole("button", { name: /Confirmar inscripción/ }));
 
@@ -348,5 +357,272 @@ describe("DirectEnrollmentModal", () => {
     await user.click(screen.getByRole("button", { name: /Anterior/ }));
     await user.click(screen.getByRole("button", { name: /Anterior/ }));
     expect(byId("de-titular-name")).toHaveValue("Carlos Pérez");
+  });
+
+  it("muestra un Skeleton mientras carga el tour y un error con reintento si falla", () => {
+    tourState.data = undefined;
+    const { unmount } = render(<Wrapped />);
+    expect(document.querySelector("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByText("Cargando el tour…")).toBeInTheDocument();
+    unmount();
+
+    tourState.isError = true;
+    render(<Wrapped />);
+    expect(document.body).toHaveTextContent(/No pudimos cargar la información del tour/);
+    expect(screen.getByRole("button", { name: /Volver a intentar/ })).toBeInTheDocument();
+  });
+
+  it("avisa cuando el viajero es nuevo en la agencia", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(byId("de-titular-whatsapp"), "2281234567");
+    await user.tab();
+    expect(
+      await screen.findByText("Viajero nuevo en tu agencia. Completa sus datos para registrarlo."),
+    ).toBeInTheDocument();
+  });
+
+  it("viajero encontrado: indica si faltan datos y, si ya está inscrito, lo explica", async () => {
+    lookupTraveler.mockResolvedValue({
+      id: TRAVELER_ID,
+      fullName: "Ana Torres",
+      whatsappPhone: "+522281234567",
+      whatsappCountry: "MX",
+      email: "ana@correo.mx",
+      birthDate: "1985-03-02",
+      emergencyContactName: "María",
+      emergencyContactPhone: "+522289876543",
+      emergencyContactCountry: "MX",
+      isEnrolledInTour: true,
+    });
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(byId("de-titular-whatsapp"), "2281234567");
+    await user.tab();
+
+    expect(await screen.findByText("Esta persona ya tiene lugar en este tour")).toBeInTheDocument();
+    expect(
+      screen.getByText(/ya está registrado en una reserva activa de este tour/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Emergencia: María/)).toBeInTheDocument();
+  });
+
+  it("viajero encontrado con datos completos lo indica en la tarjeta", async () => {
+    lookupTraveler.mockResolvedValue({
+      id: TRAVELER_ID,
+      fullName: "Ana Torres",
+      whatsappPhone: "+522281234567",
+      whatsappCountry: "MX",
+      email: "ana@correo.mx",
+      birthDate: "1985-03-02",
+      emergencyContactName: "María",
+      emergencyContactPhone: "+522289876543",
+      emergencyContactCountry: "MX",
+      isEnrolledInTour: false,
+    });
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(byId("de-titular-whatsapp"), "2281234567");
+    await user.tab();
+    expect(
+      await screen.findByText("Sus datos ya están completos en tu directorio. Revisa y continúa."),
+    ).toBeInTheDocument();
+  });
+
+  it("al cambiar un acompañante de Adulto a Menor limpia los errores de WhatsApp y correo", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await fillNewTitular(user);
+    await next(user);
+    await user.click(screen.getByRole("radio", { name: /Lleva acompañantes/ }));
+    await user.type(byId("de-companion-0-name"), "Mía Pérez");
+    // Adulto sin WhatsApp: «Siguiente» marca el error.
+    await next(user);
+    expect(await screen.findByText("El WhatsApp es obligatorio para adultos")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Menor" }));
+    await waitFor(() =>
+      expect(screen.queryByText("El WhatsApp es obligatorio para adultos")).not.toBeInTheDocument(),
+    );
+    expect(document.getElementById("de-companion-0-email")).toBeNull();
+  });
+
+  it("el punto del titular es obligatorio en el Paso 1; «Confirmar» lo resume y enfoca el error al fallar", async () => {
+    post.mockRejectedValue({
+      status: 409,
+      code: "ALREADY_BOOKED",
+      message: "Ya cuenta con un lugar.",
+    });
+    // Con varios puntos no hay uno elegido por defecto: sin elegir, el Paso 1 no avanza.
+    tourState.data = {
+      ...tourState.data,
+      boardingPoints: [
+        { id: BOARDING_ID, location: "Terminal Xalapa", time: "06:00" },
+        { id: "5c1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6e", location: "Plaza Coatepec", time: "06:45" },
+      ],
+    };
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(byId("de-titular-whatsapp"), "2281234567");
+    await user.tab();
+    await user.type(byId("de-titular-name"), "Carlos Pérez");
+    fillBirth("de-titular-birth", "1990", "5", "10");
+    await next(user);
+    expect(await screen.findByText("Elige el punto de abordaje")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /Viaja solo/ })).not.toBeInTheDocument();
+
+    await user.selectOptions(byId("de-titular-boarding"), BOARDING_ID);
+    await next(user);
+    await next(user);
+    expect(await screen.findByText("Terminal Xalapa · 6:00 AM")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await user.click(screen.getByRole("button", { name: /Confirmar inscripción/ }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/Ya cuenta con un lugar/);
+    await waitFor(() => expect(alert).toHaveFocus());
+  });
+
+  it("acompañante con contacto de emergencia guardado: desmarca «mismo del titular» y lo muestra", async () => {
+    lookupTraveler.mockImplementation(async (phone: string) =>
+      phone === "+522287654321"
+        ? {
+            id: COMPANION_ID,
+            fullName: "Luis Pérez",
+            whatsappPhone: "+522287654321",
+            whatsappCountry: "MX",
+            email: null,
+            birthDate: "1992-08-15",
+            emergencyContactName: "Rosa Pérez",
+            emergencyContactPhone: "+522281110000",
+            emergencyContactCountry: "MX",
+            isEnrolledInTour: false,
+          }
+        : null,
+    );
+    const user = userEvent.setup();
+    renderModal();
+    await fillNewTitular(user);
+    await next(user);
+    await user.click(screen.getByRole("radio", { name: /Lleva acompañantes/ }));
+    expect(screen.getByRole("checkbox", { name: /mismo contacto de emergencia/ })).toBeChecked();
+
+    await user.type(byId("de-companion-0-whatsapp"), "2287654321");
+    await user.tab();
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: /mismo contacto de emergencia/ }),
+      ).not.toBeChecked(),
+    );
+    expect(byId("de-companion-0-emergency-name")).toHaveValue("Rosa Pérez");
+    expect(byId("de-companion-0-emergency-phone")).toHaveValue("2281110000");
+  });
+
+  it("un acompañante puede subir en un punto de abordaje distinto al del titular", async () => {
+    const OTHER_ID = "5c1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6e";
+    tourState.data = {
+      ...tourState.data,
+      boardingPoints: [
+        { id: BOARDING_ID, location: "Terminal Xalapa", time: "06:00" },
+        { id: OTHER_ID, location: "Plaza Coatepec", time: "06:45" },
+      ],
+    };
+    post.mockResolvedValue(response({ totalPassengers: 2 }));
+    const user = userEvent.setup();
+    renderModal();
+
+    await fillNewTitular(user);
+    await next(user);
+    await user.click(screen.getByRole("radio", { name: /Lleva acompañantes/ }));
+    await user.type(byId("de-companion-0-whatsapp"), "2287654321");
+    await user.type(byId("de-companion-0-name"), "Luis Pérez");
+    fillBirth("de-companion-0-birth", "1992", "8", "15");
+
+    // Sin heredar, el punto es obligatorio.
+    await user.click(
+      screen.getByRole("checkbox", { name: /mismo punto de abordaje que el titular/i }),
+    );
+    await next(user);
+    expect(await screen.findByText("Elige el punto de abordaje")).toBeInTheDocument();
+
+    await user.selectOptions(byId("de-companion-0-boarding"), OTHER_ID);
+    await next(user);
+    expect(screen.getByText(/Plaza Coatepec · 6:45 AM/, { selector: "span" })).toBeInTheDocument();
+
+    await new Promise((resolve) => setTimeout(resolve, 650));
+    await user.click(screen.getByRole("button", { name: /Confirmar inscripción/ }));
+    await screen.findByText("¡Viajeros inscritos en el tour!");
+
+    const [, body] = post.mock.calls[0]!;
+    expect(body.titular.boardingPoint).toBe(BOARDING_ID);
+    expect(body.companions[0]).toMatchObject({ boardingPoint: OTHER_ID });
+    expect(body.companions[0]).not.toHaveProperty("inheritTitularBoardingPoint");
+  });
+
+  it("con un solo punto de abordaje queda elegido por defecto", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    expect(byId("de-titular-boarding")).toHaveValue(BOARDING_ID);
+
+    await next(user); // sin elegir nada, el titular ya cumple el punto
+    expect(
+      await screen.findByText(/Los datos del titular|Selecciona la fecha/),
+    ).toBeInTheDocument();
+  });
+
+  it("acompañante encontrado que es menor: cambia a «Menor» y no marca error de edad", async () => {
+    lookupTraveler.mockImplementation(async (phone: string) =>
+      phone === "+522281564749"
+        ? {
+            id: COMPANION_ID,
+            fullName: "Jazz Alejandra",
+            whatsappPhone: "+522281564749",
+            whatsappCountry: "MX",
+            email: null,
+            birthDate: "2013-06-13",
+            emergencyContactName: "",
+            emergencyContactPhone: "",
+            isEnrolledInTour: false,
+          }
+        : null,
+    );
+    const user = userEvent.setup();
+    renderModal();
+    await fillNewTitular(user);
+    await next(user);
+    await user.click(screen.getByRole("radio", { name: /Lleva acompañantes/ }));
+    expect(screen.getByRole("radio", { name: "Adulto" })).toBeChecked();
+
+    await user.type(byId("de-companion-0-whatsapp"), "2281564749");
+    await user.tab();
+
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Menor" })).toBeChecked());
+    expect(byId("de-companion-0-name")).toHaveValue("Jazz Alejandra");
+    expect(screen.queryByText(/debe registrarse como/)).not.toBeInTheDocument();
+  });
+
+  it("mientras se busca a un acompañante muestra el skeleton y bloquea su formulario", async () => {
+    let resolveLookup: (value: null) => void = () => {};
+    lookupTraveler.mockImplementation((phone: string) =>
+      phone === "+522287654321"
+        ? new Promise((resolve) => (resolveLookup = resolve))
+        : Promise.resolve(null),
+    );
+    const user = userEvent.setup();
+    renderModal();
+    await fillNewTitular(user);
+    await next(user);
+    await user.click(screen.getByRole("radio", { name: /Lleva acompañantes/ }));
+    await user.type(byId("de-companion-0-whatsapp"), "2287654321");
+    await user.tab();
+
+    expect(await screen.findByRole("status", { name: "Buscando viajero" })).toBeInTheDocument();
+    expect(byId("de-companion-0-name")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Menor" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Siguiente/ })).toBeDisabled();
+
+    resolveLookup(null);
+    await waitFor(() => expect(byId("de-companion-0-name")).toBeEnabled());
+    expect(screen.queryByRole("status", { name: "Buscando viajero" })).not.toBeInTheDocument();
   });
 });

@@ -1,85 +1,71 @@
 "use client";
 
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { useEffect, useRef } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 import { AlertTriangle } from "lucide-react";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PASSENGER_TYPE, type Currency } from "@/shared/constants/domain.constants";
 import { formatCurrency } from "@/shared/utils/currency.util";
-import { formatPickupTime } from "@/shared/utils/tour-date.util";
 import type { DirectEnrollmentFormInput } from "../../../schemas/direct-enrollment.schema";
-import { ENROLLMENT_SELECT_CLASS, EnrollmentField } from "./EnrollmentField";
+import {
+  formatBoardingPointOption,
+  type EnrollmentBoardingPoint,
+} from "./EnrollmentBoardingSelect";
 
-export interface EnrollmentBoardingPoint {
-  /** Lo que se envía a la API: el id del punto o, si no lo tiene, su ubicación. */
-  value: string;
-  location: string;
-  time: string;
+/** Aviso de error al confirmar: se enfoca y se lleva a la vista (en celular quedaría fuera de pantalla). */
+function SubmitErrorAlert({ message }: { message: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    ref.current?.focus();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      tabIndex={-1}
+      className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 outline-none"
+    >
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+      <p>{message}</p>
+    </div>
+  );
 }
 
 interface EnrollmentReviewStepProps {
+  /** Ids estables de los acompañantes (`useFieldArray`), para las llaves de la lista. */
+  companionKeys: string[];
   boardingPoints: EnrollmentBoardingPoint[];
   currency: Currency;
   unitPrice: number;
   depositPerPerson: number;
   submitError: string | null;
-  isDisabled: boolean;
-}
-
-const pointLabel = (point: EnrollmentBoardingPoint): string =>
-  `${point.location} · ${formatPickupTime(point.time)}`;
-
-function BoardingSelect({
-  id,
-  points,
-  disabled,
-  invalid,
-  ...rest
-}: {
-  id: string;
-  points: EnrollmentBoardingPoint[];
-  disabled: boolean;
-  invalid: boolean;
-} & React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      id={id}
-      disabled={disabled}
-      aria-invalid={invalid}
-      className={`${ENROLLMENT_SELECT_CLASS} ${invalid ? "border-red-400" : ""}`}
-      {...rest}
-    >
-      <option value="">Elige un punto de abordaje</option>
-      {points.map((point) => (
-        <option key={point.value} value={point.value}>
-          {pointLabel(point)}
-        </option>
-      ))}
-    </select>
-  );
 }
 
 export function EnrollmentReviewStep({
+  companionKeys,
   boardingPoints,
   currency,
   unitPrice,
   depositPerPerson,
   submitError,
-  isDisabled,
 }: EnrollmentReviewStepProps) {
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<DirectEnrollmentFormInput>();
+  const { control } = useFormContext<DirectEnrollmentFormInput>();
   const titular = useWatch({ control, name: "titular" });
   const companions = useWatch({ control, name: "companions" }) ?? [];
   const hasBoardingPoints = boardingPoints.length > 0;
-  const labelFor = (value: string): string => {
+  const pointNode = (value: string) => {
     const point = boardingPoints.find((item) => item.value === value);
-    return point ? pointLabel(point) : "Sin punto de abordaje";
+    return point ? (
+      <span className="block truncate text-xs text-slate-500">
+        {formatBoardingPointOption(point)}
+      </span>
+    ) : (
+      <span className="block truncate text-xs text-amber-700">
+        Pendiente de elegir punto de abordaje
+      </span>
+    );
   };
   const seats = 1 + companions.length;
   const total = unitPrice * seats;
@@ -87,31 +73,7 @@ export function EnrollmentReviewStep({
 
   return (
     <div className="space-y-5">
-      {submitError && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>{submitError}</p>
-        </div>
-      )}
-
-      {hasBoardingPoints && (
-        <EnrollmentField
-          id="de-titular-boarding"
-          label="Punto de abordaje del titular *"
-          error={errors.titular?.boardingPoint?.message}
-        >
-          <BoardingSelect
-            id="de-titular-boarding"
-            points={boardingPoints}
-            disabled={isDisabled}
-            invalid={Boolean(errors.titular?.boardingPoint)}
-            {...register("titular.boardingPoint")}
-          />
-        </EnrollmentField>
-      )}
+      {submitError && <SubmitErrorAlert key={submitError} message={submitError} />}
 
       <div className="space-y-3">
         <h3 className="text-sm font-bold text-slate-900">Grupo ({seats})</h3>
@@ -121,11 +83,7 @@ export function EnrollmentReviewStep({
               <span className="block truncate text-sm font-semibold text-slate-900">
                 {titular.fullName}
               </span>
-              {hasBoardingPoints && (
-                <span className="block truncate text-xs text-slate-500">
-                  {labelFor(titular.boardingPoint)}
-                </span>
-              )}
+              {hasBoardingPoints && pointNode(titular.boardingPoint)}
             </span>
             <span className="flex shrink-0 gap-1.5">
               <Badge variant="secondary">Titular</Badge>
@@ -133,21 +91,18 @@ export function EnrollmentReviewStep({
             </span>
           </li>
           {companions.map((companion, index) => (
-            <li key={index} className="space-y-3 p-3">
+            <li key={companionKeys[index] ?? index} className="p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-slate-900">
                     {companion.fullName}
                   </span>
-                  {hasBoardingPoints && (
-                    <span className="block truncate text-xs text-slate-500">
-                      {labelFor(
-                        companion.inheritBoardingPoint
-                          ? titular.boardingPoint
-                          : companion.boardingPoint,
-                      )}
-                    </span>
-                  )}
+                  {hasBoardingPoints &&
+                    pointNode(
+                      companion.inheritBoardingPoint
+                        ? titular.boardingPoint
+                        : companion.boardingPoint,
+                    )}
                 </span>
                 <span className="flex shrink-0 gap-1.5">
                   <Badge variant="secondary">Acompañante</Badge>
@@ -156,47 +111,6 @@ export function EnrollmentReviewStep({
                   </Badge>
                 </span>
               </div>
-              {hasBoardingPoints && (
-                <div className="space-y-2">
-                  <div className="flex items-start gap-3">
-                    <Controller
-                      control={control}
-                      name={`companions.${index}.inheritBoardingPoint`}
-                      render={({ field }) => (
-                        <Checkbox
-                          id={`de-companion-${index}-inherit-boarding`}
-                          checked={field.value}
-                          onCheckedChange={(checked) => field.onChange(checked === true)}
-                          onBlur={field.onBlur}
-                          disabled={isDisabled}
-                          className="mt-0.5"
-                        />
-                      )}
-                    />
-                    <Label
-                      htmlFor={`de-companion-${index}-inherit-boarding`}
-                      className="text-sm leading-snug font-medium text-slate-700"
-                    >
-                      Mismo punto de abordaje que el titular
-                    </Label>
-                  </div>
-                  {!companion.inheritBoardingPoint && (
-                    <EnrollmentField
-                      id={`de-companion-${index}-boarding`}
-                      label="Punto de abordaje"
-                      error={errors.companions?.[index]?.boardingPoint?.message}
-                    >
-                      <BoardingSelect
-                        id={`de-companion-${index}-boarding`}
-                        points={boardingPoints}
-                        disabled={isDisabled}
-                        invalid={Boolean(errors.companions?.[index]?.boardingPoint)}
-                        {...register(`companions.${index}.boardingPoint`)}
-                      />
-                    </EnrollmentField>
-                  )}
-                </div>
-              )}
             </li>
           ))}
         </ul>

@@ -8,3 +8,6 @@ class ResizeObserverMock {
 }
 
 vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+
+// jsdom no implementa scrollIntoView (los avisos de error lo usan para mostrarse en celular).
+if (typeof Element !== "undefined") Element.prototype.scrollIntoView = vi.fn();

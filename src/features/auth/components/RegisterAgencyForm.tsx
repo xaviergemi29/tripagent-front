@@ -105,7 +105,13 @@ export function RegisterAgencyForm({ plan }: RegisterAgencyFormProps) {
         Configura tu primera salida grupal en menos de 2 minutos.
       </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="space-y-4"
+        // Extensiones del navegador (p. ej. Chrome con Gemini) inyectan `__gcruniqueid` en el <form>.
+        suppressHydrationWarning
+      >
         {generalError && (
           <div
             role="alert"

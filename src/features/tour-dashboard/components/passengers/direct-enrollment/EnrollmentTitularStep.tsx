@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { AlertTriangle, CheckCircle2, ChevronDown, Loader2, Search } from "lucide-react";
+import { Controller, useFormContext, useFormState, useWatch } from "react-hook-form";
+import { AlertTriangle, CheckCircle2, ChevronDown, Info, Loader2, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PhoneField } from "@/components/shared/PhoneField";
 import { BirthDateSelect } from "@/features/external-registration/components/BirthDateSelect";
 import { formatPhoneForDisplay, toE164 } from "@/shared/utils/phone.util";
 import { formatBirthdateAndAge } from "@/shared/utils/tour-date.util";
 import type { DirectEnrollmentFormInput } from "../../../schemas/direct-enrollment.schema";
 import { cn } from "@/lib/utils";
+import { EnrollmentBoardingSelect, type EnrollmentBoardingPoint } from "./EnrollmentBoardingSelect";
 import { EmergencyContactFields } from "./EnrollmentContactFields";
 import { ENROLLMENT_INPUT_CLASS, EnrollmentField } from "./EnrollmentField";
 
@@ -34,6 +36,8 @@ export const INITIAL_TITULAR_LOOKUP: TitularLookupState = {
 };
 
 interface EnrollmentTitularStepProps {
+  /** Puntos de abordaje del tour; vacío = el tour no los usa. */
+  boardingPoints: EnrollmentBoardingPoint[];
   lookup: TitularLookupState;
   isLookingUp: boolean;
   isDisabled: boolean;
@@ -42,25 +46,27 @@ interface EnrollmentTitularStepProps {
 }
 
 export function EnrollmentTitularStep({
+  boardingPoints,
   lookup,
   isLookingUp,
   isDisabled,
   onSearch,
   onResetTitular,
 }: EnrollmentTitularStepProps) {
-  const {
-    register,
-    setValue,
-    trigger,
-    control,
-    formState: { errors },
-  } = useFormContext<DirectEnrollmentFormInput>();
+  const { register, setValue, trigger, control } = useFormContext<DirectEnrollmentFormInput>();
+  // Errores con suscripción propia: el `formState` del contexto no siempre se actualiza.
+  const { errors } = useFormState({ control, name: "titular" });
   const titular = useWatch({ control, name: "titular" });
-  const [showEmergency, setShowEmergency] = useState(false);
+  // `null` = automático (abierto si ya tiene texto); al tocar el encabezado manda la persona.
+  const [emergencyToggle, setEmergencyToggle] = useState<boolean | null>(null);
   const titularErrors = errors.titular;
   const isFound = lookup.status === "found";
   const birth = isFound ? formatBirthdateAndAge(titular.birthDate) : null;
-  const emergencyOpen = showEmergency || Boolean(titular.emergencyContactName);
+  const emergencyOpen = emergencyToggle ?? Boolean(titular.emergencyContactName);
+  const hasMissingFields = Object.values(lookup.locked).some((locked) => !locked);
+  const whatsappDisplay = formatPhoneForDisplay(
+    toE164(titular.whatsapp, titular.whatsappCountry) ?? titular.whatsapp,
+  );
 
   return (
     <div className="space-y-5">
@@ -70,8 +76,17 @@ export function EnrollmentTitularStep({
         error={titularErrors?.whatsapp?.message}
         hint="Si ya viajó con tu agencia, lo encontramos y llenamos sus datos."
       >
-        <div className="flex gap-2">
-          <div className="w-full min-w-0 flex-1">
+        <div className="flex flex-col gap-2 min-[400px]:flex-row">
+          {/* Enter busca al viajero; no envía el formulario. */}
+          <div
+            className="w-full min-w-0 flex-1"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                onSearch();
+              }
+            }}
+          >
             <PhoneField
               id="de-titular-whatsapp"
               registration={register("titular.whatsapp")}
@@ -95,7 +110,7 @@ export function EnrollmentTitularStep({
               variant="outline"
               onClick={onSearch}
               disabled={isDisabled || isLookingUp}
-              className="h-11 shrink-0 border-indigo-200 text-indigo-700"
+              className="h-11 w-full shrink-0 border-indigo-200 text-indigo-700 min-[400px]:w-auto"
             >
               {isLookingUp ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -108,7 +123,29 @@ export function EnrollmentTitularStep({
         </div>
       </EnrollmentField>
 
-      {isFound && (
+      {isLookingUp && (
+        <div
+          role="status"
+          aria-label="Buscando viajero"
+          className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4"
+        >
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3.5 w-32" />
+          <Skeleton className="h-3.5 w-48" />
+        </div>
+      )}
+
+      {!isLookingUp && lookup.status === "new" && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-xs text-indigo-800 sm:text-sm"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          Viajero nuevo en tu agencia. Completa sus datos para registrarlo.
+        </p>
+      )}
+
+      {!isLookingUp && isFound && (
         <div
           role="status"
           className={`rounded-xl border p-4 ${
@@ -124,16 +161,14 @@ export function EnrollmentTitularStep({
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="text-sm font-bold text-slate-900">
                 {titular.isEnrolled
-                  ? "Esta persona ya está inscrita en este tour"
+                  ? "Esta persona ya tiene lugar en este tour"
                   : "Viajero encontrado"}
               </p>
               <dl className="space-y-0.5 text-xs text-slate-600">
                 <div className="truncate text-sm font-medium text-slate-800">
                   {titular.fullName}
                 </div>
-                <div>
-                  {formatPhoneForDisplay(toE164(titular.whatsapp, titular.whatsappCountry))}
-                </div>
+                <div>{whatsappDisplay}</div>
                 {birth && (
                   <div>
                     Nació el {birth.formattedDate}
@@ -150,9 +185,17 @@ export function EnrollmentTitularStep({
                   </div>
                 )}
               </dl>
+              {!titular.isEnrolled && (
+                <p className="pt-1 text-xs text-emerald-800">
+                  {hasMissingFields
+                    ? "Ya tenemos datos guardados. Completa únicamente los campos que faltan abajo."
+                    : "Sus datos ya están completos en tu directorio. Revisa y continúa."}
+                </p>
+              )}
               {titular.isEnrolled && (
                 <p className="pt-1 text-xs font-medium text-red-700">
-                  Ya cuenta con un lugar en este tour. Usa otro número para continuar.
+                  Este WhatsApp ya está registrado en una reserva activa de este tour. Cambia el
+                  número si deseas inscribir a otro titular.
                 </p>
               )}
             </div>
@@ -225,11 +268,27 @@ export function EnrollmentTitularStep({
         </EnrollmentField>
       )}
 
+      {boardingPoints.length > 0 && (
+        <EnrollmentField
+          id="de-titular-boarding"
+          label="Punto de abordaje del titular *"
+          error={titularErrors?.boardingPoint?.message}
+        >
+          <EnrollmentBoardingSelect
+            id="de-titular-boarding"
+            points={boardingPoints}
+            disabled={isDisabled}
+            invalid={Boolean(titularErrors?.boardingPoint)}
+            {...register("titular.boardingPoint")}
+          />
+        </EnrollmentField>
+      )}
+
       {!lookup.locked.emergency && (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
           <button
             type="button"
-            onClick={() => setShowEmergency((open) => !open)}
+            onClick={() => setEmergencyToggle(!emergencyOpen)}
             aria-expanded={emergencyOpen}
             className="flex w-full items-center justify-between text-left text-sm font-semibold text-slate-800"
           >

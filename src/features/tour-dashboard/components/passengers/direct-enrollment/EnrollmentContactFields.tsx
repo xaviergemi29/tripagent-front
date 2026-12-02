@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormContext, useWatch } from "react-hook-form";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { PhoneField } from "@/components/shared/PhoneField";
 import type { DirectEnrollmentFormInput } from "../../../schemas/direct-enrollment.schema";
@@ -15,13 +15,8 @@ interface EmergencyFieldsProps {
 
 /** Nombre y teléfono de emergencia (ambos o ninguno; la validación vive en el schema). */
 export function EmergencyContactFields({ basePath, idPrefix, disabled }: EmergencyFieldsProps) {
-  const {
-    register,
-    setValue,
-    trigger,
-    control,
-    formState: { errors },
-  } = useFormContext<DirectEnrollmentFormInput>();
+  const { register, setValue, trigger, control } = useFormContext<DirectEnrollmentFormInput>();
+  const { errors } = useFormState({ control, name: basePath });
   const country = useWatch({ control, name: `${basePath}.emergencyContactCountry` });
   const fieldErrors =
     basePath === "titular" ? errors.titular : errors.companions?.[Number(basePath.split(".")[1])];
