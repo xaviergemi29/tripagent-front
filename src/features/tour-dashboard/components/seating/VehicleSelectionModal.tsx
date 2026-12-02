@@ -102,7 +102,7 @@ export function VehicleSelectionModal({
     description: template.description,
     layoutMap: template.layoutMap,
     capacity: template.capacity,
-    isCurrent: !!currentVehicle?.templateId && currentVehicle.templateId === template.id,
+    isCurrent: currentVehicle?.templateId === template.id,
   }));
 
   const selected = catalogOptions.find((option) => option.key === selectedKey);

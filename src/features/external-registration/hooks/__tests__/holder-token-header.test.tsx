@@ -50,8 +50,8 @@ describe("X-Holder-Token", () => {
     await expect(result.current.lookupTraveler("+522281422143")).resolves.toEqual({
       fullName: "Eva Torres",
     });
-    expect(get).toHaveBeenCalledWith("/magic-tokens/tok/lookup-traveler", {
-      params: { phone: "+522281422143" },
+    // El "+" del E.164 viaja como %2B.
+    expect(get).toHaveBeenCalledWith("/magic-tokens/tok/lookup-traveler?phone=%2B522281422143", {
       headers: { "X-Holder-Token": "holder-1" },
     });
   });

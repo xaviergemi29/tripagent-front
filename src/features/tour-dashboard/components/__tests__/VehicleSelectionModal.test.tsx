@@ -64,6 +64,15 @@ describe("VehicleSelectionModal — candado de capacidad", () => {
     expect(screen.getByRole("button", { name: /Asignar vehículo/ })).toBeDisabled();
   });
 
+  it("solo ofrece el catálogo: sin sección de unidades anteriores", () => {
+    render(<VehicleSelectionModal {...baseProps} />);
+    expect(screen.queryByText(/Unidades anteriores/)).not.toBeInTheDocument();
+    expect(screen.getByText("Catálogo TripAgent")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Sprinter|Autobús/ })).toHaveLength(
+      TEMPLATES.length,
+    );
+  });
+
   it("bloquea la unidad que no cubre ocupados + staff con el motivo exacto", () => {
     render(<VehicleSelectionModal {...baseProps} occupiedSeats={19} />);
     const sprinter14 = screen.getByRole("button", { name: /Sprinter 14/ });

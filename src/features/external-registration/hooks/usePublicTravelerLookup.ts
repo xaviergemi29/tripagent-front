@@ -18,7 +18,7 @@ export function usePublicTravelerLookup(
 ) {
   const queryClient = useQueryClient();
 
-  /** `phone` en E.164 (axios codifica el "+" como %2B en la query). */
+  /** `phone` en E.164 (el "+" viaja codificado como %2B). */
   const lookupTraveler = async (phone: string): Promise<TravelerOutput | null> => {
     if (!phone) return null;
 
@@ -26,10 +26,10 @@ export function usePublicTravelerLookup(
       const result = await queryClient.fetchQuery({
         queryKey: PUBLIC_TRAVELER_LOOKUP_KEYS.byPhone(magicToken, phone),
         queryFn: () =>
-          apiClient.get<never, TravelerOutput>(`/magic-tokens/${magicToken}/lookup-traveler`, {
-            params: { phone },
-            headers: { [HOLDER_TOKEN_HEADER]: holderAccessToken },
-          }),
+          apiClient.get<never, TravelerOutput>(
+            `/magic-tokens/${magicToken}/lookup-traveler?phone=${encodeURIComponent(phone)}`,
+            { headers: { [HOLDER_TOKEN_HEADER]: holderAccessToken } },
+          ),
         staleTime: 1000 * 60 * 10, // 10 min de caché
       });
 
