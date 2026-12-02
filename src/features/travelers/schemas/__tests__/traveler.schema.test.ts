@@ -97,9 +97,7 @@ describe("travelerHistoryItemSchema (historial y LTV)", () => {
     const item = {
       metrics: {
         totalTrips: 2,
-        lifetimeValue: 7500,
         lifetimeValueByCurrency: { MXN: 6000, USD: 1500 },
-        isHabitualCompanion: false,
       },
       isCancelled: false,
       id: "92779764-2131-4c4b-8153-398fbd74bfad",

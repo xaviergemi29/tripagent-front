@@ -43,9 +43,7 @@ export const travelerSchema = z.object({
 
 export const travelerMetricsSchema = z.object({
   totalTrips: z.number(),
-  lifetimeValue: z.number(),
   lifetimeValueByCurrency: z.partialRecord(z.enum(CURRENCIES), z.number()).optional(),
-  isHabitualCompanion: z.boolean(),
 });
 
 export const travelerHistoryItemSchema = z.object({
