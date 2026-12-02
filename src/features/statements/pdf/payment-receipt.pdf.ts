@@ -86,14 +86,10 @@ export interface StatementPDFData {
   };
   tour: {
     title: string;
-    routeSubtitle?: string | null;
     /** "YYYY-MM-DD". */
     departureDate: string;
-    /** "HH:mm". */
-    departureTime?: string | null;
     /** "YYYY-MM-DD"; nulo si el tour no tiene fecha de regreso. */
     returnDate?: string | null;
-    returnTimeEstimated?: string | null;
     /** Lugares apartados (tamaño esperado del grupo). */
     totalPassengers: number;
     /** viajeros ya registrados (activos). */
@@ -114,28 +110,8 @@ export interface StatementPDFData {
     balanceDue: number;
     /** Solo abonos válidos (sin anulaciones ni el abono anulado), en orden cronológico. */
     payments: PaymentItem[];
-    /**
-     * Desglose del libro contable de la reserva (lo calcula la API): Conceptos (lugares × precio +
-     * cargos = total) y Movimientos de caja (abonos − devoluciones = pagado neto) + saldo. Se
-     * imprime en su propia sección, antes de la tabla de abonos. Omitido → no se dibuja.
-     */
-    ledger?: StatementLedger;
   };
   emissionDate?: Date | string;
-}
-
-/** Desglose del estado de cuenta: los cargos ya traen su concepto (sin nombre del pasajero). */
-export interface StatementLedger {
-  seats: number;
-  unitPrice: number;
-  baseActive: number;
-  charges: Array<{ label: string; amount: number }>;
-  totalObligation: number;
-  paymentsTotal: number;
-  refundsTotal: number;
-  netPaid: number;
-  /** > 0 por pagar, < 0 saldo a favor del cliente. */
-  balance: number;
 }
 
 /**
@@ -446,11 +422,6 @@ export function createPaymentReceiptDocument(
     lines.forEach((line, idx) => doc.text(line, colX(i), atY + idx * 4));
     return (lines.length - 1) * 4;
   };
-  const gridNote = (note: string, i: number, atY: number) => {
-    font("normal", 7);
-    setText(SLATE_500);
-    doc.text(fitText(note, colWidth - 5), colX(i), atY);
-  };
 
   // 1. Destino / experiencia (título hasta en 2 líneas).
   gridLabel("DESTINO / EXPERIENCIA", 0);
@@ -460,37 +431,24 @@ export function createPaymentReceiptDocument(
     doc.splitTextToSize(tour.title || "Tour programado", colWidth - 5) as string[]
   ).slice(0, 2);
   titleLines.forEach((line, idx) => doc.text(line, colX(0), y + 22.5 + idx * 4));
-  if (tour.routeSubtitle?.trim()) {
-    gridNote(tour.routeSubtitle.trim(), 0, y + 23.5 + titleLines.length * 4);
-  }
 
   // 2. Fecha de salida.
   gridLabel("FECHA DE SALIDA", 1);
-  const departureExtra = gridValue(
+  gridValue(
     tour.departureDate
       ? formatSpanishLongDate(formatForDateInput(tour.departureDate))
       : "Por confirmar",
     1,
     y + 22.5,
   );
-  if (tour.departureTime) {
-    gridNote(`Hora de salida: ${formatPickupTime(tour.departureTime)}`, 1, y + 27 + departureExtra);
-  }
 
   // 3. Fecha de regreso.
   gridLabel("FECHA DE REGRESO", 2);
-  const returnExtra = gridValue(
+  gridValue(
     tour.returnDate ? formatSpanishLongDate(formatForDateInput(tour.returnDate)) : "Por confirmar",
     2,
     y + 22.5,
   );
-  if (tour.returnTimeEstimated) {
-    gridNote(
-      `Llegada estimada: ${formatPickupTime(tour.returnTimeEstimated)}`,
-      2,
-      y + 27 + returnExtra,
-    );
-  }
 
   // 4. Total de viajero.
   gridLabel("TOTAL VIAJEROS", 3);
@@ -701,84 +659,6 @@ export function createPaymentReceiptDocument(
         },
   );
   y = cardY + cardHeight + 10;
-
-  // ==========================================================================
-  // D.2 Conceptos y movimientos de caja (libro contable de la reserva)
-  // ==========================================================================
-  const ledger = financials.ledger;
-  if (ledger) {
-    if (y > pageHeight - FOOTER_SPACE - 45) {
-      doc.addPage();
-      y = CONTINUATION_TOP + 4;
-    }
-    sectionHeader("CONCEPTOS Y MOVIMIENTOS DE CAJA", "Cómo se forma tu saldo", y);
-    const groupRow = (label: string) => [
-      {
-        content: label,
-        colSpan: 2,
-        styles: { fontStyle: "bold" as const, textColor: SLATE_500, fillColor: SLATE_50 },
-      },
-    ];
-    const totalRow = (label: string, value: string) => [
-      { content: label, styles: { fontStyle: "bold" as const, textColor: SLATE_900 } },
-      { content: value, styles: { fontStyle: "bold" as const, textColor: SLATE_900 } },
-    ];
-    const balanceLabel =
-      ledger.balance > 0 ? "Saldo por pagar" : ledger.balance < 0 ? "Saldo a favor" : "Saldo";
-    autoTable(doc, {
-      startY: y + 8,
-      body: [
-        groupRow("CONCEPTOS"),
-        [
-          `${ledger.seats} ${ledger.seats === 1 ? "lugar" : "lugares"} x ${money(ledger.unitPrice)}`,
-          money(ledger.baseActive),
-        ],
-        ...ledger.charges.map((charge) => [
-          {
-            content: `+ ${toPdfSafeText(charge.label)}`,
-            styles: { textColor: AMBER_600, fillColor: AMBER_50 },
-          },
-          {
-            content: money(charge.amount),
-            styles: { textColor: AMBER_600, fillColor: AMBER_50 },
-          },
-        ]),
-        totalRow("Total de la reserva", money(ledger.totalObligation)),
-        groupRow("MOVIMIENTOS DE CAJA"),
-        [
-          "Abonos recibidos",
-          { content: `+${money(ledger.paymentsTotal)}`, styles: { textColor: EMERALD_600 } },
-        ],
-        ...(ledger.refundsTotal > 0
-          ? [
-              [
-                "Devoluciones",
-                { content: `-${money(ledger.refundsTotal)}`, styles: { textColor: BLUE_600 } },
-              ],
-            ]
-          : []),
-        totalRow("Pagado neto", money(ledger.netPaid)),
-        totalRow(balanceLabel, money(Math.abs(ledger.balance))),
-      ],
-      theme: "plain",
-      styles: {
-        font: "helvetica",
-        fontSize: 8,
-        cellPadding: 2.3,
-        textColor: SLATE_700,
-        lineColor: SLATE_100,
-        lineWidth: 0.2,
-        valign: "middle",
-      },
-      columnStyles: {
-        0: { cellWidth: "auto" },
-        1: { cellWidth: 45, halign: "right", fontStyle: "bold" },
-      },
-      rowPageBreak: "avoid",
-      margin: { left: MARGIN, right: MARGIN, top: CONTINUATION_TOP, bottom: FOOTER_SPACE },
-    });
-    y = (doc as JsPDFWithAutoTable).lastAutoTable.finalY + 9;
-  }
 
   // ==========================================================================
   // E. Tus abonos registrados (multipágina)

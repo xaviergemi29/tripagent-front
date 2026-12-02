@@ -144,7 +144,6 @@ export function PaidBookingView({
           tourInfo,
           groupSize,
           financials,
-          statement,
           paymentHistory,
           passengers,
           agency,

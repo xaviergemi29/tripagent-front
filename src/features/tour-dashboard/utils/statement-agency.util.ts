@@ -8,7 +8,6 @@ import {
 import type { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import { buildApiPublicFileUrl } from "@/shared/utils/share-links.util";
 import { resolveBoardingPointDisplay } from "@/shared/utils/boarding-point.util";
-import { getBookingChargeText } from "@/shared/utils/config/status-dictionaries.config";
 import {
   type Currency,
   DEFAULT_CURRENCY,
@@ -107,13 +106,6 @@ export function buildOperatorStatement(
       .filter((payment) => payment.type === PAYMENT_TYPE.VOID && payment.voidedPaymentId)
       .map((payment) => payment.voidedPaymentId),
   );
-  const refundsTotal =
-    Math.round(
-      payments
-        .filter((payment) => payment.type === PAYMENT_TYPE.REFUND)
-        .reduce((sum, payment) => sum + Math.abs(payment.amount), 0) * 100,
-    ) / 100;
-  const ledger = titular.ledger;
   const validPayments = payments
     .filter((payment) => payment.type === PAYMENT_TYPE.PAYMENT && !voidedIds.has(payment.id))
     .map((payment) => ({
@@ -143,25 +135,6 @@ export function buildOperatorStatement(
       paidAmount: titular.paidAmount,
       balanceDue: titular.balance,
       payments: buildStatementPayments(validPayments),
-      ledger: ledger
-        ? {
-            seats: ledger.seats,
-            unitPrice: ledger.unitPrice,
-            baseActive: ledger.baseActive,
-            charges: ledger.charges
-              .filter((charge) => !charge.voidedAt)
-              .map((charge) => ({
-                label: getBookingChargeText(charge.type),
-                amount: charge.amount,
-              })),
-            totalObligation: ledger.totalObligation,
-            // Pagado neto = abonos vigentes − devoluciones (la API da el neto; aquí se separa).
-            paymentsTotal: Math.round((ledger.netPaid + refundsTotal) * 100) / 100,
-            refundsTotal,
-            netPaid: ledger.netPaid,
-            balance: ledger.balance,
-          }
-        : undefined,
     },
   };
 }

@@ -286,17 +286,6 @@ describe("buildOperatorStatement", () => {
     );
 
     expect(pdf.financials.payments.map((p) => p.id)).toEqual(["p1"]);
-    expect(pdf.financials.ledger).toEqual({
-      seats: 1,
-      unitPrice: 400,
-      baseActive: 400,
-      charges: [{ label: "Retención por cancelación", amount: 50 }],
-      totalObligation: 450,
-      paymentsTotal: 500,
-      refundsTotal: 100,
-      netPaid: 400,
-      balance: 50,
-    });
     expect(pdf.passengers[0]).toMatchObject({ fullName: "Ana Torres", isMainPassenger: true });
     expect(pdf.tour).toMatchObject({ title: "Zacatlán", returnDate: null });
   });

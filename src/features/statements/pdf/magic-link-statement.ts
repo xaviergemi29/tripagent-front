@@ -2,8 +2,6 @@ import { type Currency, DEFAULT_CURRENCY } from "@/shared/constants/domain.const
 import { getActivePassengersTitularFirst } from "@/shared/utils/passenger-status.util";
 import { resolveBoardingPointDisplay } from "@/shared/utils/boarding-point.util";
 import { buildApiPublicFileUrl } from "@/shared/utils/share-links.util";
-import type { BookingStatementOutput } from "@/shared/schemas/booking-statement.schema";
-import { getBookingChargeText } from "@/shared/utils/config/status-dictionaries.config";
 import {
   buildStatementPayments,
   type StatementPDFData,
@@ -29,8 +27,6 @@ export interface MagicLinkStatementSource {
     amountPaid: number;
     remainingBalance: number;
   };
-  /** Estado de cuenta del libro contable (conceptos y caja), calculado por la API. */
-  statement?: BookingStatementOutput;
   /** Ya viene sin anulaciones (la API filtra los abonos válidos). */
   paymentHistory?: Array<{
     id: string;
@@ -74,7 +70,7 @@ export interface MagicLinkStatementSource {
  * abordaje resuelto con la regla del pase de abordaje y abonos en orden cronológico.
  */
 export function buildMagicLinkStatement(source: MagicLinkStatementSource): StatementPDFData {
-  const { tourInfo, financials, agency, statement } = source;
+  const { tourInfo, financials, agency } = source;
   const activePassengers = getActivePassengersTitularFirst(source.passengers);
 
   return {
@@ -120,22 +116,6 @@ export function buildMagicLinkStatement(source: MagicLinkStatementSource): State
       paidAmount: financials.amountPaid || 0,
       balanceDue: Math.max(0, financials.remainingBalance || 0),
       payments: buildStatementPayments(source.paymentHistory ?? []),
-      ledger: statement
-        ? {
-            seats: statement.concepts.seats,
-            unitPrice: statement.concepts.unitPrice,
-            baseActive: statement.concepts.baseActive,
-            charges: statement.concepts.charges.map((charge) => ({
-              label: getBookingChargeText(charge.type),
-              amount: charge.amount,
-            })),
-            totalObligation: statement.concepts.totalObligation,
-            paymentsTotal: statement.cash.paymentsTotal,
-            refundsTotal: statement.cash.refundsTotal,
-            netPaid: statement.cash.netPaid,
-            balance: statement.balance,
-          }
-        : undefined,
     },
   };
 }

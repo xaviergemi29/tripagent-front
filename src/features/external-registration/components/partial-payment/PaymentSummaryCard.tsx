@@ -197,7 +197,6 @@ export function PaymentSummaryCard({
                 tourInfo,
                 groupSize,
                 financials,
-                statement,
                 paymentHistory,
                 passengers,
                 agency,

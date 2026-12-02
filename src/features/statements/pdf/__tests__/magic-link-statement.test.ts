@@ -138,35 +138,3 @@ describe("buildMagicLinkStatement", () => {
     expect(tour.totalPassengers).toBe(2);
   });
 });
-
-describe("buildMagicLinkStatement: conceptos y caja", () => {
-  it("convierte `statement` en el desglose del PDF (cargos sin nombre); sin él, undefined", () => {
-    const withLedger = buildMagicLinkStatement(
-      source({
-        statement: {
-          concepts: {
-            seats: 1,
-            unitPrice: 100,
-            baseActive: 100,
-            charges: [{ type: "CANCELLATION_RETENTION", amount: 50, createdAt: "2026-11-20" }],
-            totalObligation: 150,
-          },
-          cash: { paymentsTotal: 200, refundsTotal: 70, netPaid: 130 },
-          balance: 20,
-        },
-      }),
-    );
-    expect(withLedger.financials.ledger).toEqual({
-      seats: 1,
-      unitPrice: 100,
-      baseActive: 100,
-      charges: [{ label: "Retención por cancelación", amount: 50 }],
-      totalObligation: 150,
-      paymentsTotal: 200,
-      refundsTotal: 70,
-      netPaid: 130,
-      balance: 20,
-    });
-    expect(buildMagicLinkStatement(source()).financials.ledger).toBeUndefined();
-  });
-});
