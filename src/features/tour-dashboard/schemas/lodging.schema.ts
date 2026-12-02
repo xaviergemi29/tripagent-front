@@ -123,10 +123,14 @@ export function toUpdateLodgingHotelInput(
   };
 }
 
-/** Cama ocupada: `slotIndex` (1..capacidad) y la fila de `booking_passengers` que la ocupa. */
+/**
+ * Cama ocupada: `slotIndex` (1..capacidad) y quién la ocupa: la fila de `booking_passengers` o un
+ * lugar de staff anónimo (`isStaff`, con `bookingPassengerId` nulo).
+ */
 export const lodgingSlotOutputSchema = z.object({
   slotIndex: z.number().int(),
-  bookingPassengerId: z.string(),
+  bookingPassengerId: z.string().nullable(),
+  isStaff: z.boolean(),
 });
 
 export const lodgingRoomOutputSchema = z
@@ -172,6 +176,8 @@ export type LodgingPassengerOutput = z.infer<typeof lodgingPassengerOutputSchema
 
 /** `GET /lodging/:tourId`. */
 export const lodgingOutputSchema = z.object({
+  /** Lugares de staff del tour: cada hotel puede alojar hasta este número (staff anónimo). */
+  staffCapacity: z.number().int().min(0).catch(0),
   hotels: z.array(lodgingHotelOutputSchema),
   passengers: z.array(lodgingPassengerOutputSchema),
   totalRooms: z.number(),
@@ -200,13 +206,20 @@ export const updateLodgingRoomInputSchema = z.object({
 export type UpdateLodgingRoomInput = z.input<typeof updateLodgingRoomInputSchema>;
 
 /** `POST /lodging/:tourId/rooms/:roomId/assignments`: 1..6 lugares por envío. */
+const assignmentSlotIndex = z
+  .number()
+  .int()
+  .min(LODGING_SLOT_INDEX.first)
+  .max(LODGING_SLOT_INDEX.max);
+
 export const assignLodgingRoomInputSchema = z.object({
+  /** Pasajeros y lugares de staff se pueden mezclar en un mismo envío. */
   assignments: z
     .array(
-      z.object({
-        slotIndex: z.number().int().min(LODGING_SLOT_INDEX.first).max(LODGING_SLOT_INDEX.max),
-        bookingPassengerId: z.string().min(1),
-      }),
+      z.union([
+        z.object({ slotIndex: assignmentSlotIndex, bookingPassengerId: z.string().min(1) }),
+        z.object({ slotIndex: assignmentSlotIndex, isStaff: z.literal(true) }),
+      ]),
     )
     .min(1)
     .max(LODGING_SLOT_INDEX.max),
@@ -242,6 +255,8 @@ export interface TargetHotelDeletion {
   hotelName: string;
   totalRooms: number;
   assignedPassengersCount: number;
+  /** Lugares de staff con cama en el hotel (anónimos). */
+  assignedStaffCount: number;
 }
 
 /** `DELETE …/beds/:slotIndex`: la habitación ya sin la cama completa y cuántos pasajeros quedaron sin cama. */
@@ -265,6 +280,8 @@ export interface TargetBedDeletion {
   slotsCount: number;
   /** Pasajeros que quedan sin cama. */
   assignedPassengers: { id: string; fullName: string }[];
+  /** Lugares de staff (anónimos) que quedan sin cama. */
+  staffCount: number;
 }
 
 /** Habitación que el operador va a eliminar. */
@@ -273,4 +290,6 @@ export interface TargetRoomDeletion {
   roomName: string;
   totalBeds: number;
   assignedPassengersCount: number;
+  /** Lugares de staff (anónimos) que se liberan. */
+  assignedStaffCount: number;
 }

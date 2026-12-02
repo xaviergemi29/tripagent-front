@@ -16,8 +16,13 @@ export function DeleteBedModal({
   isDeleting = false,
 }: DeleteBedModalProps) {
   if (!targetBed) return null;
-  const { assignedPassengers, slotsCount, bedName } = targetBed;
-  const names = assignedPassengers.map((passenger) => passenger.fullName).join(" y ");
+  const { assignedPassengers, slotsCount, bedName, staffCount } = targetBed;
+  const staffLabel = staffCount === 1 ? "Staff" : `${staffCount} lugares de staff`;
+  const names = [
+    ...assignedPassengers.map((passenger) => passenger.fullName),
+    ...(staffCount > 0 ? [staffLabel] : []),
+  ].join(" y ");
+  const affected = assignedPassengers.length + staffCount;
 
   return (
     <DeleteLodgingDialog
@@ -35,17 +40,22 @@ export function DeleteBedModal({
         </>
       }
       callout={
-        assignedPassengers.length > 0
+        affected > 0
           ? {
               isWarning: true,
               content: (
                 <>
                   <strong className="font-semibold">{names}</strong>{" "}
-                  {assignedPassengers.length === 1
+                  {affected === 1
                     ? "quedará sin cama asignada y regresará"
                     : "quedarán sin cama asignada y regresarán"}{" "}
                   automáticamente a{" "}
-                  <span className="font-medium">&quot;Pasajeros sin habitación&quot;</span>.
+                  <span className="font-medium">
+                    &quot;
+                    {assignedPassengers.length > 0 ? "Pasajeros sin habitación" : "Staff del tour"}
+                    &quot;
+                  </span>
+                  .
                 </>
               ),
             }

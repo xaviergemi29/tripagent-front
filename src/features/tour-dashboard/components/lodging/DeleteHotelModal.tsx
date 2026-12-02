@@ -16,12 +16,21 @@ export function DeleteHotelModal({
   isDeleting = false,
 }: DeleteHotelModalProps) {
   if (!targetHotel) return null;
-  const { hotelName, totalRooms, assignedPassengersCount: assigned } = targetHotel;
+  const {
+    hotelName,
+    totalRooms,
+    assignedPassengersCount: assigned,
+    assignedStaffCount: staff,
+  } = targetHotel;
   const rooms = `${totalRooms} ${totalRooms === 1 ? "habitación" : "habitaciones"}`;
+  const staffText =
+    staff > 0 ? ` y ${staff} ${staff === 1 ? "lugar de staff" : "lugares de staff"}` : "";
   const description =
     assigned > 0
-      ? `¿Eliminar ${hotelName}? Se borrarán ${rooms} y ${assigned} ${assigned === 1 ? "pasajero volverá" : "pasajeros volverán"} a 'Pasajeros sin habitación'.`
-      : `¿Eliminar ${hotelName}? Se borrarán también ${totalRooms === 1 ? "su" : "sus"} ${rooms} ${totalRooms === 1 ? "registrada" : "registradas"}.`;
+      ? `¿Eliminar ${hotelName}? Se borrarán ${rooms}${staffText} y ${assigned} ${assigned === 1 ? "pasajero volverá" : "pasajeros volverán"} a 'Pasajeros sin habitación'.`
+      : staff > 0
+        ? `¿Eliminar ${hotelName}? Se borrarán ${rooms} y ${staff} ${staff === 1 ? "lugar de staff quedará" : "lugares de staff quedarán"} sin cama.`
+        : `¿Eliminar ${hotelName}? Se borrarán también ${totalRooms === 1 ? "su" : "sus"} ${rooms} ${totalRooms === 1 ? "registrada" : "registradas"}.`;
 
   return (
     <DeleteLodgingDialog
@@ -32,14 +41,15 @@ export function DeleteHotelModal({
       title="Eliminar hotel"
       description={description}
       callout={
-        assigned > 0
+        assigned + staff > 0
           ? {
               isWarning: true,
-              content: "Los pasajeros siguen en el tour: solo pierden su cama en este hotel.",
+              content:
+                "Los pasajeros y el staff siguen en el tour: solo pierden su cama en este hotel.",
             }
           : {
               isWarning: false,
-              content: "Este hotel no tiene pasajeros asignados actualmente.",
+              content: "Este hotel no tiene pasajeros ni staff asignados actualmente.",
             }
       }
       confirmLabel="Sí, eliminar hotel"

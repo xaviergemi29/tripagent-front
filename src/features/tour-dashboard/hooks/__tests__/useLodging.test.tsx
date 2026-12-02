@@ -17,7 +17,12 @@ import {
 } from "../useLodging";
 import { LODGING_KEYS } from "@/shared/api/query-keys";
 import type { LodgingOutput } from "../../schemas/lodging.schema";
-import { makeHotel, makeLodging, makeRoom } from "../../utils/__tests__/lodging.fixtures";
+import {
+  makeHotel,
+  makeLodging,
+  makeRoom,
+  PASSENGERS,
+} from "../../utils/__tests__/lodging.fixtures";
 
 const get = vi.fn(async () => ({ hotels: [], totalRooms: 0, totalCapacity: 0 }));
 const patch = vi.fn(async () => ({ room: makeRoom("r1") }));
@@ -107,11 +112,44 @@ describe("hooks de hospedaje", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(post).toHaveBeenCalledWith("/lodging/t1/rooms/r1/assignments", { assignments });
     const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
-    expect(cached?.hotels[0].rooms[0].slots).toEqual(assignments);
+    expect(cached?.hotels[0].rooms[0].slots).toEqual(
+      assignments.map((assignment) => ({ ...assignment, isStaff: false })),
+    );
+  });
+
+  it("useAssignLodgingRoom ocupa camas de staff (sin pasajero) y las mezcla con pasajeros", async () => {
+    const { wrapper, queryClient } = setup(makeLodging([makeRoom("r1")], PASSENGERS, 1));
+    const { result } = renderHook(() => useAssignLodgingRoom("t1"), { wrapper });
+    const assignments = [
+      { slotIndex: 1, bookingPassengerId: "p1" },
+      { slotIndex: 2, isStaff: true as const },
+    ];
+    result.current.mutate({ roomId: "r1", assignments });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(post).toHaveBeenCalledWith("/lodging/t1/rooms/r1/assignments", { assignments });
+    const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
+    expect(cached?.hotels[0].rooms[0].slots).toEqual([
+      { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+      { slotIndex: 2, bookingPassengerId: null, isStaff: true },
+    ]);
+  });
+
+  it("useUnassignLodgingSlot libera también una cama de staff", async () => {
+    const room = makeRoom("r1", {
+      slots: [{ slotIndex: 2, bookingPassengerId: null, isStaff: true }],
+    });
+    const { wrapper, queryClient } = setup(makeLodging([room]));
+    const { result } = renderHook(() => useUnassignLodgingSlot("t1"), { wrapper });
+    result.current.mutate({ roomId: "r1", slotIndex: 2 });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
+    expect(cached?.hotels[0].rooms[0].slots).toEqual([]);
   });
 
   it("useUnassignLodgingSlot hace DELETE de la cama y la libera en la caché", async () => {
-    const room = makeRoom("r1", { slots: [{ slotIndex: 2, bookingPassengerId: "p1" }] });
+    const room = makeRoom("r1", {
+      slots: [{ slotIndex: 2, bookingPassengerId: "p1", isStaff: false }],
+    });
     const { wrapper, queryClient } = setup(makeLodging([room]));
     const { result } = renderHook(() => useUnassignLodgingSlot("t1"), { wrapper });
     result.current.mutate({ roomId: "r1", slotIndex: 2 });
@@ -130,9 +168,9 @@ describe("hooks de hospedaje", () => {
     const room = makeRoom("r1", {
       singleBeds: 3,
       slots: [
-        { slotIndex: 1, bookingPassengerId: "p1" },
-        { slotIndex: 2, bookingPassengerId: "p2" },
-        { slotIndex: 3, bookingPassengerId: "p3" },
+        { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+        { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
+        { slotIndex: 3, bookingPassengerId: "p3", isStaff: false },
       ],
     });
     const { wrapper, queryClient, invalidate } = setup(makeLodging([room]));
@@ -143,8 +181,8 @@ describe("hooks de hospedaje", () => {
     const cached = queryClient.getQueryData<LodgingOutput>(LODGING_KEYS.detail("t1"));
     expect(cached?.hotels[0].rooms[0].capacity).toBe(2);
     expect(cached?.hotels[0].rooms[0].slots).toEqual([
-      { slotIndex: 1, bookingPassengerId: "p1" },
-      { slotIndex: 2, bookingPassengerId: "p3" },
+      { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+      { slotIndex: 2, bookingPassengerId: "p3", isStaff: false },
     ]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: LODGING_KEYS.detail("t1") });
     expect(toast.success).toHaveBeenCalledWith("Cama eliminada", expect.anything());
@@ -152,7 +190,9 @@ describe("hooks de hospedaje", () => {
 
   it("useDeleteLodgingBed regresa la caché anterior si la API falla", async () => {
     del.mockRejectedValueOnce({ status: 409, message: "Última cama" });
-    const room = makeRoom("r1", { slots: [{ slotIndex: 2, bookingPassengerId: "p1" }] });
+    const room = makeRoom("r1", {
+      slots: [{ slotIndex: 2, bookingPassengerId: "p1", isStaff: false }],
+    });
     const { wrapper, queryClient } = setup(makeLodging([room]));
     const { result } = renderHook(() => useDeleteLodgingBed("t1"), { wrapper });
     result.current.mutate({ roomId: "r1", slotIndex: 1 });
@@ -317,7 +357,7 @@ describe("hooks de hospedaje", () => {
       del.mockImplementationOnce(() => first.promise as never);
       del.mockImplementationOnce(() => second.promise as never);
       const withSlot = (id: string) =>
-        makeRoom(id, { slots: [{ slotIndex: 1, bookingPassengerId: `p-${id}` }] });
+        makeRoom(id, { slots: [{ slotIndex: 1, bookingPassengerId: `p-${id}`, isStaff: false }] });
       const { wrapper, queryClient } = setup(makeLodging([withSlot("r1"), withSlot("r2")]));
       const { result } = renderHook(
         () => ({ a: useUnassignLodgingSlot("t1"), b: useUnassignLodgingSlot("t1") }),

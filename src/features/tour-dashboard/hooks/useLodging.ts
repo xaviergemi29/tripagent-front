@@ -179,7 +179,7 @@ export function useUpdateLodgingRoom(tourId: string) {
   });
 }
 
-/** Asigna uno o varios pasajeros a camas de una habitación (la pareja en una sola llamada). */
+/** Asigna pasajeros o lugares de staff a camas de una habitación (la pareja en una sola llamada). */
 export function useAssignLodgingRoom(tourId: string) {
   return useLodgingRoomMutation<{ roomId: string } & AssignLodgingRoomInput>(tourId, {
     request: ({ roomId, assignments }) =>
@@ -189,13 +189,21 @@ export function useAssignLodgingRoom(tourId: string) {
       ),
     optimistic: (room, { assignments }) => ({
       ...room,
-      slots: [...room.slots, ...assignments],
+      slots: [
+        ...room.slots,
+        ...assignments.map((assignment) => ({
+          slotIndex: assignment.slotIndex,
+          bookingPassengerId:
+            "bookingPassengerId" in assignment ? assignment.bookingPassengerId : null,
+          isStaff: "isStaff" in assignment && assignment.isStaff,
+        })),
+      ],
     }),
     errorTitle: "No se pudo asignar la cama",
   });
 }
 
-/** Libera una cama: el pasajero vuelve a "sin habitación". */
+/** Libera una cama: el pasajero vuelve a "sin habitación" y el staff, a su cupo por asignar. */
 export function useUnassignLodgingSlot(tourId: string) {
   return useLodgingRoomMutation<{ roomId: string; slotIndex: number }>(tourId, {
     request: ({ roomId, slotIndex }) =>

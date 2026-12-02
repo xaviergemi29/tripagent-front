@@ -77,7 +77,9 @@ export const ROOMS: LodgingRoomOutput[] = [
 export const makeLodging = (
   rooms: LodgingRoomOutput[] = ROOMS,
   passengers: LodgingPassengerOutput[] = PASSENGERS,
+  staffCapacity = 0,
 ): LodgingOutput => ({
+  staffCapacity,
   hotels: [makeHotel(rooms)],
   passengers,
   totalRooms: rooms.length,

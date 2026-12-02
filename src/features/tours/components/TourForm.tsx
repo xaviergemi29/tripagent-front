@@ -57,6 +57,7 @@ import {
 } from "@/shared/constants/domain.constants";
 import { isApiError } from "@/lib/api-error";
 import type { ApiError } from "@/lib/api-client";
+import type { StaffAllocationsConflict } from "@/lib/staff-allocations";
 import { ReleaseStaffSeatsDialog } from "./ReleaseStaffSeatsDialog";
 import { TourSummary } from "./form-sections/TourSummary";
 import {
@@ -99,11 +100,12 @@ export function TourForm({ tour }: TourFormProps) {
   const [brochureFile, setBrochureFile] = useState<File | null>(null);
   const [existingBrochure, setExistingBrochure] = useState<string | null>(initialBrochureUrl);
 
-  // 409 `STAFF_SEATS_EXCEED_CAPACITY` al editar: el diálogo elige qué bloqueos de staff liberar y
-  // reenvía el mismo cambio con `releaseStaffSeats`.
+  // 409 `STAFF_ALLOCATIONS_EXCEED_CAPACITY` al editar: el diálogo elige qué asientos de staff del
+  // croquis y qué camas de hotel liberar y reenvía el mismo cambio con `releaseStaffSeats` y
+  // `releaseStaffLodgingSlots`.
   const [staffConflict, setStaffConflict] = useState<{
     tourData: TourInput;
-    error: ApiError;
+    allocations: StaffAllocationsConflict;
   } | null>(null);
 
   const { mutateAsync: createTour, isPending: isCreating } = useCreateTour();
@@ -331,16 +333,34 @@ export function TourForm({ tour }: TourFormProps) {
     router.push("/tours");
   };
 
-  const confirmStaffRelease = async (releaseStaffSeats: string[]): Promise<void> => {
+  /** 409 de staff: abre el diálogo; si el cuerpo no trae el detalle, avisa con el mensaje de la API. */
+  const openStaffConflict = (tourData: TourInput, error: ApiError): void => {
+    if (error.staffAllocations) {
+      setStaffConflict({ tourData, allocations: error.staffAllocations });
+    } else {
+      setStaffConflict(null);
+      toast.error("Staff con lugares asignados", { description: error.message });
+    }
+  };
+
+  const confirmStaffRelease = async (release: {
+    seatLabels: string[];
+    lodgingSlots: { roomId: string; slotIndex: number }[];
+  }): Promise<void> => {
     if (!staffConflict || !tour?.id) return;
     try {
-      await updateTour({ tourId: tour.id, tourData: staffConflict.tourData, releaseStaffSeats });
+      await updateTour({
+        tourId: tour.id,
+        tourData: staffConflict.tourData,
+        ...(release.seatLabels.length > 0 && { releaseStaffSeats: release.seatLabels }),
+        ...(release.lodgingSlots.length > 0 && { releaseStaffLodgingSlots: release.lodgingSlots }),
+      });
       setStaffConflict(null);
       await finishSave(tour.id);
     } catch (error) {
-      // Otro 409 del mismo tipo (p. ej. otro operador bloqueó un asiento): se actualiza la lista.
-      if (isApiError(error) && error.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) {
-        setStaffConflict({ tourData: staffConflict.tourData, error });
+      // Otro 409 del mismo tipo (p. ej. otro operador asignó staff): se actualiza la lista.
+      if (isApiError(error) && error.code === CONFLICT_CODE.STAFF_ALLOCATIONS_EXCEED_CAPACITY) {
+        openStaffConflict(staffConflict.tourData, error);
       } else {
         setStaffConflict(null);
       }
@@ -367,8 +387,8 @@ export function TourForm({ tour }: TourFormProps) {
         try {
           await updateTour({ tourId: tour.id, tourData: updatePayload });
         } catch (error) {
-          if (isApiError(error) && error.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) {
-            setStaffConflict({ tourData: updatePayload, error });
+          if (isApiError(error) && error.code === CONFLICT_CODE.STAFF_ALLOCATIONS_EXCEED_CAPACITY) {
+            openStaffConflict(updatePayload, error);
           }
           // La unidad cambió desde que se abrió el formulario: se marca el campo en el Paso 1.
           if (isApiError(error) && error.code === CONFLICT_CODE.MAX_CAPACITY_EXCEEDS_VEHICLE) {
@@ -594,18 +614,12 @@ export function TourForm({ tour }: TourFormProps) {
       {staffConflict && (
         <ReleaseStaffSeatsDialog
           // Un 409 nuevo (lista distinta) reinicia la selección.
-          key={staffConflict.error.releasableSeatLabels?.join("|") ?? ""}
+          key={JSON.stringify(staffConflict.allocations)}
           isOpen
           onClose={() => setStaffConflict(null)}
-          onConfirm={(labels) => void confirmStaffRelease(labels)}
+          onConfirm={(release) => void confirmStaffRelease(release)}
           isSaving={isUpdating}
-          message={staffConflict.error.message}
-          assignedStaffSeats={staffConflict.error.assignedStaffSeats ?? 0}
-          requestedStaffCapacity={
-            staffConflict.error.requestedStaffCapacity ??
-            Number(staffConflict.tourData.staffCapacity ?? 0)
-          }
-          releasableSeatLabels={staffConflict.error.releasableSeatLabels ?? []}
+          allocations={staffConflict.allocations}
         />
       )}
     </>

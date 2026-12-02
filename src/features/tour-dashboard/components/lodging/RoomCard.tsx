@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bed, BedDouble, Loader2, Pencil, Trash2, X } from "lucide-react";
+import { Bed, BedDouble, Loader2, Pencil, ShieldCheck, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -27,6 +27,11 @@ interface RoomCardProps {
   availablePassengers: LodgingPassengerOutput[];
   /** Sin callbacks (solo consulta) la tarjeta no ofrece ninguna acción. */
   onAssign?: (slotIndex: number, bookingPassengerId: string) => void;
+  /** Asigna un lugar de staff (anónimo); ausente = no se ofrece. */
+  onAssignStaff?: (slotIndex: number) => void;
+  /** Lugares de staff con cama en el hotel y cupo del tour (tope por hotel). */
+  staffAssigned?: number;
+  staffCapacity?: number;
   onUnassign?: (slotIndex: number) => void;
   onRoomNumberChange?: (roomNumber: string | null) => void;
   onDeleteRoom?: () => void;
@@ -76,6 +81,9 @@ export function RoomCard({
   passengersById,
   availablePassengers,
   onAssign,
+  onAssignStaff,
+  staffAssigned = 0,
+  staffCapacity = 0,
   onUnassign,
   onRoomNumberChange,
   onDeleteRoom,
@@ -167,7 +175,33 @@ export function RoomCard({
           );
           return (
             <li key={bed.slotIndex}>
-              {bed.bookingPassengerId ? (
+              {bed.isStaff ? (
+                <div className="flex items-center gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700"
+                    aria-hidden="true"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                      {label}
+                    </p>
+                    <p className="truncate text-sm font-medium text-slate-900">Staff</p>
+                  </div>
+                  {onUnassign && (
+                    <IconAction
+                      label={`Quitar a Staff de ${label}`}
+                      tooltip="Quitar staff de esta cama"
+                      onClick={() => onUnassign(bed.slotIndex)}
+                      disabled={isBusy}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </IconAction>
+                  )}
+                  {deleteBed}
+                </div>
+              ) : bed.bookingPassengerId ? (
                 <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
                   <span
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700"
@@ -213,6 +247,15 @@ export function RoomCard({
                     <AssignPassengerPopover
                       passengers={availablePassengers}
                       onSelect={(bookingPassengerId) => onAssign(bed.slotIndex, bookingPassengerId)}
+                      staffOption={
+                        onAssignStaff && staffCapacity > 0
+                          ? {
+                              assigned: staffAssigned,
+                              capacity: staffCapacity,
+                              onSelect: () => onAssignStaff(bed.slotIndex),
+                            }
+                          : undefined
+                      }
                     >
                       <button
                         type="button"

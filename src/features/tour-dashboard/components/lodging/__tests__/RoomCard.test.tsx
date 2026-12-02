@@ -10,7 +10,7 @@ const passengersById = Object.fromEntries(PASSENGERS.map((p) => [p.bookingPassen
 function setup(
   room = makeRoom("r1", {
     singleBeds: 2,
-    slots: [{ slotIndex: 1, bookingPassengerId: "p1" }],
+    slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }],
   }),
   readOnly = false,
 ) {
@@ -107,7 +107,10 @@ describe("RoomCard", () => {
 
   it("en solo consulta no hay ninguna acción", () => {
     setup(
-      makeRoom("r1", { roomNumber: "101", slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] }),
+      makeRoom("r1", {
+        roomNumber: "101",
+        slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }],
+      }),
       true,
     );
     expect(screen.getByText("Hab. 101")).toBeInTheDocument();
@@ -137,7 +140,7 @@ describe("RoomCard", () => {
 
     const occupied = makeRoom("r1", {
       singleBeds: 2,
-      slots: [{ slotIndex: 1, bookingPassengerId: "p1" }],
+      slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }],
     });
 
     it("ofrece eliminar la habitación y cada cama (libre u ocupada) con capacidad > 1", async () => {
@@ -181,8 +184,8 @@ describe("RoomCard", () => {
           matrimonialBeds: 1,
           singleBeds: 1,
           slots: [
-            { slotIndex: 1, bookingPassengerId: "p1" },
-            { slotIndex: 2, bookingPassengerId: "p2" },
+            { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+            { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
           ],
         }),
       );

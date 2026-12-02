@@ -17,6 +17,7 @@ export function DeleteRoomModal({
 }: DeleteRoomModalProps) {
   if (!targetRoom) return null;
   const count = targetRoom.assignedPassengersCount;
+  const staff = targetRoom.assignedStaffCount;
 
   return (
     <DeleteLodgingDialog
@@ -35,23 +36,38 @@ export function DeleteRoomModal({
         </>
       }
       callout={
-        count > 0
+        count + staff > 0
           ? {
               isWarning: true,
               content: (
                 <>
                   Hay{" "}
                   <strong className="font-semibold">
-                    {count} {count === 1 ? "pasajero asignado" : "pasajeros asignados"}
+                    {[
+                      count > 0
+                        ? `${count} ${count === 1 ? "pasajero asignado" : "pasajeros asignados"}`
+                        : null,
+                      staff > 0
+                        ? `${staff} ${staff === 1 ? "lugar de staff" : "lugares de staff"}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" y ")}
                   </strong>{" "}
-                  en este cuarto. Regresarán automáticamente a{" "}
-                  <span className="font-medium">&quot;Pasajeros sin habitación&quot;</span>.
+                  en este cuarto.{" "}
+                  {count > 0
+                    ? "Los pasajeros regresarán automáticamente a "
+                    : "El staff volverá a su cupo por asignar."}
+                  {count > 0 && (
+                    <span className="font-medium">&quot;Pasajeros sin habitación&quot;</span>
+                  )}
+                  {count > 0 && "."}
                 </>
               ),
             }
           : {
               isWarning: false,
-              content: "Esta habitación no tiene pasajeros asignados actualmente.",
+              content: "Esta habitación no tiene pasajeros ni staff asignados actualmente.",
             }
       }
       confirmLabel="Sí, eliminar habitación"

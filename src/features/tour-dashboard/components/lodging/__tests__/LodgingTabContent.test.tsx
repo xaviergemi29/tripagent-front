@@ -115,7 +115,7 @@ describe("LodgingTabContent", () => {
       data: makeLodging([
         makeRoom("r5", {
           matrimonialBeds: 2,
-          slots: [{ slotIndex: 1, bookingPassengerId: "p3" }],
+          slots: [{ slotIndex: 1, bookingPassengerId: "p3", isStaff: false }],
         }),
       ]),
     });
@@ -147,8 +147,8 @@ describe("LodgingTabContent", () => {
           matrimonialBeds: 1,
           singleBeds: 1,
           slots: [
-            { slotIndex: 1, bookingPassengerId: "p1" },
-            { slotIndex: 2, bookingPassengerId: "p2" },
+            { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+            { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
           ],
         }),
       ]),

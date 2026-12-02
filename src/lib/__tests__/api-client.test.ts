@@ -107,24 +107,54 @@ describe("apiClient: errores", () => {
     });
   });
 
-  it("conserva los campos extra del 409 STAFF_SEATS_EXCEED_CAPACITY", async () => {
+  it("convierte el 409 STAFF_ALLOCATIONS_EXCEED_CAPACITY en staffAllocations (solo lo bien formado)", async () => {
     const error = await failWith("/tours/t1", 409, {
       error: "No puedes reducir los lugares de staff a 1…",
-      code: "STAFF_SEATS_EXCEED_CAPACITY",
-      assignedStaffSeats: 3,
+      code: "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
       requestedStaffCapacity: 1,
-      releasableSeatLabels: ["4", 7, "9"],
+      seats: { assignedCount: 3, requiredCount: 2, releasableSeatLabels: ["4", 7, "9"] },
+      hotels: [
+        {
+          hotelId: "h1",
+          hotelName: "Hotel Xalapa",
+          assignedCount: 2,
+          requiredCount: 1,
+          beds: [
+            { roomId: "r1", slotIndex: 1, roomLabel: "Hab. 101", bedLabel: "Cama 1" },
+            { roomId: "r1", slotIndex: "x", roomLabel: "mal", bedLabel: "mal" },
+          ],
+        },
+        { hotelName: "sin id" },
+      ],
     });
     expect(error).toMatchObject({
       status: 409,
-      code: "STAFF_SEATS_EXCEED_CAPACITY",
-      assignedStaffSeats: 3,
-      requestedStaffCapacity: 1,
-      releasableSeatLabels: ["4", "9"],
+      code: "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
+      staffAllocations: {
+        requestedStaffCapacity: 1,
+        seats: { assignedCount: 3, requiredCount: 2, releasableSeatLabels: ["4", "9"] },
+        hotels: [
+          {
+            hotelId: "h1",
+            beds: [{ roomId: "r1", slotIndex: 1, roomLabel: "Hab. 101", bedLabel: "Cama 1" }],
+          },
+        ],
+      },
     });
-    // Otros errores no ganan esas propiedades.
+    // Sin exceso en el croquis `seats` es null; otros errores no ganan la propiedad.
+    const onlyHotels = await failWith("/tours/t1", 409, {
+      code: "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
+      requestedStaffCapacity: 1,
+      seats: null,
+      hotels: [],
+    });
+    expect(onlyHotels.staffAllocations).toEqual({
+      requestedStaffCapacity: 1,
+      seats: null,
+      hotels: [],
+    });
     const other = await failWith("/x", 400, { error: "Mal" });
-    expect(other).not.toHaveProperty("releasableSeatLabels");
+    expect(other).not.toHaveProperty("staffAllocations");
   });
 
   it("conserva los campos numéricos de los 409 del candado tour ↔ vehículo", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { LodgingPassengerOutput } from "../../schemas/lodging.schema";
@@ -12,6 +12,8 @@ interface AssignPassengerPopoverProps {
   /** Pasajeros sin cama en el hotel activo. */
   passengers: LodgingPassengerOutput[];
   onSelect: (bookingPassengerId: string) => void;
+  /** Staff del hotel activo: con lugares por asignar se ofrece "Asignar a Staff". */
+  staffOption?: { assigned: number; capacity: number; onSelect: () => void };
   /** Botón que abre el selector. */
   children: ReactNode;
 }
@@ -20,6 +22,7 @@ interface AssignPassengerPopoverProps {
 export function AssignPassengerPopover({
   passengers,
   onSelect,
+  staffOption,
   children,
 }: AssignPassengerPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -49,6 +52,24 @@ export function AssignPassengerPopover({
             className="h-9 pl-8 text-base sm:text-sm"
           />
         </div>
+        {staffOption && staffOption.assigned < staffOption.capacity && (
+          <button
+            type="button"
+            onClick={() => {
+              staffOption.onSelect();
+              setIsOpen(false);
+            }}
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg border border-indigo-100 bg-indigo-50/60 px-2.5 py-1.5 text-left transition-colors hover:bg-indigo-50"
+          >
+            <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600" aria-hidden="true" />
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-medium text-slate-900">Asignar a Staff</span>
+              <span className="text-xs text-slate-500">
+                Staff ({staffOption.assigned} de {staffOption.capacity} asignados)
+              </span>
+            </span>
+          </button>
+        )}
         {visible.length === 0 ? (
           <p className="px-2 py-3 text-center text-xs text-slate-500">
             No hay pasajeros sin habitación.

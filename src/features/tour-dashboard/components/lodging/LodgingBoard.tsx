@@ -33,6 +33,7 @@ import {
   findFreeMatrimonialBed,
   getFreeBeds,
   getHotelAssignedIds,
+  getHotelStaffAssigned,
   getRoomFreeBeds,
   getRoomTitles,
   getUnassignedPassengers,
@@ -96,6 +97,10 @@ export function LodgingBoard({
     .reduce((total, { count }) => total + count, 0);
 
   const assignedCount = getHotelAssignedIds(hotel).size;
+  const staffCapacity = lodging.staffCapacity;
+  const staffAssigned = getHotelStaffAssigned(hotel);
+  // Tope por hotel: con el cupo completo ya no se ofrece asignar más staff.
+  const canAssignStaff = !readOnly && staffAssigned < staffCapacity;
   const totalPassengers = lodging.passengers.length;
   const freeBedsCount = hotel.rooms.reduce((sum, room) => sum + getRoomFreeBeds(room), 0);
   const hotelCapacity = hotel.rooms.reduce((sum, room) => sum + room.capacity, 0);
@@ -128,6 +133,8 @@ export function LodgingBoard({
       ? buildBedDeletionTarget(room, roomTitles[room.id], target.slotIndex, lodging.passengers)
       : null;
     const sameOccupants = (ids: string[]) => ids.join("|");
+    // El staff es anónimo: se compara cuántos hay para detectar un cambio.
+    const sameStaff = (current?.staffCount ?? -1) === target.staffCount;
     const isUnchanged =
       room !== undefined &&
       !busyRoomIds.has(room.id) &&
@@ -135,6 +142,7 @@ export function LodgingBoard({
       target.slotIndex <= room.capacity &&
       sameOccupants(current?.assignedPassengers.map((item) => item.id) ?? []) ===
         sameOccupants(target.assignedPassengers.map((item) => item.id)) &&
+      sameStaff &&
       current?.slotsCount === target.slotsCount;
     if (!isUnchanged) {
       toast.error("La cama cambió", {
@@ -361,6 +369,17 @@ export function LodgingBoard({
                     })
                 : undefined
             }
+            staffCapacity={staffCapacity}
+            staffAssigned={staffAssigned}
+            onAssignStaff={
+              canAssignStaff
+                ? (bed) =>
+                    assign.mutate({
+                      roomId: bed.roomId,
+                      assignments: [{ slotIndex: bed.slotIndex, isStaff: true }],
+                    })
+                : undefined
+            }
             onAssignCouple={
               canEdit && freeMatrimonialBed
                 ? ([first, second]) =>
@@ -418,6 +437,14 @@ export function LodgingBoard({
               canEdit
                 ? (roomId, slotIndex, bookingPassengerId) =>
                     assign.mutate({ roomId, assignments: [{ slotIndex, bookingPassengerId }] })
+                : undefined
+            }
+            staffCapacity={staffCapacity}
+            staffAssigned={staffAssigned}
+            onAssignStaff={
+              canAssignStaff
+                ? (roomId, slotIndex) =>
+                    assign.mutate({ roomId, assignments: [{ slotIndex, isStaff: true }] })
                 : undefined
             }
             onUnassign={

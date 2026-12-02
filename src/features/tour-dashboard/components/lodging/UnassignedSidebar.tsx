@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Heart, Search } from "lucide-react";
+import { Building2, Heart, Search, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import type { LodgingPassengerOutput } from "../../schemas/lodging.schema";
@@ -30,6 +30,11 @@ interface UnassignedSidebarProps {
   /** Sin callbacks (solo consulta) no se ofrece asignar. */
   onAssign?: (bed: FreeBed, bookingPassengerId: string) => void;
   onAssignCouple?: (bookingPassengerIds: [string, string]) => void;
+  /** Lugares de staff del tour (anónimos): cada hotel puede alojar hasta este número. */
+  staffCapacity?: number;
+  /** Lugares de staff que ya tienen cama en el hotel activo. */
+  staffAssigned?: number;
+  onAssignStaff?: (bed: FreeBed) => void;
 }
 
 export function UnassignedSidebar({
@@ -42,7 +47,11 @@ export function UnassignedSidebar({
   hasFreeMatrimonialBed,
   onAssign,
   onAssignCouple,
+  staffCapacity = 0,
+  staffAssigned = 0,
+  onAssignStaff,
 }: UnassignedSidebarProps) {
+  const staffPending = Math.max(0, staffCapacity - staffAssigned);
   const [query, setQuery] = useState("");
   const { groups, individuals } = groupUnassignedPassengers(passengers, allPassengers);
   const visibleGroups = groups
@@ -182,6 +191,61 @@ export function UnassignedSidebar({
           </div>
         )}
       </section>
+
+      {staffCapacity > 0 && (
+        <section
+          aria-label="Staff del tour"
+          aria-busy={isUpdating}
+          className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+        >
+          <header className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <ShieldCheck className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              Staff del tour
+            </h3>
+            <span className="text-xs font-semibold text-slate-500">
+              {staffAssigned} de {staffCapacity} con cama
+            </span>
+          </header>
+          {staffPending === 0 ? (
+            <p className="rounded-xl bg-emerald-50 px-3 py-3 text-center text-sm font-medium text-emerald-700">
+              El cupo de staff de este hotel está completo.
+            </p>
+          ) : (
+            <>
+              <p className="mb-2 text-xs text-slate-500">Staff · {staffPending} por asignar</p>
+              <ul className="space-y-2">
+                {Array.from({ length: staffPending }, (_, index) => {
+                  const name = `Staff #${staffAssigned + index + 1}`;
+                  return (
+                    <li
+                      key={name}
+                      className="flex min-h-12 items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2.5"
+                    >
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700"
+                        aria-hidden="true"
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                      </span>
+                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
+                        {name}
+                      </p>
+                      {onAssignStaff && (
+                        <AssignBedPopover
+                          freeBeds={freeBeds}
+                          passengerName={name}
+                          onSelect={onAssignStaff}
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       <section
         aria-label="Datos del establecimiento"

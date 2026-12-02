@@ -513,35 +513,49 @@ describe("TourForm — edición", () => {
     });
   });
 
-  it("409 STAFF_SEATS_EXCEED_CAPACITY: elige qué asientos liberar (mínimo los que sobran) y reenvía", async () => {
-    updateTour.mockReset();
-    updateTour
-      .mockRejectedValueOnce({
-        status: 409,
-        code: "STAFF_SEATS_EXCEED_CAPACITY",
-        message:
-          "No puedes reducir los lugares de staff a 1 porque actualmente hay 3 asientos asignados en el croquis del autobús. Libera primero 2 asientos de staff en el mapa antes de reducir el cupo.",
-        assignedStaffSeats: 3,
-        requestedStaffCapacity: 1,
-        releasableSeatLabels: ["4", "7", "9"],
-      })
-      .mockResolvedValueOnce({ id: TOUR_ID });
-    const user = userEvent.setup();
-    render(<TourForm tour={savedTour({ staffCapacity: 3 })} />);
+  const staffConflict = (allocations: object) => ({
+    status: 409,
+    code: "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
+    message: "No puedes reducir los lugares de staff.",
+    staffAllocations: allocations,
+  });
+  const bed = (roomId: string, slotIndex: number, roomLabel: string, bedLabel: string) => ({
+    roomId,
+    slotIndex,
+    roomLabel,
+    bedLabel,
+  });
+
+  async function submitEdit(user: ReturnType<typeof userEvent.setup>, staffCapacity = 3) {
+    render(<TourForm tour={savedTour({ staffCapacity })} />);
     await openStep(user, 4);
     await user.click(submitButton("Guardar Cambios"));
+    return screen.findByRole("dialog");
+  }
 
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Libera primero 2 asientos de staff");
-    expect(dialog).toHaveTextContent("disponibles para pasajeros");
+  it("409 solo de asientos: elige exactamente los que sobran y reenvía releaseStaffSeats", async () => {
+    updateTour.mockReset();
+    updateTour
+      .mockRejectedValueOnce(
+        staffConflict({
+          requestedStaffCapacity: 1,
+          seats: { assignedCount: 3, requiredCount: 2, releasableSeatLabels: ["9", "4", "7"] },
+          hotels: [],
+        }),
+      )
+      .mockResolvedValueOnce({ id: TOUR_ID });
+    const user = userEvent.setup();
+    const dialog = await submitEdit(user);
+    expect(dialog).toHaveTextContent("Libera asientos de staff");
+    expect(dialog).toHaveTextContent("Elige 2 asientos para liberarlos aquí mismo");
     const confirm = screen.getByRole("button", { name: /Liberar y guardar/ });
     expect(confirm).toBeDisabled();
 
-    await user.click(screen.getByRole("checkbox", { name: "Asiento 4" }));
-    expect(confirm).toBeDisabled();
-    expect(screen.getByText("Elige 1 asiento más para poder guardar.")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Asiento 9" }));
+    expect(confirm).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Asiento 4" }));
     expect(confirm).toBeEnabled();
+    expect(screen.getByRole("checkbox", { name: "Asiento 7" })).toBeDisabled();
     await user.click(confirm);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tours"));
@@ -552,24 +566,162 @@ describe("TourForm — edición", () => {
     });
   });
 
+  it("409 solo de un hotel: elige la cama y reenvía releaseStaffLodgingSlots (sin asientos)", async () => {
+    updateTour.mockReset();
+    updateTour
+      .mockRejectedValueOnce(
+        staffConflict({
+          requestedStaffCapacity: 1,
+          seats: null,
+          hotels: [
+            {
+              hotelId: "h1",
+              hotelName: "Hotel Xalapa",
+              assignedCount: 2,
+              requiredCount: 1,
+              beds: [
+                bed("r1", 1, "Hab. 101", "Cama individual 1"),
+                bed("r1", 2, "Hab. 101", "Cama individual 2"),
+              ],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce({ id: TOUR_ID });
+    const user = userEvent.setup();
+    const dialog = await submitEdit(user, 2);
+    expect(dialog).toHaveTextContent("Libera camas de staff");
+    expect(dialog).toHaveTextContent(
+      "Tienes 2 camas asignadas al staff en Hotel Xalapa y quieres bajar el cupo a 1. Elige 1 cama para liberarla aquí mismo",
+    );
+    expect(dialog).not.toHaveTextContent("croquis");
+    const confirm = screen.getByRole("button", { name: /Liberar y guardar/ });
+    expect(confirm).toBeDisabled();
+    // Selección única: elegir otra reemplaza a la anterior.
+    await user.click(
+      screen.getByRole("checkbox", { name: "Hotel Xalapa: Hab. 101 · Cama individual 1" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Hotel Xalapa: Hab. 101 · Cama individual 2" }),
+    );
+    expect(screen.getByText("Se liberará 1 cama en Hotel Xalapa.")).toBeInTheDocument();
+    await user.click(confirm);
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tours"));
+    expect(updateTour).toHaveBeenLastCalledWith({
+      tourId: TOUR_ID,
+      tourData: expect.objectContaining({ removeBrochure: false }),
+      releaseStaffLodgingSlots: [{ roomId: "r1", slotIndex: 2 }],
+    });
+  });
+
+  it("409 de asientos y dos hoteles: cada bloque exige su cantidad y se envía todo junto", async () => {
+    updateTour.mockReset();
+    updateTour
+      .mockRejectedValueOnce(
+        staffConflict({
+          requestedStaffCapacity: 1,
+          seats: { assignedCount: 2, requiredCount: 1, releasableSeatLabels: ["1", "4"] },
+          hotels: [
+            {
+              hotelId: "h1",
+              hotelName: "Hotel Xalapa",
+              assignedCount: 3,
+              requiredCount: 2,
+              beds: [
+                bed("r1", 1, "Hab. 101", "Cama 1"),
+                bed("r1", 2, "Hab. 101", "Cama 2"),
+                bed("r2", 1, "Hab. 102", "Cama 1"),
+              ],
+            },
+            {
+              hotelId: "h2",
+              hotelName: "Hotel Mar",
+              assignedCount: 2,
+              requiredCount: 1,
+              beds: [bed("r9", 1, "Hab. 5", "Cama 1"), bed("r9", 2, "Hab. 5", "Cama 2")],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce({ id: TOUR_ID });
+    const user = userEvent.setup();
+    const dialog = await submitEdit(user, 3);
+    expect(dialog).toHaveTextContent("Libera lugares de staff");
+    expect(dialog).toHaveTextContent("hay lugares asignados que superan ese límite");
+    const confirm = screen.getByRole("button", { name: /Liberar y guardar/ });
+
+    await user.click(screen.getByRole("checkbox", { name: "Asiento 4" }));
+    await user.click(screen.getByRole("checkbox", { name: "Hotel Xalapa: Hab. 101 · Cama 1" }));
+    await user.click(screen.getByRole("checkbox", { name: "Hotel Xalapa: Hab. 102 · Cama 1" }));
+    // Tope por hotel: la tercera cama de Xalapa queda bloqueada; Hotel Mar sigue libre.
+    expect(
+      screen.getByRole("checkbox", { name: "Hotel Xalapa: Hab. 101 · Cama 2" }),
+    ).toBeDisabled();
+    expect(confirm).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Hotel Mar: Hab. 5 · Cama 2" }));
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tours"));
+    expect(updateTour).toHaveBeenLastCalledWith({
+      tourId: TOUR_ID,
+      tourData: expect.objectContaining({ removeBrochure: false }),
+      releaseStaffSeats: ["4"],
+      releaseStaffLodgingSlots: [
+        { roomId: "r1", slotIndex: 1 },
+        { roomId: "r2", slotIndex: 1 },
+        { roomId: "r9", slotIndex: 2 },
+      ],
+    });
+  });
+
   it("409 de staff sin asientos liberables: lo explica y no ofrece liberar", async () => {
     updateTour.mockReset();
-    updateTour.mockRejectedValueOnce({
-      status: 409,
-      code: "STAFF_SEATS_EXCEED_CAPACITY",
-      message: "No puedes reducir los lugares de staff a 0.",
-      assignedStaffSeats: 1,
-      requestedStaffCapacity: 0,
-      releasableSeatLabels: [],
-    });
+    updateTour.mockRejectedValueOnce(
+      staffConflict({
+        requestedStaffCapacity: 0,
+        seats: { assignedCount: 1, requiredCount: 1, releasableSeatLabels: [] },
+        hotels: [],
+      }),
+    );
     const user = userEvent.setup();
-    render(<TourForm tour={savedTour()} />);
-    await openStep(user, 4);
-    await user.click(submitButton("Guardar Cambios"));
-
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await submitEdit(user, 1);
     expect(screen.queryByRole("button", { name: /Liberar y guardar/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Volver al formulario" }));
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("si tras liberar la API devuelve otro 409 de staff, el diálogo se actualiza con lo que falta", async () => {
+    updateTour.mockReset();
+    updateTour
+      .mockRejectedValueOnce(
+        staffConflict({
+          requestedStaffCapacity: 1,
+          seats: { assignedCount: 2, requiredCount: 1, releasableSeatLabels: ["1", "4"] },
+          hotels: [],
+        }),
+      )
+      .mockRejectedValueOnce(
+        staffConflict({
+          requestedStaffCapacity: 1,
+          seats: null,
+          hotels: [
+            {
+              hotelId: "h1",
+              hotelName: "Hotel Xalapa",
+              assignedCount: 2,
+              requiredCount: 1,
+              beds: [bed("r1", 1, "Hab. 101", "Cama 1"), bed("r1", 2, "Hab. 101", "Cama 2")],
+            },
+          ],
+        }),
+      );
+    const user = userEvent.setup();
+    await submitEdit(user, 2);
+    await user.click(screen.getByRole("checkbox", { name: "Asiento 4" }));
+    await user.click(screen.getByRole("button", { name: /Liberar y guardar/ }));
+    expect(await screen.findByText("Libera camas de staff")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 

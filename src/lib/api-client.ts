@@ -1,6 +1,7 @@
 import axios, { AxiosError } from "axios";
 import { API_BASE_URL, API_TIMEOUT_MS } from "./api-config";
 import { parseApiIssues, type ApiIssue } from "./api-issue";
+import { parseStaffAllocations, type StaffAllocationsConflict } from "./staff-allocations";
 
 // Estructura de payload de error devuelta por Fastify / Zod / Custom Handlers
 export interface FastifyErrorPayload {
@@ -11,10 +12,10 @@ export interface FastifyErrorPayload {
   issues?: unknown[];
   /** 409 `CAPACITY_EXCEEDED`: lugares que sí quedan en el tour. */
   availableSeats?: number;
-  /** 409 `STAFF_SEATS_EXCEED_CAPACITY` (`PATCH /tours/:id`). */
-  assignedStaffSeats?: number;
+  /** 409 `STAFF_ALLOCATIONS_EXCEED_CAPACITY` (`PATCH /tours/:id`), tal como llega. */
   requestedStaffCapacity?: number;
-  releasableSeatLabels?: string[];
+  seats?: unknown;
+  hotels?: unknown;
   /** 409 `VEHICLE_CAPACITY_INSUFFICIENT` / `MAX_CAPACITY_EXCEEDS_VEHICLE`. */
   passengerSeats?: number;
   occupiedSeats?: number;
@@ -34,12 +35,8 @@ export interface ApiError {
   issues?: ApiIssue[];
   /** 409 `CAPACITY_EXCEEDED`: lugares que sí quedan en el tour. */
   availableSeats?: number;
-  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: asientos de staff asignados (croquis + bloqueos). */
-  assignedStaffSeats?: number;
-  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: cupo de staff que se intentó guardar. */
-  requestedStaffCapacity?: number;
-  /** 409 `STAFF_SEATS_EXCEED_CAPACITY`: bloqueos de staff que se pueden liberar (no los del croquis). */
-  releasableSeatLabels?: string[];
+  /** 409 `STAFF_ALLOCATIONS_EXCEED_CAPACITY`: lo que sobra de staff en el croquis y en los hoteles. */
+  staffAllocations?: StaffAllocationsConflict;
   /** 409 `VEHICLE_CAPACITY_INSUFFICIENT` / `MAX_CAPACITY_EXCEEDS_VEHICLE`: asientos de pasajero de la unidad. */
   passengerSeats?: number;
   /** 409 `VEHICLE_CAPACITY_INSUFFICIENT`: lugares ocupados del tour. */
@@ -107,13 +104,11 @@ apiClient.interceptors.response.use(
       code: responseData?.code,
       issues: parseApiIssues(responseData?.issues),
       availableSeats: responseData?.availableSeats,
-      // Campos extra de un 409 `STAFF_SEATS_EXCEED_CAPACITY`; solo se copian si son del tipo esperado.
-      ...(typeof responseData?.assignedStaffSeats === "number" && {
-        assignedStaffSeats: responseData.assignedStaffSeats,
-      }),
-      ...(typeof responseData?.requestedStaffCapacity === "number" && {
-        requestedStaffCapacity: responseData.requestedStaffCapacity,
-      }),
+      // 409 `STAFF_ALLOCATIONS_EXCEED_CAPACITY`: solo se copia si trae la forma esperada.
+      ...(responseData?.code === "STAFF_ALLOCATIONS_EXCEED_CAPACITY" &&
+        parseStaffAllocations(responseData) && {
+          staffAllocations: parseStaffAllocations(responseData),
+        }),
       // Campos extra de los 409 del candado de capacidad tour ↔ vehículo.
       ...(typeof responseData?.passengerSeats === "number" && {
         passengerSeats: responseData.passengerSeats,
@@ -132,11 +127,6 @@ apiClient.interceptors.response.use(
       }),
       ...(typeof responseData?.occupantName === "string" && {
         occupantName: responseData.occupantName,
-      }),
-      ...(Array.isArray(responseData?.releasableSeatLabels) && {
-        releasableSeatLabels: responseData.releasableSeatLabels.filter(
-          (label): label is string => typeof label === "string",
-        ),
       }),
     };
 

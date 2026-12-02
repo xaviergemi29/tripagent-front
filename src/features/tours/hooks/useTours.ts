@@ -2,7 +2,12 @@ import { type Query, useQuery, useMutation, useQueryClient } from "@tanstack/rea
 import type { TourOutput, TourInput } from "../schemas/tour.schema";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
-import { TOUR_DASHBOARD_KEYS, TOUR_KEYS, TOUR_SEAT_KEYS } from "@/shared/api/query-keys";
+import {
+  LODGING_KEYS,
+  TOUR_DASHBOARD_KEYS,
+  TOUR_KEYS,
+  TOUR_SEAT_KEYS,
+} from "@/shared/api/query-keys";
 import { CONFLICT_CODE } from "@/shared/constants/domain.constants";
 import { fetchAllPages } from "@/shared/api/fetch-all-pages";
 import { UPLOAD_TIMEOUT_MS } from "@/lib/api-config";
@@ -31,19 +36,23 @@ const updateTourApi = async ({
   tourId,
   tourData,
   releaseStaffSeats,
+  releaseStaffLodgingSlots,
 }: {
   tourId: string;
   tourData: TourInput;
   /**
-   * Bloqueos de staff que el operador eligió liberar para bajar `staffCapacity` (respuesta a un 409
-   * `STAFF_SEATS_EXCEED_CAPACITY`). La API los libera y guarda en la misma transacción.
+   * Lo que el operador eligió liberar para bajar `staffCapacity` (respuesta a un 409
+   * `STAFF_ALLOCATIONS_EXCEED_CAPACITY`): bloqueos de staff del croquis y camas de staff de los
+   * hoteles. La API los libera y guarda en la misma transacción.
    */
   releaseStaffSeats?: string[];
+  releaseStaffLodgingSlots?: { roomId: string; slotIndex: number }[];
 }): Promise<TourOutput> => {
-  return apiClient.patch<never, TourOutput>(
-    `/tours/${tourId}`,
-    releaseStaffSeats ? { ...tourData, releaseStaffSeats } : tourData,
-  );
+  return apiClient.patch<never, TourOutput>(`/tours/${tourId}`, {
+    ...tourData,
+    ...(releaseStaffSeats && { releaseStaffSeats }),
+    ...(releaseStaffLodgingSlots && { releaseStaffLodgingSlots }),
+  });
 };
 
 const uploadTourBrochureApi = async ({
@@ -132,11 +141,13 @@ export function useUpdateTour() {
       queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(id) });
       // Liberar bloqueos de staff (`releaseStaffSeats`) cambia el croquis.
       queryClient.invalidateQueries({ queryKey: TOUR_SEAT_KEYS.byTour(id) });
+      // Liberar camas de staff (`releaseStaffLodgingSlots`) cambia el tablero de hospedaje.
+      queryClient.invalidateQueries({ queryKey: LODGING_KEYS.detail(id) });
       toast.success("Tour actualizado exitosamente");
     },
     onError: (error: ApiError) => {
-      // El formulario lo resuelve con el diálogo para elegir qué asientos de staff liberar.
-      if (error?.code === CONFLICT_CODE.STAFF_SEATS_EXCEED_CAPACITY) return;
+      // El formulario lo resuelve con el diálogo para elegir qué asientos y camas de staff liberar.
+      if (error?.code === CONFLICT_CODE.STAFF_ALLOCATIONS_EXCEED_CAPACITY) return;
       // El formulario marca `maxCapacity` y avisa con su propio mensaje (candado tour ↔ vehículo).
       if (error?.code === CONFLICT_CODE.MAX_CAPACITY_EXCEEDS_VEHICLE) return;
       toast.error("Error al actualizar", {

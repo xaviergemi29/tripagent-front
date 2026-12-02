@@ -16,12 +16,14 @@ const bed: TargetBedDeletion = {
     { id: "p1", fullName: "Ana Pérez" },
     { id: "p2", fullName: "Luis Pérez" },
   ],
+  staffCount: 0,
 };
 const room: TargetRoomDeletion = {
   roomId: "r1",
   roomName: "Triple · 1 matrimonial + 1 individual #1 · Hab. 102",
   totalBeds: 2,
   assignedPassengersCount: 2,
+  assignedStaffCount: 0,
 };
 
 describe("DeleteBedModal", () => {
@@ -105,7 +107,7 @@ describe("DeleteRoomModal", () => {
         onConfirm={vi.fn()}
       />,
     );
-    expect(screen.getByText(/no tiene pasajeros asignados/)).toBeInTheDocument();
+    expect(screen.getByText(/no tiene pasajeros ni staff asignados/)).toBeInTheDocument();
   });
 
   it("no se cierra mientras elimina", async () => {
@@ -123,6 +125,7 @@ describe("DeleteHotelModal", () => {
     hotelName: "Hotel Sierra",
     totalRooms: 3,
     assignedPassengersCount: 0,
+    assignedStaffCount: 0,
   };
 
   it("sin pasajeros asignados usa el texto de habitaciones registradas y confirma", async () => {

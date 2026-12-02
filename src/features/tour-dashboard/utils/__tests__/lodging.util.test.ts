@@ -4,6 +4,10 @@ import {
   buildHotelDeletionTarget,
   buildRoomDeletionTarget,
   getLodgingTabBadgeCount,
+  getHotelAssignedIds,
+  getHotelStaffAssigned,
+  getHotelStaffPending,
+  getRoomBeds,
   removeHotelFromLodging,
   buildRoomingListText,
   removeBedFromRoom,
@@ -36,7 +40,7 @@ describe("hospedaje: pendientes de la insignia", () => {
 
   it("con hoteles cuenta a quien no tiene cama en al menos uno", () => {
     const withBed = makeLodging([
-      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] }),
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }] }),
     ]);
     expect(countLodgingPendingPassengers(withBed, 99)).toBe(2);
 
@@ -46,12 +50,19 @@ describe("hospedaje: pendientes de la insignia", () => {
         makeHotel([
           makeRoom("a", {
             capacity: 4,
-            slots: [1, 2, 3].map((i) => ({ slotIndex: i, bookingPassengerId: `p${i}` })),
+            slots: [1, 2, 3].map((i) => ({
+              slotIndex: i,
+              bookingPassengerId: `p${i}`,
+              isStaff: false,
+            })),
           }),
         ]),
-        makeHotel([makeRoom("b", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] })], {
-          id: "h2",
-        }),
+        makeHotel(
+          [makeRoom("b", { slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }] })],
+          {
+            id: "h2",
+          },
+        ),
       ],
     };
     // p2 y p3 no tienen cama en el segundo hotel.
@@ -86,7 +97,7 @@ describe("hospedaje: títulos y camas", () => {
       makeRoom("r2", {
         matrimonialBeds: 1,
         singleBeds: 1,
-        slots: [{ slotIndex: 1, bookingPassengerId: "p1" }],
+        slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }],
       }),
     ];
     expect(getFreeBeds(rooms)).toEqual([
@@ -105,7 +116,9 @@ describe("hospedaje: títulos y camas", () => {
 
   it("busca una cama matrimonial con sus 2 lugares libres en cualquier habitación", () => {
     expect(findFreeMatrimonialBed(ROOMS)).toEqual({ roomId: "r1", slotIndexes: [1, 2] });
-    const occupied = [makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] })];
+    const occupied = [
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }] }),
+    ];
     expect(findFreeMatrimonialBed(occupied)).toBeUndefined();
     expect(findFreeMatrimonialBed([makeRoom("s", { singleBeds: 2 })])).toBeUndefined();
     // La segunda cama matrimonial de una habitación con la primera ocupada.
@@ -113,14 +126,16 @@ describe("hospedaje: títulos y camas", () => {
       makeRoom("d", {
         matrimonialBeds: 2,
         singleBeds: 1,
-        slots: [{ slotIndex: 2, bookingPassengerId: "p1" }],
+        slots: [{ slotIndex: 2, bookingPassengerId: "p1", isStaff: false }],
       }),
     ];
     expect(findFreeMatrimonialBed(twoBeds)).toEqual({ roomId: "d", slotIndexes: [3, 4] });
   });
 
   it("filtra habitaciones por camas", () => {
-    const occupied = [makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] })];
+    const occupied = [
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }] }),
+    ];
     expect(filterRooms(ROOMS, "ALL")).toHaveLength(3);
     expect(filterRooms(ROOMS, "WITH_MATRIMONIAL")).toHaveLength(1);
     expect(filterRooms(ROOMS, "ONLY_SINGLES")).toHaveLength(2);
@@ -131,7 +146,7 @@ describe("hospedaje: títulos y camas", () => {
 describe("hospedaje: pasajeros sin cama", () => {
   it("excluye a quien ya tiene cama en el hotel", () => {
     const hotel = makeHotel([
-      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p3" }] }),
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p3", isStaff: false }] }),
     ]);
     expect(getUnassignedPassengers(hotel, PASSENGERS).map((p) => p.bookingPassengerId)).toEqual([
       "p1",
@@ -183,8 +198,8 @@ describe("hospedaje: fechas y texto del rooming list", () => {
       makeRoom("r1", {
         position: 1,
         slots: [
-          { slotIndex: 1, bookingPassengerId: "p1" },
-          { slotIndex: 2, bookingPassengerId: "p2" },
+          { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+          { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
         ],
       }),
       makeRoom("r2", { singleBeds: 2, position: 2, roomNumber: "102" }),
@@ -219,17 +234,17 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
     const room = makeRoom("r1", {
       singleBeds: 3,
       slots: [
-        { slotIndex: 1, bookingPassengerId: "p1" },
-        { slotIndex: 2, bookingPassengerId: "p2" },
-        { slotIndex: 3, bookingPassengerId: "p3" },
+        { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+        { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
+        { slotIndex: 3, bookingPassengerId: "p3", isStaff: false },
       ],
     });
     const next = removeBedFromRoom(room, 2);
     expect(next.capacity).toBe(2);
     expect(next.singleBeds).toBe(2);
     expect(next.slots).toEqual([
-      { slotIndex: 1, bookingPassengerId: "p1" },
-      { slotIndex: 2, bookingPassengerId: "p3" },
+      { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+      { slotIndex: 2, bookingPassengerId: "p3", isStaff: false },
     ]);
     expect(getRoomTitles([next])).toEqual({ r1: "Doble · 2 individuales #1" });
   });
@@ -239,16 +254,16 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
       matrimonialBeds: 1,
       singleBeds: 1,
       slots: [
-        { slotIndex: 1, bookingPassengerId: "p1" },
-        { slotIndex: 2, bookingPassengerId: "p2" },
-        { slotIndex: 3, bookingPassengerId: "p3" },
+        { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+        { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
+        { slotIndex: 3, bookingPassengerId: "p3", isStaff: false },
       ],
     });
     const next = removeBedFromRoom(room, 2);
     expect(next.capacity).toBe(1);
     expect(next.matrimonialBeds).toBe(0);
     expect(next.singleBeds).toBe(1);
-    expect(next.slots).toEqual([{ slotIndex: 1, bookingPassengerId: "p3" }]);
+    expect(next.slots).toEqual([{ slotIndex: 1, bookingPassengerId: "p3", isStaff: false }]);
     expect(getRoomTitles([next])).toEqual({ r1: "Individual #1" });
   });
 
@@ -258,8 +273,8 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
       singleBeds: 1,
       roomNumber: "102",
       slots: [
-        { slotIndex: 1, bookingPassengerId: "p1" },
-        { slotIndex: 2, bookingPassengerId: "p2" },
+        { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+        { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
       ],
     });
     expect(buildBedDeletionTarget(room, "Triple #1", 2, PASSENGERS)).toEqual({
@@ -268,6 +283,7 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
       slotIndex: 2,
       bedName: "cama matrimonial 1",
       slotsCount: 2,
+      staffCount: 0,
       assignedPassengers: [
         { id: "p1", fullName: "Ana Pérez" },
         { id: "p2", fullName: "Luis Pérez" },
@@ -284,6 +300,7 @@ describe("hospedaje: eliminar camas y habitaciones", () => {
       roomName: "Triple #1 · Hab. 102",
       totalBeds: 3,
       assignedPassengersCount: 2,
+      assignedStaffCount: 0,
     });
   });
 
@@ -305,7 +322,7 @@ describe("hospedaje: insignia de la pestaña y eliminar hotel", () => {
 
   it("buildHotelDeletionTarget cuenta habitaciones y pasajeros con cama", () => {
     const hotel = makeHotel([
-      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1" }] }),
+      makeRoom("r1", { slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }] }),
       makeRoom("r2", { singleBeds: 2 }),
     ]);
     expect(buildHotelDeletionTarget(hotel)).toEqual({
@@ -313,6 +330,7 @@ describe("hospedaje: insignia de la pestaña y eliminar hotel", () => {
       hotelName: "Hotel Sierra",
       totalRooms: 2,
       assignedPassengersCount: 1,
+      assignedStaffCount: 0,
     });
   });
 
@@ -347,6 +365,82 @@ describe("hospedaje: insignia de la pestaña y eliminar hotel", () => {
       "Hotel: Hotel Sierra",
       "Estancia: Noche del 14 al 15 nov",
       "Horarios: Check-in 15:00 · Check-out 12:00",
+    ]);
+  });
+});
+
+describe("hospedaje: staff anónimo", () => {
+  const staff = (slotIndex: number) => ({ slotIndex, bookingPassengerId: null, isStaff: true });
+
+  it("el Rooming List rotula 'Staff' en las camas de staff", () => {
+    const hotel = makeHotel([
+      makeRoom("r1", {
+        slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }, staff(2)],
+      }),
+      makeRoom("r2", { singleBeds: 2, position: 2, slots: [staff(1)] }),
+    ]);
+    const text = buildRoomingListText({
+      tourTitle: "Huasteca",
+      hotel,
+      stayLabel: "",
+      passengers: PASSENGERS,
+    });
+    expect(text).toContain("  - Ana Pérez, Staff");
+    expect(text).toContain("  - Staff");
+    expect(text).not.toContain("Sin asignar\n  - Staff");
+  });
+
+  it("la insignia solo cuenta pasajeros sin cama (el staff no entra)", () => {
+    const lodging = makeLodging(
+      [makeRoom("r1", { singleBeds: 3, slots: [staff(1), staff(2)] })],
+      PASSENGERS,
+      2,
+    );
+    expect(getLodgingTabBadgeCount(lodging, 99)).toBe(3);
+    const hotel = lodging.hotels[0];
+    expect(getHotelAssignedIds(hotel).size).toBe(0);
+    expect(getHotelStaffAssigned(hotel)).toBe(2);
+    expect(getHotelStaffPending(hotel, 3)).toBe(1);
+    expect(getHotelStaffPending(hotel, 1)).toBe(0);
+  });
+
+  it("las camas de staff no están libres y no se ofrecen para asignar", () => {
+    const room = makeRoom("r1", { singleBeds: 2, slots: [staff(1)] });
+    expect(getRoomBeds(room)[0]).toMatchObject({ isStaff: true, isOccupied: true });
+    expect(getFreeBeds([room]).map((bed) => bed.slotIndex)).toEqual([2]);
+  });
+
+  it("eliminar cama, habitación y hotel cuenta el staff aparte de los pasajeros", () => {
+    const room = makeRoom("r1", {
+      matrimonialBeds: 1,
+      slots: [{ slotIndex: 1, bookingPassengerId: "p1", isStaff: false }, staff(2)],
+    });
+    expect(buildBedDeletionTarget(room, "M #1", 1, PASSENGERS)).toMatchObject({
+      staffCount: 1,
+      assignedPassengers: [{ id: "p1", fullName: "Ana Pérez" }],
+    });
+    expect(buildRoomDeletionTarget(room, "M #1")).toMatchObject({
+      assignedPassengersCount: 1,
+      assignedStaffCount: 1,
+    });
+    expect(buildHotelDeletionTarget(makeHotel([room]))).toMatchObject({
+      assignedPassengersCount: 1,
+      assignedStaffCount: 1,
+    });
+  });
+
+  it("al eliminar una cama, los lugares siguientes conservan isStaff y bookingPassengerId", () => {
+    const room = makeRoom("r1", {
+      singleBeds: 3,
+      slots: [
+        { slotIndex: 1, bookingPassengerId: "p1", isStaff: false },
+        staff(2),
+        { slotIndex: 3, bookingPassengerId: "p2", isStaff: false },
+      ],
+    });
+    expect(removeBedFromRoom(room, 1).slots).toEqual([
+      staff(1),
+      { slotIndex: 2, bookingPassengerId: "p2", isStaff: false },
     ]);
   });
 });

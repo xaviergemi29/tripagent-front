@@ -271,7 +271,7 @@ export const CONFLICT_CODES = [
   "CAPACITY_EXCEEDED",
   "BOOKINGS_CLOSED",
   "ALREADY_BOOKED",
-  "STAFF_SEATS_EXCEED_CAPACITY",
+  "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
   "VEHICLE_CAPACITY_INSUFFICIENT",
   "MAX_CAPACITY_EXCEEDS_VEHICLE",
   "SEAT_ALREADY_OCCUPIED",
@@ -288,10 +288,12 @@ export const CONFLICT_CODE = {
   /** El WhatsApp ya tiene una reserva activa en el tour. */
   ALREADY_BOOKED: "ALREADY_BOOKED",
   /**
-   * `PATCH /tours/:id`: el nuevo `staffCapacity` queda debajo de los asientos de staff asignados; el
-   * error trae `assignedStaffSeats`, `requestedStaffCapacity` y `releasableSeatLabels`.
+   * `PATCH /tours/:id`: el nuevo `staffCapacity` queda debajo de los asientos de staff del croquis
+   * y/o de las camas de staff de algún hotel; el error trae `requestedStaffCapacity`, `seats` y
+   * `hotels` (ver `StaffAllocationsConflict`). Se libera todo con `releaseStaffSeats` y
+   * `releaseStaffLodgingSlots` en el mismo guardado.
    */
-  STAFF_SEATS_EXCEED_CAPACITY: "STAFF_SEATS_EXCEED_CAPACITY",
+  STAFF_ALLOCATIONS_EXCEED_CAPACITY: "STAFF_ALLOCATIONS_EXCEED_CAPACITY",
   /**
    * `PATCH /tours/:id/vehicle` (o `PATCH /tours/:id` al subir el staff): la unidad no alcanza para los
    * lugares ocupados + el staff; el error trae `passengerSeats`, `occupiedSeats`, `staffCapacity` y

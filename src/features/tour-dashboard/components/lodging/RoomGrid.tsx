@@ -26,6 +26,10 @@ interface RoomGridProps {
   availablePassengers: LodgingPassengerOutput[];
   /** Sin callbacks (solo consulta) las tarjetas no ofrecen acciones. */
   onAssign?: (roomId: string, slotIndex: number, bookingPassengerId: string) => void;
+  onAssignStaff?: (roomId: string, slotIndex: number) => void;
+  /** Staff con cama en el hotel activo y cupo del tour. */
+  staffAssigned?: number;
+  staffCapacity?: number;
   onUnassign?: (roomId: string, slotIndex: number) => void;
   onRoomNumberChange?: (roomId: string, roomNumber: string | null) => void;
   onDeleteRoom?: (roomId: string) => void;
@@ -43,6 +47,9 @@ export function RoomGrid({
   passengersById,
   availablePassengers,
   onAssign,
+  onAssignStaff,
+  staffAssigned,
+  staffCapacity,
   onUnassign,
   onRoomNumberChange,
   onDeleteRoom,
@@ -117,6 +124,9 @@ export function RoomGrid({
                 passengersById={passengersById}
                 availablePassengers={availablePassengers}
                 onAssign={onAssign && ((slot, id) => onAssign(room.id, slot, id))}
+                onAssignStaff={onAssignStaff && ((slot) => onAssignStaff(room.id, slot))}
+                staffAssigned={staffAssigned}
+                staffCapacity={staffCapacity}
                 onUnassign={onUnassign && ((slot) => onUnassign(room.id, slot))}
                 onRoomNumberChange={
                   onRoomNumberChange && ((value) => onRoomNumberChange(room.id, value))

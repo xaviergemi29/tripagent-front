@@ -80,9 +80,26 @@ export function getLodgingTabBadgeCount(
   return countLodgingPendingPassengers(lodging, activeCount);
 }
 
-/** Ids de `booking_passengers` con cama en el hotel. */
+/** Ids de `booking_passengers` con cama en el hotel (el staff es anónimo y no cuenta). */
 export function getHotelAssignedIds(hotel: LodgingHotelOutput): Set<string> {
-  return new Set(hotel.rooms.flatMap((room) => room.slots.map((slot) => slot.bookingPassengerId)));
+  return new Set(
+    hotel.rooms.flatMap((room) =>
+      room.slots.flatMap((slot) => (slot.bookingPassengerId ? [slot.bookingPassengerId] : [])),
+    ),
+  );
+}
+
+/** Lugares de staff con cama en el hotel. */
+export function getHotelStaffAssigned(hotel: LodgingHotelOutput): number {
+  return hotel.rooms.reduce(
+    (total, room) => total + room.slots.filter((slot) => slot.isStaff).length,
+    0,
+  );
+}
+
+/** Lugares de staff del tour que aún no tienen cama en el hotel (nunca negativo). */
+export function getHotelStaffPending(hotel: LodgingHotelOutput, staffCapacity: number): number {
+  return Math.max(0, staffCapacity - getHotelStaffAssigned(hotel));
 }
 
 /** Pasajeros del tour sin cama en el hotel (cada hotel se asigna por separado). */
@@ -110,14 +127,25 @@ export function getRoomTitles(rooms: LodgingRoomOutput[]): Record<string, string
   return titles;
 }
 
-/** Lugares 1..capacidad de la habitación, con el `bookingPassengerId` que lo ocupa (o `null`). */
-export function getRoomBeds(
-  room: LodgingRoomOutput,
-): { slotIndex: number; bookingPassengerId: string | null }[] {
+export interface RoomBed {
+  slotIndex: number;
+  /** Pasajero que ocupa el lugar; `null` si está libre o es de staff. */
+  bookingPassengerId: string | null;
+  isStaff: boolean;
+  isOccupied: boolean;
+}
+
+/** Lugares 1..capacidad de la habitación, con quién los ocupa (pasajero, staff o nadie). */
+export function getRoomBeds(room: LodgingRoomOutput): RoomBed[] {
   return Array.from({ length: room.capacity }, (_, index) => {
     const slotIndex = LODGING_SLOT_INDEX.first + index;
     const slot = room.slots.find((item) => item.slotIndex === slotIndex);
-    return { slotIndex, bookingPassengerId: slot?.bookingPassengerId ?? null };
+    return {
+      slotIndex,
+      bookingPassengerId: slot?.bookingPassengerId ?? null,
+      isStaff: slot?.isStaff ?? false,
+      isOccupied: slot !== undefined,
+    };
   });
 }
 
@@ -137,7 +165,7 @@ export function getFreeBeds(rooms: LodgingRoomOutput[]): FreeBed[] {
   const titles = getRoomTitles(rooms);
   return sortRooms(rooms).flatMap((room) =>
     getRoomBeds(room)
-      .filter((bed) => bed.bookingPassengerId === null)
+      .filter((bed) => !bed.isOccupied)
       .map((bed) => ({
         roomId: room.id,
         slotIndex: bed.slotIndex,
@@ -162,8 +190,13 @@ export function buildBedDeletionTarget(
   const bed = getBedOfSlot(room, slotIndex);
   const firstSlot = bed?.firstSlot ?? slotIndex;
   const size = bed?.size ?? 1;
-  const assignedPassengers = room.slots
-    .filter((slot) => slot.slotIndex >= firstSlot && slot.slotIndex < firstSlot + size)
+  const slotsOfBed = room.slots.filter(
+    (slot) => slot.slotIndex >= firstSlot && slot.slotIndex < firstSlot + size,
+  );
+  const assignedPassengers = slotsOfBed
+    .filter((slot): slot is typeof slot & { bookingPassengerId: string } =>
+      Boolean(slot.bookingPassengerId),
+    )
     .sort((a, b) => a.slotIndex - b.slotIndex)
     .map((slot) => ({
       id: slot.bookingPassengerId,
@@ -179,6 +212,7 @@ export function buildBedDeletionTarget(
     bedName: bed ? getBedName(bed) : "cama",
     slotsCount: size,
     assignedPassengers,
+    staffCount: slotsOfBed.filter((slot) => slot.isStaff).length,
   };
 }
 
@@ -189,7 +223,8 @@ export const buildRoomDeletionTarget = (
   roomId: room.id,
   roomName: getRoomDisplayName(title, room.roomNumber),
   totalBeds: room.capacity,
-  assignedPassengersCount: room.slots.length,
+  assignedPassengersCount: room.slots.filter((slot) => !slot.isStaff).length,
+  assignedStaffCount: room.slots.filter((slot) => slot.isStaff).length,
 });
 
 /**
@@ -233,6 +268,7 @@ export const buildHotelDeletionTarget = (hotel: LodgingHotelOutput): TargetHotel
   hotelName: hotel.name,
   totalRooms: hotel.rooms.length,
   assignedPassengersCount: getHotelAssignedIds(hotel).size,
+  assignedStaffCount: getHotelStaffAssigned(hotel),
 });
 
 /** Quita una habitación de la caché del hospedaje (el hotel se conserva aunque quede vacío). */
@@ -393,7 +429,11 @@ export function buildRoomingListText({
   const lines = sortRooms(hotel.rooms).flatMap((room) => {
     const names = [...room.slots]
       .sort((a, b) => a.slotIndex - b.slotIndex)
-      .map((slot) => namesById.get(slot.bookingPassengerId) ?? "Pasajero");
+      .map((slot) =>
+        slot.isStaff || !slot.bookingPassengerId
+          ? "Staff"
+          : (namesById.get(slot.bookingPassengerId) ?? "Pasajero"),
+      );
     const label = room.roomNumber ? `Hab. ${room.roomNumber}` : titles[room.id];
     return [
       `• ${label} (${getRoomDescription(room)}):`,
