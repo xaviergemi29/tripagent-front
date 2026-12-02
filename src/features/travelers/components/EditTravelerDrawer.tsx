@@ -1,8 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { getPassengerTypeAgeHint, getTodayInMexico } from "@/shared/utils/tour-date.util";
+import {
+  getPassengerTypeAgeHint,
+  getTodayInMexico,
+  hasReachedAge,
+} from "@/shared/utils/tour-date.util";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X, Calendar, CalendarOff, User, Baby } from "lucide-react";
@@ -29,6 +34,12 @@ interface ExtendedTraveler extends TravelerOutput {
   totalTrips?: number;
 }
 
+/** Categoría que corresponde a la fecha (menor de 18 → Niño). Sin fecha completa, Adulto. */
+const getTypeFromBirthDate = (birthDate: string | null | undefined): "ADULT" | "CHILD" =>
+  birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) && !hasReachedAge(birthDate, 18)
+    ? PASSENGER_TYPE.CHILD
+    : PASSENGER_TYPE.ADULT;
+
 interface EditTravelerDrawerProps {
   traveler: ExtendedTraveler | null;
   isOpen: boolean;
@@ -45,6 +56,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
     storedWhatsapp.country,
   );
 
+  // Si el operador elige la categoría a mano, la fecha ya no la cambia sola.
+  const [typeChosenManually, setTypeChosenManually] = useState(false);
+
   const { register, handleSubmit, setValue, getValues, trigger, control, reset } =
     useForm<EditTravelerFormInput>({
       resolver: zodResolver(editTravelerSchema),
@@ -59,7 +73,7 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
       },
       values: traveler
         ? {
-            passengerType: PASSENGER_TYPE.ADULT,
+            passengerType: getTypeFromBirthDate(traveler.birthDate),
             whatsappPhone: storedWhatsapp.nationalNumber,
             whatsappCountry: storedWhatsapp.country,
             email: traveler.email || "",
@@ -81,7 +95,11 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
 
   // Al alternar Adulto / Niño solo se revalidan los campos que ya tienen valor o error: un campo
   // vacío que la persona aún no toca no se marca en rojo.
-  const changePassengerType = (next: EditTravelerFormInput["passengerType"]): void => {
+  const changePassengerType = (
+    next: EditTravelerFormInput["passengerType"],
+    manual = true,
+  ): void => {
+    if (manual) setTypeChosenManually(true);
     setValue("passengerType", next, { shouldDirty: true });
     const fields = [
       "fullName",
@@ -104,7 +122,18 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
     scrollToFirstFormError();
   };
 
+  // La categoría sigue a la fecha de nacimiento mientras no se haya elegido a mano.
+  const birthDateField = register("birthDate");
+  const handleBirthDateChange: typeof birthDateField.onChange = (event) => {
+    if (!typeChosenManually) {
+      const next = getTypeFromBirthDate(event.target.value);
+      if (next !== getValues("passengerType")) changePassengerType(next, false);
+    }
+    return birthDateField.onChange(event);
+  };
+
   const handleClose = (): void => {
+    setTypeChosenManually(false);
     reset();
     onClose();
   };
@@ -291,7 +320,8 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
               id="edit-traveler-birthdate"
               type="date"
               max={getTodayInMexico()}
-              {...register("birthDate")}
+              {...birthDateField}
+              onChange={handleBirthDateChange}
               className="appearance-none"
             />
             {errors.birthDate && (

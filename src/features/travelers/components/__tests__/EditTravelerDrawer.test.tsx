@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EditTravelerDrawer } from "../EditTravelerDrawer";
@@ -107,6 +107,56 @@ describe("EditTravelerDrawer", () => {
 
     expect(screen.getByText("Nombre Completo del Menor *")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("correo@ejemplo.com")).not.toBeInTheDocument();
+  });
+
+  it("birthDate de menor: abre en Niño, sin correo, y guarda sin correo ni WhatsApp", async () => {
+    update.mockClear();
+    const user = userEvent.setup();
+    const kid = {
+      ...(traveler as object),
+      id: "v3",
+      fullName: "Sofía Torres",
+      email: "",
+      whatsappPhone: "",
+      birthDate: "2020-01-15",
+    } as never;
+    render(<EditTravelerDrawer traveler={kid} isOpen onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Sofía Torres");
+    expect(screen.getByText("Nombre Completo del Menor *")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("correo@ejemplo.com")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Guardar Cambios/ }));
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("adulto (18+) o sin birthDate: abre en Adulto y exige WhatsApp", async () => {
+    const user = userEvent.setup();
+    const noDate = {
+      ...(traveler as object),
+      id: "v4",
+      birthDate: null,
+      whatsappPhone: "",
+    } as never;
+    render(<EditTravelerDrawer traveler={noDate} isOpen onClose={vi.fn()} />);
+    expect(await screen.findByLabelText("Correo electrónico (opcional)")).toBeInTheDocument();
+    expect(screen.queryByText("Nombre Completo del Menor *")).not.toBeInTheDocument();
+    update.mockClear();
+    await user.click(screen.getByRole("button", { name: /Guardar Cambios/ }));
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("capturar una fecha de menor cambia a Niño; si ya eligió a mano, no la cambia", async () => {
+    const user = userEvent.setup();
+    const noDate = { ...(traveler as object), id: "v5", birthDate: null } as never;
+    const { container } = render(<EditTravelerDrawer traveler={noDate} isOpen onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Ana Torres");
+    const input = document.getElementById("edit-traveler-birthdate") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "2020-01-15" } });
+    expect(await screen.findByText("Nombre Completo del Menor *")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Adulto/ }));
+    fireEvent.change(input, { target: { value: "2019-01-15" } });
+    expect(screen.queryByText("Nombre Completo del Menor *")).not.toBeInTheDocument();
+    expect(container).toBeTruthy();
   });
 
   it("adulto: el correo es opcional; vaciarlo lo envía como null", async () => {
