@@ -34,7 +34,7 @@ import { usePreBooking } from "../hooks/usePreBooking";
 import { PhoneField } from "@/components/shared/PhoneField";
 import { SimplifiedPrivacyNotice } from "@/components/shared/SimplifiedPrivacyNotice";
 import { WhatsAppIcon } from "@/components/shared/WhatsAppIcon";
-import { DEFAULT_PHONE_COUNTRY, toE164, type PhoneCountry } from "@/shared/utils/phone.util";
+import { DEFAULT_PHONE_COUNTRY, type PhoneCountry, requireE164 } from "@/shared/utils/phone.util";
 import { buildWhatsAppUrl, toPhoneDigits } from "@/shared/utils/share-links.util";
 import { buildBrochureWhatsAppUrl } from "../utils/brochure-whatsapp.util";
 import { CONFLICT_CODE } from "@/shared/constants/domain.constants";
@@ -149,7 +149,7 @@ export function PreBookingDialog({
 
   const onSubmit = (values: PreBookingFormInput): void => {
     // La API recibe el número completo en E.164 con su país.
-    const whatsapp = toE164(values.whatsapp, values.whatsappCountry) ?? values.whatsapp;
+    const whatsapp = requireE164(values.whatsapp, values.whatsappCountry);
     mutate(
       { ...values, whatsapp, tourId },
       { onSuccess: () => setOutcome("SUBMITTED"), onError: handleConflict },

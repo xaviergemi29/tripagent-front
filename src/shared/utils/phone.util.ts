@@ -95,6 +95,18 @@ export function toE164(value: string | null | undefined, country: PhoneCountry):
 }
 
 /**
+ * Igual que `toE164`, pero para el momento de **enviar**: el schema del formulario ya validó el
+ * número, así que si aun así no es válido es un error de programación y se corta en lugar de
+ * mandar a la API un teléfono sin "+" (la API solo acepta E.164).
+ */
+export function requireE164(value: string | null | undefined, country: PhoneCountry): string {
+  const phone = toE164(value, country);
+  if (!phone)
+    throw new Error("Teléfono inválido: se esperaba un número que se pueda enviar en E.164");
+  return phone;
+}
+
+/**
  * Teléfono guardado (E.164) → país y número nacional para precargar un formulario. El país guardado
  * manda (distingue +1 EE. UU. / Canadá); sin él se deduce del número.
  */

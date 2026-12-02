@@ -64,10 +64,10 @@ describe("editTravelerSchema (drawer de edición del viajero)", () => {
 describe("travelerSchema", () => {
   const base = {
     fullName: "  Ana Torres  ",
-    whatsappPhone: "2281234567",
+    whatsappPhone: "+522281234567",
     email: "ana@correo.mx",
     emergencyContactName: "Luis Torres",
-    emergencyContactPhone: "2281112222",
+    emergencyContactPhone: "+522281112222",
     birthDate: "",
   };
 
@@ -75,11 +75,15 @@ describe("travelerSchema", () => {
     expect(travelerSchema.parse(base)).toMatchObject({ fullName: "Ana Torres", customFields: {} });
   });
 
-  it("acepta teléfonos en E.164 o los 10 dígitos anteriores y valida la fecha", () => {
+  it("solo acepta teléfonos en E.164 (con «+») y valida la fecha", () => {
     expect(travelerSchema.safeParse({ ...base, whatsappPhone: "+522281234567" }).success).toBe(
       true,
     );
     expect(pathsOf(travelerSchema.safeParse({ ...base, whatsappPhone: "228-123" }))).toContain(
+      "whatsappPhone",
+    );
+    // Un número de 10 dígitos sin «+» ya no es válido (la API solo guarda E.164).
+    expect(pathsOf(travelerSchema.safeParse({ ...base, whatsappPhone: "2281234567" }))).toContain(
       "whatsappPhone",
     );
     expect(pathsOf(travelerSchema.safeParse({ ...base, birthDate: "29/05/1990" }))).toContain(

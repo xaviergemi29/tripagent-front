@@ -26,7 +26,7 @@ import {
   scrollToFirstFormError,
 } from "@/features/external-registration/components/FormFieldError";
 import { PhoneField } from "@/components/shared/PhoneField";
-import { parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
+import { parseStoredPhone, toE164, requireE164 } from "@/shared/utils/phone.util";
 
 interface ExtendedTraveler extends TravelerOutput {
   nextTourName?: string | null;
@@ -157,9 +157,9 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
           ? formData.email?.trim() || null
           : formData.email || undefined,
       emergencyContactName: formData.emergencyContactName,
-      emergencyContactPhone:
-        toE164(formData.emergencyContactPhone, formData.emergencyContactCountry) ??
-        formData.emergencyContactPhone,
+      emergencyContactPhone: formData.emergencyContactPhone.trim()
+        ? requireE164(formData.emergencyContactPhone, formData.emergencyContactCountry)
+        : "",
       emergencyContactCountry: formData.emergencyContactCountry,
     };
 

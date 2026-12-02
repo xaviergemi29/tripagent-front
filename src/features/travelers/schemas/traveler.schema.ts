@@ -15,7 +15,7 @@ import { phoneCountrySchema, refinePhone } from "@/shared/schemas/phone.schema";
 const storedPhoneSchema = z
   .string()
   .trim()
-  .regex(/^\+?\d{8,15}$/, "Teléfono inválido");
+  .regex(/^\+\d{8,15}$/, "Teléfono inválido");
 
 export const travelerSchema = z.object({
   id: z.uuid().optional(),

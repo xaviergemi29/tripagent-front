@@ -13,7 +13,7 @@ import { SimplifiedPrivacyNotice } from "@/components/shared/SimplifiedPrivacyNo
 import { SUPPORT_EMAIL, TRIPAGENT_ADDRESS, TRIPAGENT_LEGAL_NAME } from "@/lib/support-config";
 import { cn } from "@/lib/utils";
 import type { ApiError } from "@/lib/api-client";
-import { DEFAULT_PHONE_COUNTRY, toE164 } from "@/shared/utils/phone.util";
+import { DEFAULT_PHONE_COUNTRY, requireE164 } from "@/shared/utils/phone.util";
 import { SUBSCRIPTION_PLAN } from "@/shared/constants/domain.constants";
 import {
   registerAgencyFormSchema,
@@ -78,7 +78,7 @@ export function RegisterAgencyForm({ plan }: RegisterAgencyFormProps) {
   const generalError = error && error.status !== 409 ? error : null;
 
   const onSubmit = (values: RegisterAgencyInput) => {
-    const whatsapp = toE164(values.whatsapp, values.whatsappCountry) ?? values.whatsapp;
+    const whatsapp = requireE164(values.whatsapp, values.whatsappCountry);
     mutate(
       { ...values, whatsapp },
       {

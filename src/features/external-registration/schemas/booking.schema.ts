@@ -9,7 +9,7 @@ import {
 } from "@/shared/utils/tour-date.util";
 import { PASSENGER_TYPE, PASSENGER_TYPES } from "@/shared/constants/domain.constants";
 import { phoneCountrySchema, refinePhone } from "@/shared/schemas/phone.schema";
-import { toE164, type PhoneCountry } from "@/shared/utils/phone.util";
+import { toE164, type PhoneCountry, requireE164 } from "@/shared/utils/phone.util";
 import { publicBankAccountOutputSchema } from "@/shared/schemas/bank-account.schema";
 
 /** `true` si ambos números (nacional + país) son el mismo teléfono completo. */
@@ -195,7 +195,7 @@ export type BookingInput = z.input<typeof bookingFormSchema>;
  */
 export function toPublicRegisterInput(form: BookingInput): BookingInput {
   const full = (value: string | undefined, country: PhoneCountry): string | undefined =>
-    value?.trim() ? (toE164(value, country) ?? value) : value;
+    value?.trim() ? requireE164(value, country) : value;
   return {
     ...form,
     mainClient: {

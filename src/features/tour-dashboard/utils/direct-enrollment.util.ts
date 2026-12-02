@@ -1,4 +1,4 @@
-import { toE164 } from "@/shared/utils/phone.util";
+import { toE164, requireE164 } from "@/shared/utils/phone.util";
 import { PASSENGER_TYPE } from "@/shared/constants/domain.constants";
 import type {
   DirectEnrollmentCompanionFormInput,
@@ -59,7 +59,7 @@ export function buildDirectEnrollmentInput(
     tourId,
     titular: {
       fullName: titular.fullName,
-      whatsapp: toE164(titular.whatsapp, titular.whatsappCountry) ?? titular.whatsapp,
+      whatsapp: requireE164(titular.whatsapp, titular.whatsappCountry),
       whatsappCountry: titular.whatsappCountry,
       birthDate: titular.birthDate,
       ...(hasBoardingPoints && { boardingPoint: titular.boardingPoint }),

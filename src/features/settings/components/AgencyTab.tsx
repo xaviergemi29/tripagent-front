@@ -10,7 +10,7 @@ import { AgencyInput, updateAgencyFormSchema } from "../schemas/agency.schema";
 import { AgencyPublicProfileForm } from "./agency/AgencyPublicProfileForm";
 import { SaveSettingsButton } from "./agency/SaveSettingsButton";
 import { AgencyBankAccountsSection } from "./bank-accounts/AgencyBankAccountsSection";
-import { parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
+import { parseStoredPhone, requireE164 } from "@/shared/utils/phone.util";
 
 function AgencyTabSkeleton() {
   return (
@@ -68,7 +68,7 @@ export function AgencyTab() {
       // La API recibe el WhatsApp en E.164 con su país.
       await updateAgency({
         ...formData,
-        phone: toE164(formData.phone, formData.phoneCountry) ?? formData.phone,
+        phone: requireE164(formData.phone, formData.phoneCountry),
       });
       // Lo guardado deja de contar como cambio pendiente: con `keepDirtyValues`, la recarga de
       // `values` conservaría los campos "sucios" y "Guardar" seguiría habilitado tras guardar.
