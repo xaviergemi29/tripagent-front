@@ -16,9 +16,7 @@ vi.mock("../../hooks/usePublicTravelerLookup", () => ({
   usePublicTravelerLookup: () => ({ lookupTraveler: vi.fn(async () => null) }),
 }));
 
-const renderView = (
-  props: { agencyAddress?: string | null; agencyPrivacyNoticeUrl?: string | null } = {},
-) =>
+const renderView = (props: { agencyAddress?: string | null } = {}) =>
   renderRegistration({
     tourInfo: {
       title: "Huasteca",
@@ -28,7 +26,6 @@ const renderView = (
       priceTotalPerPassenger: 1500,
     },
     prefillData: COMPLETE_PREFILL,
-    agencyPrivacyNoticeUrl: props.agencyPrivacyNoticeUrl ?? null,
     agencyAddress: props.agencyAddress ?? null,
   });
 
@@ -78,14 +75,6 @@ describe("Registro del Magic Link conforme a la LFPDPPP", () => {
     expect(screen.getByRole("link", { name: "Aviso de Privacidad integral" })).toHaveAttribute(
       "href",
       "/privacidad#viajeros",
-    );
-  });
-
-  it("si la agencia tiene su propio aviso integral, el enlace apunta a él", async () => {
-    await renderAtReview({ agencyPrivacyNoticeUrl: "https://viajesxalapa.mx/privacidad" });
-    expect(screen.getByRole("link", { name: "Aviso de Privacidad integral" })).toHaveAttribute(
-      "href",
-      "https://viajesxalapa.mx/privacidad",
     );
   });
 });

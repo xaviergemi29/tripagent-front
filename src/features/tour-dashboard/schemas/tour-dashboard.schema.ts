@@ -170,7 +170,7 @@ export const tourMetricsSchema = z.object({
 });
 
 // Unidad de la agencia (`GET /vehicles` y `vehicle` del dashboard). `templateId` = plantilla del
-// catálogo de la que se creó (null: vehículo anterior al catálogo o creado por API).
+// catálogo de la que se creó.
 export const vehicleOutputSchema = z.object({
   id: z.uuid(),
   templateId: z.uuid().nullable().optional(),

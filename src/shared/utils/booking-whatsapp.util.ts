@@ -1,8 +1,7 @@
 import type { Currency } from "@/shared/constants/domain.constants";
 import { formatCardNumberForDisplay, formatClabeForDisplay } from "./bank-account.util";
 import { formatCurrency } from "./currency.util";
-import { buildWhatsAppUrl } from "./share-links.util";
-import { toInternationalDigits } from "./phone.util";
+import { buildWhatsAppUrl, toPhoneDigits } from "./share-links.util";
 
 /**
  * Cuentas de transferencia de la agencia que viajan en el mensaje, en orden (`bankAccounts` de
@@ -16,7 +15,7 @@ export type BookingWhatsAppBankAccounts = readonly {
 }[];
 
 export interface BookingWhatsAppParams {
-  /** WhatsApp del titular tal como está guardado (E.164 o los 10 dígitos de un registro anterior). */
+  /** WhatsApp del titular tal como está guardado (E.164). */
   phone: string | null | undefined;
   travelerName: string;
   tourName: string;
@@ -98,7 +97,7 @@ export function buildBookingWhatsAppMessage({
 
 /**
  * @description Enlace `wa.me` con el mensaje de despacho de acceso y cobro. Reutiliza
- * `buildWhatsAppUrl` (regla 21: E.164 tal cual, 10 dígitos anteriores → México).
+ * `buildWhatsAppUrl` (regla 21: E.164 tal cual).
  * @returns La URL, o `null` si el teléfono no es válido (para deshabilitar el botón).
  * @example
  * buildBookingWhatsAppUrl({ phone: "+522281234567", ... }) // "https://wa.me/522281234567?text=..."
@@ -108,6 +107,6 @@ export function buildBookingWhatsAppUrl({
   ...message
 }: BookingWhatsAppParams): string | null {
   // "Sin teléfono" (texto de la API) no tiene dígitos; uno demasiado corto tampoco es un WhatsApp.
-  if (toInternationalDigits(phone).length < 8) return null;
+  if (toPhoneDigits(phone).length < 8) return null;
   return buildWhatsAppUrl(phone, { message: buildBookingWhatsAppMessage(message) });
 }

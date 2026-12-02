@@ -95,8 +95,6 @@ interface TourRegistrationViewProps {
     depositPerPassenger?: number | null;
   };
   agencyName: string;
-  /** Enlace al aviso de privacidad de la agencia (null si no lo ha capturado). */
-  agencyPrivacyNoticeUrl?: string | null;
   /** Domicilio de la agencia (`meta.agency.address`), para el aviso de privacidad simplificado. */
   agencyAddress?: string | null;
   /** Políticas generales de la agencia (texto plano; null si no las ha capturado). */
@@ -124,7 +122,6 @@ export function TourRegistrationView({
   boardingPoints,
   tourInfo,
   agencyName,
-  agencyPrivacyNoticeUrl,
   agencyAddress = null,
   agencyPolicies,
   agencyLogoPath,
@@ -150,7 +147,7 @@ export function TourRegistrationView({
   const maxAllowedCompanions = tourInfo.reservedSeats ? tourInfo.reservedSeats - 1 : undefined;
 
   // País inicial: el del teléfono de la agencia (México si no tiene); el de emergencia sigue al del
-  // titular. Los teléfonos precargados (E.164 o 10 dígitos anteriores) se separan en país + número.
+  // titular. Los teléfonos precargados (E.164) se separan en país + número.
   const prefillWhatsapp = parseStoredPhone(
     prefillData.whatsappPhone,
     prefillData.whatsappCountry,
@@ -717,7 +714,7 @@ export function TourRegistrationView({
               purpose="la gestión logística de este viaje"
               viaTripAgent
               rightsContact={`contacta a ${agencyName}`}
-              fullNoticeHref={agencyPrivacyNoticeUrl || "/privacidad#viajeros"}
+              fullNoticeHref="/privacidad#viajeros"
             />
           </section>
 
@@ -765,7 +762,6 @@ export function TourRegistrationView({
         onClose={() => setIsPoliciesModalOpen(false)}
         onAccept={handleAcceptPolicies}
         policiesText={agencyPolicies}
-        privacyNoticeUrl={agencyPrivacyNoticeUrl}
         agencyName={agencyName}
       />
     </PublicBookingLayout>

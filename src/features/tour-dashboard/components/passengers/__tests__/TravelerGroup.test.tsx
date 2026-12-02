@@ -22,7 +22,7 @@ const titular = (overrides: Partial<TitularRowOutput> = {}): TitularRowOutput =>
     bookingId: BOOKING_ID,
     role: PASSENGER_ROLE.TITULAR,
     fullName: "Ana Torres",
-    whatsapp: "2281234567",
+    whatsapp: "+522281234567",
     groupSize: 3,
     unitPrice: 1500,
     bookingStatus: "PENDING",
@@ -43,7 +43,7 @@ const titular = (overrides: Partial<TitularRowOutput> = {}): TitularRowOutput =>
         bookingId: BOOKING_ID,
         role: PASSENGER_ROLE.COMPANION,
         fullName: "Luis Torres",
-        whatsapp: "2289998888",
+        whatsapp: "+522289998888",
         formStatus: "COMPLETED",
         seatLabel: "12",
         boardingPoint: "Coatepec",
@@ -160,7 +160,7 @@ describe("TravelerGroup: fila del titular", () => {
       TITULAR_ID,
       PASSENGER_ROLE.TITULAR,
       "Ana Torres",
-      "2281234567",
+      "+522281234567",
     );
   });
 });
@@ -194,7 +194,7 @@ describe("TravelerGroup: grupo expandido", () => {
       COMPANION_ID,
       PASSENGER_ROLE.COMPANION,
       "Luis Torres",
-      "2289998888",
+      "+522289998888",
     );
   });
 

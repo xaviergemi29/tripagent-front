@@ -22,7 +22,8 @@ const TOURS = [
   tour({ title: "Zacatlán de las Manzanas", temporalStatus: TOUR_TEMPORAL_STATUS.IN_PROGRESS }),
   tour({ title: "Cascadas de Cuetzalan", temporalStatus: TOUR_TEMPORAL_STATUS.FINISHED }),
   tour({ title: "Disney Orlando", currency: "USD", destinationType: "INTERNATIONAL" }),
-  tour({ title: "Nueva York Express", currency: "USD" }), // USD sin destino internacional marcado
+  tour({ title: "Nueva York Express", currency: "USD" }), // USD con destino nacional: sigue siendo nacional
+  tour({ title: "Cancún en pesos", destinationType: "INTERNATIONAL", currency: "MXN" }), // extranjero cobrado en MXN
   tour({ title: "Sin estado", temporalStatus: undefined }),
   tour({ title: "Real de Catorce", temporalStatus: TOUR_TEMPORAL_STATUS.CANCELLED }),
 ];
@@ -61,27 +62,29 @@ describe("useTourFilters", () => {
       "Huasteca Potosina",
       "Disney Orlando",
       "Nueva York Express",
+      "Cancún en pesos",
       "Sin estado",
     ]);
   });
 
-  it("internacional = destino internacional o tour en USD", () => {
+  it("internacional depende solo del destino, no de la moneda", () => {
     const { result } = renderHook(() => useTourFilters(TOURS));
 
     act(() => result.current.setDestinationFilter("INTERNATIONAL"));
-    expect(titles(result.current.filteredTours)).toEqual(["Disney Orlando", "Nueva York Express"]);
+    expect(titles(result.current.filteredTours)).toEqual(["Disney Orlando", "Cancún en pesos"]);
 
     act(() => result.current.setDestinationFilter("NATIONAL"));
-    expect(titles(result.current.filteredTours)).not.toContain("Nueva York Express");
+    expect(titles(result.current.filteredTours)).toContain("Nueva York Express");
+    expect(titles(result.current.filteredTours)).not.toContain("Cancún en pesos");
   });
 
   it("combina los filtros (AND)", () => {
     const { result } = renderHook(() => useTourFilters(TOURS));
     act(() => {
       result.current.setDestinationFilter("INTERNATIONAL");
-      result.current.setSearchTerm("york");
+      result.current.setSearchTerm("disney");
     });
-    expect(titles(result.current.filteredTours)).toEqual(["Nueva York Express"]);
+    expect(titles(result.current.filteredTours)).toEqual(["Disney Orlando"]);
 
     act(() => result.current.setStatusFilter("COMPLETED"));
     expect(result.current.filteredTours).toEqual([]);
@@ -91,8 +94,8 @@ describe("useTourFilters", () => {
     const { result } = renderHook(() => useTourFilters(TOURS));
     act(() => result.current.setSearchTerm("huasteca"));
     expect(result.current.counts).toEqual({
-      all: 7,
-      upcoming: 4,
+      all: 8,
+      upcoming: 5,
       inProgress: 1,
       completed: 1,
       cancelled: 1,

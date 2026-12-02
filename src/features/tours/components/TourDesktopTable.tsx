@@ -36,7 +36,7 @@ import { canShareBrochure, handleShareLink } from "@/features/tours/utils/share-
 import { isTourReadOnly } from "@/features/tours/utils/tour-read-only.util";
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 import { TourTemporalStatusBadge } from "./TourTemporalStatusBadge";
-import { DEFAULT_CURRENCY, DESTINATION_TYPE, CURRENCY } from "@/shared/constants/domain.constants";
+import { DEFAULT_CURRENCY, DESTINATION_TYPE } from "@/shared/constants/domain.constants";
 
 interface TourDesktopTableProps {
   tours: TourOutput[];
@@ -96,9 +96,7 @@ export function TourDesktopTable({
               badgeStyle = "border-amber-200 bg-amber-50 text-amber-700";
             }
 
-            const isInternational =
-              tour.destinationType === DESTINATION_TYPE.INTERNATIONAL ||
-              tour.currency === CURRENCY.USD;
+            const isInternational = tour.destinationType === DESTINATION_TYPE.INTERNATIONAL;
 
             return (
               <TableRow key={tour.id} className="transition-colors hover:bg-slate-50/50">

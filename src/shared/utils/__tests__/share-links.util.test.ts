@@ -21,7 +21,6 @@ describe("toPhoneDigits", () => {
 describe("formatPhoneForDisplay", () => {
   it("muestra México en formato nacional 3-3-4 y otros países con su lada", () => {
     expect(formatPhoneForDisplay("+522288492011")).toBe("228 849 2011");
-    expect(formatPhoneForDisplay("2288492011")).toBe("228 849 2011");
     expect(formatPhoneForDisplay("+34612345678")).toBe("+34 612 34 56 78");
   });
 
@@ -33,21 +32,15 @@ describe("formatPhoneForDisplay", () => {
 
 describe("buildWhatsAppUrl", () => {
   it("limpia el teléfono y codifica el mensaje", () => {
-    expect(buildWhatsAppUrl("228 123 4567", { message: "Hola, ¿cómo estás? & más" })).toBe(
+    expect(buildWhatsAppUrl("+52 228 123 4567", { message: "Hola, ¿cómo estás? & más" })).toBe(
       "https://wa.me/522281234567?text=Hola%2C%20%C2%BFc%C3%B3mo%20est%C3%A1s%3F%20%26%20m%C3%A1s",
     );
   });
 
-  it("antepone la lada solo si se pide y omite ?text sin mensaje", () => {
-    expect(buildWhatsAppUrl("2281234567", { countryCode: "52" })).toBe(
-      "https://wa.me/522281234567",
-    );
-    // Por defecto: 10 dígitos llevan la lada de México (sin ella wa.me lo lee como +228, Togo);
-    // un número ya internacional no se duplica.
-    expect(buildWhatsAppUrl("2281234567")).toBe("https://wa.me/522281234567");
-    expect(buildWhatsAppUrl("522281234567")).toBe("https://wa.me/522281234567");
+  it("usa la lada del propio E.164 y omite ?text sin mensaje", () => {
+    expect(buildWhatsAppUrl("+522281234567")).toBe("https://wa.me/522281234567");
     expect(buildWhatsAppUrl("+1 415 555 0100")).toBe("https://wa.me/14155550100");
-    // Un E.164 de EE. UU. (10 dígitos nacionales) ya no recibe la lada 52 (2026-11-16).
+    // Un E.164 de EE. UU. (10 dígitos nacionales) nunca recibe la lada 52.
     expect(buildWhatsAppUrl("+12125551234")).toBe("https://wa.me/12125551234");
   });
 });

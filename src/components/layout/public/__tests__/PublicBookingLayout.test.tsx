@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PublicBookingLayout } from "../PublicBookingLayout";
 
-const renderLayout = (agencyWhatsApp: string | null = "2281234567") =>
+const renderLayout = (agencyWhatsApp: string | null = "+522281234567") =>
   render(
     <PublicBookingLayout
       headerProps={{
@@ -43,7 +43,7 @@ describe("PublicBookingLayout (Magic Link)", () => {
     ).toBeInTheDocument();
   });
 
-  it("pie: asesor por WhatsApp con lada 52, mensaje de cercanía y atribución a TripAgent", () => {
+  it("pie: asesor por WhatsApp con su lada, mensaje de cercanía y atribución a TripAgent", () => {
     renderLayout();
     const footer = screen.getByRole("contentinfo");
 

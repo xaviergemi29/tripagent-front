@@ -58,7 +58,6 @@ describe("boarding.util (RB-MAN-002)", () => {
     const room = {
       hotelName: "Hotel Sierra",
       roomNumber: null,
-      roomType: null,
       matrimonialBeds: 0,
       singleBeds: 2,
       typeIndex: 2,
@@ -67,13 +66,10 @@ describe("boarding.util (RB-MAN-002)", () => {
     expect(formatBoardingRoom({ ...room, matrimonialBeds: 1, singleBeds: 0 }, false)).toBe(
       "Matrimonial #2",
     );
-    // Datos anteriores sin camas: el roomType heredado no se usa para mostrar.
-    expect(
-      formatBoardingRoom(
-        { ...room, roomType: "MATRIMONIAL", matrimonialBeds: 0, singleBeds: 0 },
-        false,
-      ),
-    ).toBe("Habitación #2");
+    // Sin camas registradas: nombre genérico.
+    expect(formatBoardingRoom({ ...room, matrimonialBeds: 0, singleBeds: 0 }, false)).toBe(
+      "Habitación #2",
+    );
     expect(formatBoardingRoom({ ...room, roomNumber: "102" }, true)).toBe(
       "Hab. 102 · Hotel Sierra",
     );

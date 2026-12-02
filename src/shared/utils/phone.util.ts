@@ -18,9 +18,6 @@ import {
  * - **Número nacional**: lo que se escribe en el campo ("2281234567").
  * - **E.164** ("+522281234567"): número completo normalizado. Es lo que se envía a la API, se guarda y
  *   se usa en WhatsApp y `tel:`.
- *
- * Registros anteriores pueden traer solo 10 dígitos: se interpretan como mexicanos (lo que el sistema
- * siempre hizo) y su país llega como `null` ("lada sin confirmar").
  */
 
 export type PhoneCountry = CountryCode;
@@ -98,18 +95,17 @@ export function toE164(value: string | null | undefined, country: PhoneCountry):
 }
 
 /**
- * Teléfono guardado (E.164 o los 10 dígitos anteriores) → país y número nacional para precargar un
- * formulario. El país guardado manda (distingue +1 EE. UU. / Canadá); sin él se deduce del número y,
- * en un registro anterior, es México. `confirmed` es falso si la lada se infirió.
+ * Teléfono guardado (E.164) → país y número nacional para precargar un formulario. El país guardado
+ * manda (distingue +1 EE. UU. / Canadá); sin él se deduce del número.
  */
 export function parseStoredPhone(
   value: string | null | undefined,
   storedCountry?: string | null,
   fallbackCountry: PhoneCountry = DEFAULT_PHONE_COUNTRY,
-): { country: PhoneCountry; nationalNumber: string; confirmed: boolean } {
+): { country: PhoneCountry; nationalNumber: string } {
   const text = (value ?? "").trim();
   const known = isPhoneCountry(storedCountry) ? storedCountry : null;
-  if (!text) return { country: known ?? fallbackCountry, nationalNumber: "", confirmed: true };
+  if (!text) return { country: known ?? fallbackCountry, nationalNumber: "" };
 
   if (text.startsWith("+")) {
     const parsed = parsePhoneNumberFromString(text);
@@ -118,15 +114,10 @@ export function parseStoredPhone(
         known && getCountryCallingCode(known) === parsed.countryCallingCode
           ? known
           : (parsed.country ?? known ?? fallbackCountry);
-      return { country, nationalNumber: parsed.nationalNumber, confirmed: Boolean(known) };
+      return { country, nationalNumber: parsed.nationalNumber };
     }
   }
-  const digits = text.replace(/\D/g, "");
-  return {
-    country: known ?? DEFAULT_PHONE_COUNTRY,
-    nationalNumber: digits.length === 10 ? digits : digits.slice(-10),
-    confirmed: Boolean(known),
-  };
+  return { country: known ?? fallbackCountry, nationalNumber: text.replace(/\D/g, "") };
 }
 
 /** País de un teléfono guardado (para elegir el país inicial de otro campo, p. ej. la agencia). */
@@ -185,11 +176,7 @@ export function formatPhoneForDisplay(phone?: string | null): string {
   const text = (phone ?? "").trim();
   if (!text) return "";
   const digits = text.replace(/\D/g, "");
-  const parsed = text.startsWith("+")
-    ? parsePhoneNumberFromString(`+${digits}`)
-    : digits.length === 10
-      ? parsePhoneNumberFromString(digits, DEFAULT_PHONE_COUNTRY)
-      : undefined;
+  const parsed = text.startsWith("+") ? parsePhoneNumberFromString(`+${digits}`) : undefined;
   if (!parsed) return text;
   if (parsed.countryCallingCode === getCountryCallingCode(DEFAULT_PHONE_COUNTRY)) {
     const national = parsed.nationalNumber;
@@ -199,26 +186,16 @@ export function formatPhoneForDisplay(phone?: string | null): string {
   return parsed.formatInternational();
 }
 
-/**
- * Dígitos internacionales para `wa.me` y `tel:` (sin "+"): un E.164 se usa tal cual; un registro
- * anterior de 10 dígitos lleva la lada 52 (era México); cualquier otro valor se deja en dígitos.
- */
-export function toInternationalDigits(phone?: string | null): string {
-  const text = (phone ?? "").trim();
-  const digits = text.replace(/\D/g, "");
-  if (!digits) return "";
-  if (text.startsWith("+")) return digits;
-  return digits.length === 10 ? `${getCountryCallingCode(DEFAULT_PHONE_COUNTRY)}${digits}` : digits;
-}
+const onlyDigits = (phone?: string | null): string => (phone ?? "").replace(/\D/g, "");
 
 /** Enlace `tel:` con el número internacional (o `undefined` si no hay número). */
 export const buildTelUrl = (phone?: string | null): string | undefined => {
-  const digits = toInternationalDigits(phone);
+  const digits = onlyDigits(phone);
   return digits ? `tel:+${digits}` : undefined;
 };
 
-/** Compara dos teléfonos en cualquier formato (E.164 o los 10 dígitos anteriores). */
+/** Compara dos teléfonos E.164 por sus dígitos. */
 export const isSamePhone = (a?: string | null, b?: string | null): boolean => {
-  const left = toInternationalDigits(a);
-  return left !== "" && left === toInternationalDigits(b);
+  const left = onlyDigits(a);
+  return left !== "" && left === onlyDigits(b);
 };

@@ -15,7 +15,13 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.f
 const vehicle = {
   id: "v1",
   name: "Sprinter 20",
-  layoutMap: [["1", "AISLE", "2"]],
+  layoutMap: [
+    [
+      { type: "SEAT", label: "1", kind: "PASSENGER" },
+      "AISLE",
+      { type: "SEAT", label: "2", kind: "PASSENGER" },
+    ],
+  ],
   capacity: { total: 2, passenger: 2, staff: 0 },
 } as never;
 

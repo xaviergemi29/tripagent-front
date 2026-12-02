@@ -2,8 +2,7 @@ import { z } from "zod";
 
 /**
  * Espejo de `shared/utils/vehicle-layout.util.ts` de la API (croquis de vehículo).
- * Celdas: null (vacío o cubierto por un WC), "AISLE" (pasillo), texto (asiento de pasajero,
- * formato anterior), { type: "SEAT", label, kind } (`kind` siempre "PASSENGER": el staff no tiene
+ * Celdas: null (vacío o cubierto por un WC), "AISLE" (pasillo), { type: "SEAT", label, kind } (`kind` siempre "PASSENGER": el staff no tiene
  * asiento fijo, la agencia bloquea los suyos en cada tour), { type: "DRIVER" } (operador) y
  * { type: "WC", rowSpan?, colSpan? }.
  */
@@ -11,7 +10,7 @@ export const SEAT_KINDS = ["PASSENGER"] as const;
 
 export const layoutCellSchema = z.union([
   z.null(),
-  z.string(),
+  z.literal("AISLE"),
   z.object({
     type: z.literal("SEAT"),
     label: z.string(),

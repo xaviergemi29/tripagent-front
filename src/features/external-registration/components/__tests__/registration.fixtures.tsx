@@ -49,7 +49,6 @@ export const renderRegistration = (overrides: Partial<RegistrationProps> = {}) =
       }}
       agencyName="Viajes Xalapa"
       agencyPolicies={null}
-      agencyPrivacyNoticeUrl={null}
       prefillData={NEW_HOLDER_PREFILL}
       holderAccessToken="holder-token"
       onHolderSessionExpired={() => undefined}

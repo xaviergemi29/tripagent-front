@@ -24,7 +24,7 @@ const SANTANDER = {
 const booking = (over: Record<string, unknown> = {}) => ({
   bookingId: "booking-1",
   agencyName: "Viajes Xalapa",
-  agencyPhone: "2281234567",
+  agencyPhone: "+522281234567",
   titularName: "Ana Torres",
   passengers: [{ name: "Ana Torres", isTitular: true, boardingPoint: "Plaza (06:00)" }],
   totalAmount: 3000,

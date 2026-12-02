@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { LayoutMap } from "../../schemas/vehicle.schema";
-import { getLayoutSeatLabels, parseVehicleLayout } from "../../utils/vehicle-layout.util";
+import { parseVehicleLayout } from "../../utils/vehicle-layout.util";
 import { PreviewSeat, VehicleLayoutGrid } from "../VehicleLayoutGrid";
 
 // Cabina de la Sprinter (operador + copiloto) y una fila con pasillo, en formato tipado.
@@ -42,10 +42,6 @@ describe("parseVehicleLayout", () => {
     expect([...parseVehicleLayout(busTail).aisleColumns]).toEqual([3]);
     // En la Sprinter la columna 3 tiene el pasillo de la fila 2 pero nada más: es pasillo.
     expect([...parseVehicleLayout(sprinterLike).aisleColumns]).toEqual([3]);
-  });
-
-  it("acepta el formato anterior (texto = asiento de pasajero)", () => {
-    expect(getLayoutSeatLabels([["01", "AISLE", "02", null]])).toEqual(["01", "02"]);
   });
 });
 

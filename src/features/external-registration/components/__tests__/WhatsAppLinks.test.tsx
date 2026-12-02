@@ -4,12 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { SendReceiptCard } from "../booking-success/SendReceiptCard";
 import { ReportPaymentCta } from "../partial-payment/ReportPaymentCta";
 
-// Los enlaces wa.me del Magic Link llevan la lada 52: con el teléfono de 10 dígitos solo,
-// WhatsApp lo leía como +228 (Togo) y el comprobante no llegaba a la agencia (2026-11-16).
+// Los enlaces wa.me del Magic Link salen del E.164 guardado de la agencia (con su lada).
 
 describe("WhatsApp del Magic Link hacia la agencia", () => {
   it("Enviar comprobante (instrucciones de pago)", () => {
-    render(<SendReceiptCard agencyPhone="2281234567" whatsappText="Comprobante" />);
+    render(<SendReceiptCard agencyPhone="+522281234567" whatsappText="Comprobante" />);
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("https://wa.me/522281234567?text=Comprobante");
   });
@@ -19,7 +18,7 @@ describe("WhatsApp del Magic Link hacia la agencia", () => {
     render(
       <ReportPaymentCta
         agencyName="Viajes Xalapa"
-        agencyPhone="228 123 4567"
+        agencyPhone="+52 228 123 4567"
         tourTitle="Zacatlán"
       />,
     );

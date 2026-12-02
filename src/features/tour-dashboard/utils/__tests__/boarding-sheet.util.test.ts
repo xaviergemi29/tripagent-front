@@ -41,12 +41,24 @@ const manifest: TourManifestOutput = {
 const layoutMap = [
   [
     { type: "DRIVER" as const },
-    "AISLE",
+    "AISLE" as const,
     { type: "SEAT" as const, label: "1", kind: "PASSENGER" as const },
   ],
-  ["2", "AISLE", "3"],
-  ["07", "AISLE", "10"],
-  ["4", "AISLE", "5"],
+  [
+    { type: "SEAT" as const, label: "2", kind: "PASSENGER" as const },
+    "AISLE" as const,
+    { type: "SEAT" as const, label: "3", kind: "PASSENGER" as const },
+  ],
+  [
+    { type: "SEAT" as const, label: "07", kind: "PASSENGER" as const },
+    "AISLE" as const,
+    { type: "SEAT" as const, label: "10", kind: "PASSENGER" as const },
+  ],
+  [
+    { type: "SEAT" as const, label: "4", kind: "PASSENGER" as const },
+    "AISLE" as const,
+    { type: "SEAT" as const, label: "5", kind: "PASSENGER" as const },
+  ],
 ];
 
 const seats: SeatInfo[] = [

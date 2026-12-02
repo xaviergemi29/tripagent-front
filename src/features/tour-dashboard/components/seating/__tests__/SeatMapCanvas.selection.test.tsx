@@ -21,7 +21,13 @@ vi.mock("sonner", () => ({
   toast: { success: (...a: unknown[]) => toastSuccess(...a), info: vi.fn(), error: vi.fn() },
 }));
 
-const layoutMap = [["1", "AISLE", "2"]];
+const layoutMap = [
+  [
+    { type: "SEAT", label: "1", kind: "PASSENGER" },
+    "AISLE",
+    { type: "SEAT", label: "2", kind: "PASSENGER" },
+  ],
+];
 
 // Asientos libres listos para asignar (con pasajero seleccionado se pintan punteados; sin
 // selección también se llaman "Disponible", pero abren el menú de staff).

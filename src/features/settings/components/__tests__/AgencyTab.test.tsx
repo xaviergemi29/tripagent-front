@@ -58,7 +58,7 @@ describe("Configuración → Agencia: perfil público", () => {
     await waitFor(() => expect(updateAgency).toHaveBeenCalledTimes(1));
     const body = (updateAgency.mock.calls[0] as unknown[])[0];
     expect(body).toMatchObject({ name: "Bruji Tours MX", phone: "+522288492011" });
-    for (const field of ["privacyNoticeUrl", "bankAccounts", "clabeNumber", "cardNumber"]) {
+    for (const field of ["bankAccounts", "clabeNumber", "cardNumber"]) {
       expect(body).not.toHaveProperty(field);
     }
   });

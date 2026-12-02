@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TourDashboardOutput, VehicleOutput } from "../schemas/tour-dashboard.schema";
+import { TourDashboardOutput } from "../schemas/tour-dashboard.schema";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { toast } from "sonner";
 import {
@@ -17,7 +17,6 @@ import {
   TOUR_DASHBOARD_KEYS,
   TOUR_KEYS,
   TOUR_SEAT_KEYS,
-  VEHICLE_KEYS,
 } from "@/shared/api/query-keys";
 import { invalidateBookingChange } from "@/shared/api/invalidate-booking-change";
 import type {
@@ -26,10 +25,11 @@ import type {
 } from "../schemas/booking-resolution.schema";
 import { notifyRefundableSurplus } from "./useBookingActions";
 
-/** Se envía una unidad de la agencia (`vehicleId`) o una plantilla del catálogo (`templateId`). */
-export type AssignVehicleInput =
-  | { tourId: string; vehicleId: string; templateId?: never }
-  | { tourId: string; templateId: string; vehicleId?: never };
+/** Se envía la plantilla del catálogo (`templateId`); la API reutiliza o crea la unidad. */
+export interface AssignVehicleInput {
+  tourId: string;
+  templateId: string;
+}
 
 /** Respuesta (ya desenvuelta) de `PATCH /tours/:id/vehicle`: el tour + asientos liberados. */
 export interface AssignVehicleOutput {
@@ -49,10 +49,6 @@ const fetchDashboardByTourIdApi = async (tourId: string): Promise<TourDashboardO
   return apiClient.get<never, TourDashboardOutput>(`/dashboards/${tourId}`);
 };
 
-const fetchVehiclesApi = async (): Promise<VehicleOutput[]> => {
-  return apiClient.get<never, VehicleOutput[]>(`/vehicles`);
-};
-
 // ============================================================================
 // 2. HOOKS DE QUERIES (Lectura)
 // ============================================================================
@@ -63,12 +59,6 @@ export function useTourDashboardByTourId(tourId: string) {
     enabled: !!tourId,
     staleTime: 1000 * 60 * 5,
     retry: 1,
-  });
-}
-export function useVehicles() {
-  return useQuery({
-    queryKey: VEHICLE_KEYS.all,
-    queryFn: fetchVehiclesApi,
   });
 }
 
@@ -82,15 +72,11 @@ export function useAssignVehicleToTour() {
     // La API libera siempre los asientos y bloqueos cuya etiqueta no existe en el nuevo layout,
     // responde 409 `VEHICLE_CAPACITY_INSUFFICIENT` si la unidad no alcanza para los lugares ocupados
     // + staff y baja `maxCapacity` al tamaño de la unidad si es menor (`capacityAdjustment`).
-    mutationFn: ({ tourId, vehicleId, templateId }: AssignVehicleInput) =>
-      apiClient.patch<never, AssignVehicleOutput>(
-        `/tours/${tourId}/vehicle`,
-        templateId ? { templateId } : { vehicleId },
-      ),
+    mutationFn: ({ tourId, templateId }: AssignVehicleInput) =>
+      apiClient.patch<never, AssignVehicleOutput>(`/tours/${tourId}/vehicle`, { templateId }),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(variables.tourId) });
       // Con templateId la API pudo crear la unidad de la agencia para esa plantilla.
-      queryClient.invalidateQueries({ queryKey: VEHICLE_KEYS.all });
       queryClient.invalidateQueries({ queryKey: TOUR_SEAT_KEYS.byTour(variables.tourId) });
       // `maxCapacity` pudo cambiar: el formulario de edición y el listado de tours lo muestran.
       queryClient.invalidateQueries({ queryKey: TOUR_KEYS.detail(variables.tourId) });

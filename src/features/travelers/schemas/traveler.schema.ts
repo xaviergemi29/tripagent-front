@@ -11,7 +11,7 @@ import {
 } from "@/shared/constants/domain.constants";
 import { phoneCountrySchema, refinePhone } from "@/shared/schemas/phone.schema";
 
-/** Teléfono guardado: E.164 ("+522281234567") o los 10 dígitos de un registro anterior. */
+/** Teléfono guardado: E.164 ("+522281234567"). */
 const storedPhoneSchema = z
   .string()
   .trim()
@@ -21,7 +21,7 @@ export const travelerSchema = z.object({
   id: z.uuid().optional(),
   fullName: z.string().trim().min(3, "El nombre debe tener al menos 3 caracteres"),
   whatsappPhone: storedPhoneSchema.optional(),
-  /** País del WhatsApp (ISO alfa-2); `null` = lada inferida, sin confirmar. */
+  /** País del WhatsApp (ISO alfa-2); `null` si no hay teléfono. */
   whatsappCountry: z.string().nullable().optional(),
   /** Opcional (2026-11-25): `null` = sin correo. */
   email: z.email("Correo electrónico inválido").trim().nullable().optional(),

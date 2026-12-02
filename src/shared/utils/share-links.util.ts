@@ -1,5 +1,4 @@
 import { API_BASE_URL } from "@/lib/api-config";
-import { toInternationalDigits } from "./phone.util";
 
 /**
  * @description Deja únicamente los dígitos de un teléfono (quita espacios, guiones, "+", paréntesis).
@@ -13,11 +12,6 @@ export const toPhoneDigits = (phone?: string | null): string => (phone || "").re
 interface WhatsAppUrlOptions {
   /** Texto prellenado del chat. Se codifica con `encodeURIComponent`. */
   message?: string;
-  /**
-   * Prefijo de país que se antepone a los dígitos. Si se omite, se usa el número tal como viene:
-   * un E.164 ya trae su lada y un registro anterior de 10 dígitos se toma como mexicano (+52).
-   */
-  countryCode?: string;
 }
 
 /**
@@ -31,26 +25,18 @@ export { formatPhoneForDisplay } from "./phone.util";
  * @description Construye un enlace `wa.me` para abrir un chat de WhatsApp.
  * No hay integración con la API de WhatsApp; solo enlaces.
  *
- * @param {string | null | undefined} phone - Teléfono del destinatario: E.164 ("+522281234567") o
- * los 10 dígitos de un registro anterior.
- * @param {WhatsAppUrlOptions} [options] - Mensaje prellenado y prefijo de país opcionales.
+ * @param {string | null | undefined} phone - Teléfono del destinatario en E.164 ("+522281234567").
+ * @param {WhatsAppUrlOptions} [options] - Mensaje prellenado opcional.
  * @returns {string} URL `https://wa.me/...`.
- * `wa.me` exige la lada. Desde el 2026-11-16 los teléfonos se guardan en E.164 con su país, así que
- * la lada sale del propio número: antes se anteponía "52" a todo número de 10 dígitos y un número de
- * EE. UU. o Canadá (también de 10 dígitos) abría el chat de otro número en México. Solo un registro
- * anterior (10 dígitos sin "+") se sigue tomando como mexicano.
+ * `wa.me` exige la lada: sale del propio E.164 (nunca se antepone a mano).
  * @example
  * buildWhatsAppUrl("+12125551234", { message: "Hola" }) // "https://wa.me/12125551234?text=Hola"
- * buildWhatsAppUrl("2281234567") // "https://wa.me/522281234567" (registro anterior)
  */
 export const buildWhatsAppUrl = (
   phone: string | null | undefined,
-  { message, countryCode }: WhatsAppUrlOptions = {},
+  { message }: WhatsAppUrlOptions = {},
 ): string => {
-  const number = countryCode
-    ? `${countryCode}${toPhoneDigits(phone)}`
-    : toInternationalDigits(phone);
-  const base = `https://wa.me/${number}`;
+  const base = `https://wa.me/${toPhoneDigits(phone)}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 };
 

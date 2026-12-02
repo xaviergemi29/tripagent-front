@@ -17,8 +17,8 @@ describe("buildSupportWhatsAppUrl", () => {
     );
   });
 
-  it("10 dígitos sin '+' se toman como México (agrega el 52)", async () => {
-    const { buildSupportWhatsAppUrl } = await loadWithPhone("2281598139");
+  it("usa el E.164 configurado tal cual", async () => {
+    const { buildSupportWhatsAppUrl } = await loadWithPhone("+522281598139");
     expect(buildSupportWhatsAppUrl("Hola")).toBe("https://wa.me/522281598139?text=Hola");
   });
 

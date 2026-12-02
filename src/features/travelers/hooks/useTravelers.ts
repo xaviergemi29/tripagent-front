@@ -53,8 +53,7 @@ export function useTravelerLookup() {
 
   /**
    * Busca al viajero por su WhatsApp (`phone` en E.164). La búsqueda de `/travelers` es parcial, así
-   * que se pide por el número nacional (coincide con el E.164 y con los 10 dígitos de registros
-   * anteriores) y solo cuenta el viajero cuyo número es **el mismo** (antes se tomaba el primer
+   * que se pide por el número nacional (coincide con el E.164) y solo cuenta el viajero cuyo número es **el mismo** (antes se tomaba el primer
    * resultado, que podía ser otro viajero con esos dígitos en el correo).
    */
   const lookupTraveler = async (phone: string): Promise<TravelerOutput | null> => {

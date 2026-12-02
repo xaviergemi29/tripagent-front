@@ -32,7 +32,6 @@ export const makeRoom = (
   const singleBeds = overrides.singleBeds ?? 0;
   return {
     id,
-    roomType: null,
     matrimonialBeds,
     singleBeds,
     capacity: matrimonialBeds * 2 + singleBeds,

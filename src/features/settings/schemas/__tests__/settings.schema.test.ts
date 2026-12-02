@@ -67,16 +67,12 @@ describe("updateAgencyFormSchema", () => {
     expect(parsed).not.toHaveProperty("cardNumber");
   });
 
-  it("valida teléfono, correo y nombre; descarta el aviso de privacidad", () => {
+  it("valida teléfono, correo y nombre", () => {
     expect(pathsOf({ ...valid, phone: "228-123" })).toContain("phone");
     expect(pathsOf({ ...valid, phone: "" })).toContain("phone");
     expect(pathsOf({ ...valid, phone: "2125551234", phoneCountry: "US" })).toEqual([]);
     expect(pathsOf({ ...valid, email: "hola@" })).toContain("email");
     expect(pathsOf({ ...valid, name: "VX" })).toContain("name");
-    // El aviso de privacidad ya no se captura aquí: si llega, se descarta (no se envía a la API).
-    expect(
-      updateAgencyFormSchema.parse({ ...valid, privacyNoticeUrl: "https://x.mx/aviso" }),
-    ).not.toHaveProperty("privacyNoticeUrl");
   });
 });
 

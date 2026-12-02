@@ -75,8 +75,8 @@ describe("hospedaje: títulos y camas", () => {
     });
   });
 
-  it("ignora el roomType heredado: 2 individuales nunca se muestran como matrimonial", () => {
-    const room = makeRoom("a", { roomType: "MATRIMONIAL", singleBeds: 2 });
+  it("2 individuales nunca se muestran como matrimonial", () => {
+    const room = makeRoom("a", { singleBeds: 2 });
     expect(getRoomTitles([room])).toEqual({ a: "Doble · 2 individuales #1" });
     expect(getRoomDescription(room)).toBe("2 camas individuales · 2 personas");
   });

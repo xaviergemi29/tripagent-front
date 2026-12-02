@@ -12,8 +12,6 @@ export interface PoliciesConsentModalProps {
   onAccept: () => void;
   /** Políticas generales de la agencia (texto plano de Configuración → Políticas). */
   policiesText?: string | null;
-  /** Enlace al aviso de privacidad completo de la agencia (Configuración → Agencia). */
-  privacyNoticeUrl?: string | null;
   agencyName: string;
 }
 
@@ -26,7 +24,6 @@ export function PoliciesConsentModal({
   onClose,
   onAccept,
   policiesText,
-  privacyNoticeUrl,
   agencyName,
 }: PoliciesConsentModalProps) {
   const policies = policiesText?.trim();
@@ -64,21 +61,6 @@ export function PoliciesConsentModal({
               {agencyName} aún no ha publicado sus políticas de viaje. Si tienes dudas sobre
               cancelaciones, anticipos o cambios, consúltalas directamente con la agencia.
             </DialogDescription>
-          )}
-
-          {privacyNoticeUrl && (
-            <p className="text-slate-600">
-              Consulta el{" "}
-              <a
-                href={privacyNoticeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-indigo-700 underline hover:text-indigo-800"
-              >
-                aviso de privacidad completo
-              </a>{" "}
-              de {agencyName}.
-            </p>
           )}
         </div>
 

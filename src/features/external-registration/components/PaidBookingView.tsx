@@ -46,7 +46,7 @@ export function PaidBookingView({
   const titularName = travelers.find((p) => p.isTitular)?.name;
   const phoneDigits = toPhoneDigits(agency.phone);
   const whatsappUrl = phoneDigits
-    ? // El número tal como está guardado (E.164 con su "+", o 10 dígitos de un registro anterior).
+    ? // El número tal como está guardado (E.164 con su "+").
       buildWhatsAppUrl(agency.phone, {
         message: `¡Hola, ${agency.name}! ${
           titularName ? `Soy ${titularName}, tengo` : "Tengo"

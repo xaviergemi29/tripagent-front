@@ -21,7 +21,7 @@ import {
   scrollToFirstFormError,
 } from "@/features/external-registration/components/FormFieldError";
 import { PhoneField } from "@/components/shared/PhoneField";
-import { getPhoneCountryLabel, parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
+import { parseStoredPhone, toE164 } from "@/shared/utils/phone.util";
 
 interface ExtendedTraveler extends TravelerOutput {
   nextTourName?: string | null;
@@ -37,8 +37,7 @@ interface EditTravelerDrawerProps {
 
 export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDrawerProps) {
   const { mutateAsync: updateTraveler, isPending } = useUpdateTraveler();
-  // Teléfonos guardados (E.164 o 10 dígitos anteriores) → país + número nacional. Un registro sin
-  // país tiene la lada inferida (México): se pide confirmarla al guardar.
+  // Teléfonos guardados (E.164) → país + número nacional.
   const storedWhatsapp = parseStoredPhone(traveler?.whatsappPhone, traveler?.whatsappCountry);
   const storedEmergency = parseStoredPhone(
     traveler?.emergencyContactPhone,
@@ -115,7 +114,7 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
 
     // 1. Payload campo por campo (strings vacíos a undefined); `passengerType` es solo del
     //    formulario y no se envía.
-    //    Los teléfonos viajan en E.164 con su país (así se confirma la lada de un registro anterior).
+    //    Los teléfonos viajan en E.164 con su país.
     const whatsappPhone = toE164(formData.whatsappPhone, formData.whatsappCountry) ?? undefined;
     const payload: Partial<TravelerInput> = {
       fullName: formData.fullName,
@@ -326,12 +325,6 @@ export function EditTravelerDrawer({ traveler, isOpen, onClose }: EditTravelerDr
               aria-label="WhatsApp"
               invalid={Boolean(errors.whatsappPhone)}
             />
-            {traveler.whatsappPhone && !storedWhatsapp.confirmed && (
-              <p className="text-xs text-amber-700">
-                Lada sin confirmar: se asumió {getPhoneCountryLabel(storedWhatsapp.country)}. Revisa
-                el país y guarda para confirmarla.
-              </p>
-            )}
             {errors.whatsappPhone && (
               <FormFieldError className="text-destructive">
                 {errors.whatsappPhone.message}

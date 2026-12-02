@@ -19,16 +19,12 @@ vi.mock("../../hooks/usePublicTravelerLookup", () => ({
 const POLICIES = "Anticipo no reembolsable.\n\nPresentarse 15 minutos antes de la salida.";
 
 /** La casilla está en el último paso: con el titular completo, un "Siguiente" llega a ella. */
-const renderView = async ({
-  policies = POLICIES,
-  privacyNoticeUrl = "https://viajesxalapa.mx/privacidad",
-}: { policies?: string | null; privacyNoticeUrl?: string | null } = {}) => {
+const renderView = async ({ policies = POLICIES }: { policies?: string | null } = {}) => {
   const user = userEvent.setup();
   renderRegistration({
     tourInfo: { title: "Huasteca Potosina", departureDateTime: "2026-12-20", currency: "MXN" },
     prefillData: COMPLETE_PREFILL,
     agencyPolicies: policies,
-    agencyPrivacyNoticeUrl: privacyNoticeUrl,
   });
   await clickNext(user);
 };
@@ -61,9 +57,6 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
     const text = within(dialog).getByText(/Anticipo no reembolsable/);
     expect(text.textContent).toBe(POLICIES);
     expect(text).toHaveClass("whitespace-pre-line");
-    expect(
-      within(dialog).getByRole("link", { name: "aviso de privacidad completo" }),
-    ).toHaveAttribute("href", "https://viajesxalapa.mx/privacidad");
     expect(checkbox()).not.toBeChecked();
   });
 
@@ -96,9 +89,9 @@ describe("Políticas y aviso de privacidad en el registro del Magic Link", () =>
     expect(checkbox()).toBeChecked();
   });
 
-  it("sin políticas capturadas no inventa condiciones; sin enlace no muestra el aviso", async () => {
+  it("sin políticas capturadas no inventa condiciones", async () => {
     const user = userEvent.setup();
-    await renderView({ policies: null, privacyNoticeUrl: null });
+    await renderView({ policies: null });
 
     await user.click(policiesLink());
     const dialog = await screen.findByRole("dialog");

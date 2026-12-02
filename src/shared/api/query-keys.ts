@@ -86,10 +86,6 @@ export const PUBLIC_TRAVELER_LOOKUP_KEYS = {
     ["public-traveler-lookup", magicToken, phone] as const,
 };
 
-export const VEHICLE_KEYS = {
-  all: ["vehicles"] as const,
-};
-
 export const VEHICLE_TEMPLATE_KEYS = {
   all: ["vehicle-templates"] as const,
 };

@@ -22,10 +22,7 @@ import {
   Loader2,
   Lock,
 } from "lucide-react";
-import {
-  useAssignVehicleToTour,
-  useVehicles,
-} from "@/features/tour-dashboard/hooks/useTourDashboard";
+import { useAssignVehicleToTour } from "@/features/tour-dashboard/hooks/useTourDashboard";
 import type { VehicleOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import { cn } from "@/lib/utils";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
@@ -56,10 +53,10 @@ interface VehicleSelectionModalProps {
   onSuccess?: () => void;
 }
 
-/** Opción del selector: plantilla del catálogo o unidad anterior de la agencia. */
+/** Opción del selector: plantilla del catálogo. */
 interface VehicleOption {
   key: string;
-  target: { templateId: string } | { vehicleId: string };
+  templateId: string;
   name: string;
   description?: string;
   layoutMap: LayoutMap;
@@ -82,17 +79,15 @@ export function VehicleSelectionModal({
   // 409 de respaldo (datos desfasados): se muestra en línea, sin toast, y el modal sigue abierto.
   const [submitError, setSubmitError] = useState<string | null>(null);
   const templatesQuery = useVehicleTemplates();
-  const vehiclesQuery = useVehicles();
   const { mutateAsync: assignVehicle, isPending: isSubmitting } = useAssignVehicleToTour();
   const seatsQuery = useTourSeats(tourId);
   const templates = templatesQuery.data ?? [];
-  const vehicles = vehiclesQuery.data ?? [];
   const seats = seatsQuery.data ?? [];
 
-  // Las tres consultas son necesarias: sin plantillas el catálogo saldría vacío y sin asientos la
+  // Las dos consultas son necesarias: sin plantillas el catálogo saldría vacío y sin asientos la
   // vista previa diría que no se libera ninguno. Si alguna falló sin datos no se permite asignar
   // (2026-11-16; antes se mostraba un catálogo vacío o "no se libera ningún asiento").
-  const loadQueries = [templatesQuery, vehiclesQuery, seatsQuery];
+  const loadQueries = [templatesQuery, seatsQuery];
   const failedQuery = loadQueries.find((query) => query.isError && !query.data);
   const isLoadingData = !failedQuery && loadQueries.some((query) => !query.data);
   const retryLoad = (): void => {
@@ -102,7 +97,7 @@ export function VehicleSelectionModal({
   // Catálogo de TripAgent: la API reutiliza o crea la unidad de la agencia para la plantilla.
   const catalogOptions: VehicleOption[] = templates.map((template) => ({
     key: `template:${template.id}`,
-    target: { templateId: template.id },
+    templateId: template.id,
     name: template.name,
     description: template.description,
     layoutMap: template.layoutMap,
@@ -110,21 +105,7 @@ export function VehicleSelectionModal({
     isCurrent: !!currentVehicle?.templateId && currentVehicle.templateId === template.id,
   }));
 
-  // Unidades de la agencia que no vienen de una plantilla activa (formato anterior o por API).
-  // Se conservan para no romper tours que ya las usan.
-  const legacyOptions: VehicleOption[] = vehicles
-    .filter((vehicle) => !templates.some((template) => template.id === vehicle.templateId))
-    .map((vehicle) => ({
-      key: `vehicle:${vehicle.id}`,
-      target: { vehicleId: vehicle.id },
-      name: vehicle.name,
-      layoutMap: vehicle.layoutMap,
-      capacity: vehicle.capacity,
-      isCurrent: currentVehicle?.id === vehicle.id,
-    }));
-
-  const allOptions = [...catalogOptions, ...legacyOptions];
-  const selected = allOptions.find((option) => option.key === selectedKey);
+  const selected = catalogOptions.find((option) => option.key === selectedKey);
 
   // Vista previa de lo que hará la API: libera los asientos y bloqueos cuya etiqueta no existe
   // en la nueva unidad y conserva los demás con la misma etiqueta.
@@ -153,7 +134,7 @@ export function VehicleSelectionModal({
     try {
       // El toast de éxito y los errores genéricos los muestra el hook; el 409 por capacidad se
       // muestra en línea.
-      await assignVehicle({ tourId, ...selected.target });
+      await assignVehicle({ tourId, templateId: selected.templateId });
       onSuccess?.();
       onCloseModal();
     } catch (error) {
@@ -301,19 +282,6 @@ export function VehicleSelectionModal({
               <>
                 <h4 className="text-sm font-medium text-slate-700">Catálogo TripAgent</h4>
                 {catalogOptions.map(renderOption)}
-
-                {legacyOptions.length > 0 && (
-                  <>
-                    <h4 className="mt-2 text-sm font-medium text-slate-700">
-                      Unidades anteriores de tu agencia
-                    </h4>
-                    <p className="-mt-2 text-xs text-slate-500">
-                      Croquis sin chofer ni staff, creados antes del catálogo. Se conservan para los
-                      tours que ya los usan.
-                    </p>
-                    {legacyOptions.map(renderOption)}
-                  </>
-                )}
               </>
             )}
           </div>

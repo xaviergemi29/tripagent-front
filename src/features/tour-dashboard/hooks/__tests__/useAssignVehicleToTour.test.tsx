@@ -62,7 +62,7 @@ describe("useAssignVehicleToTour", () => {
       releasedSeats: { passengers: 2, blocked: 0 },
     });
     const { result } = setup();
-    await act(() => result.current.mutateAsync({ tourId: "t1", vehicleId: "v1" }));
+    await act(() => result.current.mutateAsync({ tourId: "t1", templateId: "tpl" }));
     expect(toastSuccess).toHaveBeenCalledWith("Vehículo asignado correctamente.", {
       description: expect.stringContaining("2 pasajero(s)"),
     });
@@ -72,7 +72,7 @@ describe("useAssignVehicleToTour", () => {
     patch.mockRejectedValue({ status: 409, code: "VEHICLE_CAPACITY_INSUFFICIENT", message: "x" });
     const { result, invalidate } = setup();
     await act(async () => {
-      await result.current.mutateAsync({ tourId: "t1", vehicleId: "v1" }).catch(() => undefined);
+      await result.current.mutateAsync({ tourId: "t1", templateId: "tpl" }).catch(() => undefined);
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(toastError).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe("useAssignVehicleToTour", () => {
     patch.mockRejectedValue({ status: 500, message: "Error interno" });
     const { result } = setup();
     await act(async () => {
-      await result.current.mutateAsync({ tourId: "t1", vehicleId: "v1" }).catch(() => undefined);
+      await result.current.mutateAsync({ tourId: "t1", templateId: "tpl" }).catch(() => undefined);
     });
     await waitFor(() => expect(toastError).toHaveBeenCalled());
   });

@@ -14,12 +14,10 @@ const agencyFormFields = {
     .min(3, "La agencia debe tener al menos 3 caracteres")
     .max(255, "Máximo 255 caracteres"),
   // WhatsApp oficial: en el formulario, número nacional + país (PhoneField; se envía en E.164).
-  // En la respuesta, el E.164 guardado (o los 10 dígitos de un registro anterior).
+  // En la respuesta, el E.164 guardado.
   phone: z.string().trim(),
   email: z.email("Debe ser un correo electrónico válido").trim().max(255, "Máximo 255 caracteres"),
   address: z.string().trim().nullish().or(emptyStringToUndefined),
-  // `privacyNoticeUrl` ya no se captura en Configuración (petición del usuario, 2026-11-14): el
-  // formulario no lo envía y la API conserva el valor guardado (sin enviar → no cambia).
   // Las cuentas bancarias tienen su propia sección y endpoints (`/agencies/bank-accounts`).
 };
 
@@ -36,7 +34,7 @@ export const agencyOutputSchema = z.object({
   updatedAt: z.string(),
   deletedAt: z.string().nullable(),
   ...agencyFormFields,
-  /** País del teléfono (ISO alfa-2); `null` = lada inferida, sin confirmar. */
+  /** País del teléfono (ISO alfa-2); `null` si no hay teléfono. */
   phoneCountry: z.string().nullable().optional(),
   /** Cuentas para transferencias, por `position`. "Tiene cuenta" = `bankAccounts.length > 0`. */
   bankAccounts: z.array(bankAccountOutputSchema),

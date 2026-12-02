@@ -23,10 +23,6 @@ describe("buildBookingWhatsAppUrl", () => {
     expect(parse().origin).toBe("https://wa.me/522281234567");
   });
 
-  it("registro anterior de 10 dígitos → antepone 52", () => {
-    expect(parse({ phone: "2281234567" }).origin).toBe("https://wa.me/522281234567");
-  });
-
   it("número de otro país conserva su lada", () => {
     expect(parse({ phone: "+12125551234" }).origin).toBe("https://wa.me/12125551234");
   });

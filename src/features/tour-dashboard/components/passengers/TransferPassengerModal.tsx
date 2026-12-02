@@ -85,7 +85,7 @@ export function TransferPassengerModal({
   const whatsapp = useWatch({ control, name: "whatsapp" });
   const whatsappCountry = useWatch({ control, name: "whatsappCountry" });
   const emergencyContactCountry = useWatch({ control, name: "emergencyContactCountry" });
-  // Mismo número completo (el guardado puede seguir en 10 dígitos y el capturado es E.164).
+  // Mismo número completo (E.164).
   const keepsSameWhatsapp =
     isTitular && isSamePhone(toE164(whatsapp, whatsappCountry), currentWhatsapp);
 

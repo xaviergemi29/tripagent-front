@@ -27,11 +27,17 @@ vi.mock("@/features/vehicles/hooks/useVehicleTemplates", () => ({
   useVehicleTemplates: () => ok([]),
 }));
 vi.mock("@/features/tour-dashboard/hooks/useTourDashboard", () => ({
-  useVehicles: () => ok([]),
   useAssignVehicleToTour: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-const layoutMap = [["1", "AISLE", "2", "3"]] as never;
+const layoutMap = [
+  [
+    { type: "SEAT", label: "1", kind: "PASSENGER" },
+    "AISLE",
+    { type: "SEAT", label: "2", kind: "PASSENGER" },
+    { type: "SEAT", label: "3", kind: "PASSENGER" },
+  ],
+] as never;
 
 describe("Croquis sin asientos cargados", () => {
   beforeEach(() => refetchSeats.mockClear());

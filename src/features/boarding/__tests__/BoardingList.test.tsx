@@ -17,7 +17,6 @@ const items: BoardingListItem[] = [
       {
         hotelName: "Hotel Sierra",
         roomNumber: "102",
-        roomType: null,
         matrimonialBeds: 1,
         singleBeds: 0,
         typeIndex: 1,

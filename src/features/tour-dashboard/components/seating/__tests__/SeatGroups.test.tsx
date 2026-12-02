@@ -39,10 +39,11 @@ const PASSENGERS = [
   pax("a3", "Eva Torres", "ra", PASSENGER_ROLE.COMPANION),
 ];
 
+const seatCell = (label: string) => ({ type: "SEAT", label, kind: "PASSENGER" }) as const;
 const layoutMap = [
-  ["1", "AISLE", "2"],
-  ["3", "AISLE", "4"],
-  ["5", "AISLE", "6"],
+  [seatCell("1"), "AISLE", seatCell("2")],
+  [seatCell("3"), "AISLE", seatCell("4")],
+  [seatCell("5"), "AISLE", seatCell("6")],
 ];
 
 beforeEach(() => {

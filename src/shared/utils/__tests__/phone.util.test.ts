@@ -7,7 +7,6 @@ import {
   normalizePhoneInput,
   parseStoredPhone,
   toE164,
-  toInternationalDigits,
 } from "../phone.util";
 
 // Teléfonos internacionales (2026-11-16): país + número nacional → E.164.
@@ -33,24 +32,14 @@ describe("parseStoredPhone", () => {
     expect(parseStoredPhone("+16045551234", "CA")).toEqual({
       country: "CA",
       nationalNumber: "6045551234",
-      confirmed: true,
     });
     expect(parseStoredPhone("+34612345678", null).country).toBe("ES");
-  });
-
-  it("un registro anterior de 10 dígitos es México con la lada sin confirmar", () => {
-    expect(parseStoredPhone("2281234567")).toEqual({
-      country: "MX",
-      nationalNumber: "2281234567",
-      confirmed: false,
-    });
   });
 
   it("vacío usa el país de respaldo", () => {
     expect(parseStoredPhone("", null, "US")).toEqual({
       country: "US",
       nationalNumber: "",
-      confirmed: true,
     });
   });
 });
@@ -83,21 +72,19 @@ describe("normalizePhoneInput", () => {
 describe("formato, enlaces y comparación", () => {
   it("muestra México en formato nacional y el resto en internacional", () => {
     expect(formatPhoneForDisplay("+522281234567")).toBe("228 123 4567");
-    expect(formatPhoneForDisplay("2281234567")).toBe("228 123 4567");
     expect(formatPhoneForDisplay("+12125551234")).toBe("+1 212 555 1234");
     expect(formatPhoneForDisplay("Sin teléfono")).toBe("Sin teléfono");
   });
 
-  it("los dígitos internacionales nunca anteponen 52 a un número de otro país", () => {
-    expect(toInternationalDigits("+12125551234")).toBe("12125551234");
-    expect(toInternationalDigits("2281234567")).toBe("522281234567"); // registro anterior
+  it("el enlace tel: usa el E.164 tal cual, sin anteponer lada", () => {
+    expect(buildTelUrl("+12125551234")).toBe("tel:+12125551234");
     expect(buildTelUrl("+34612345678")).toBe("tel:+34612345678");
     expect(buildTelUrl("")).toBeUndefined();
   });
 
-  it("compara números en cualquier formato", () => {
-    expect(isSamePhone("2281234567", "+522281234567")).toBe(true);
-    expect(isSamePhone("+12125551234", "2125551234")).toBe(false);
+  it("compara números E.164", () => {
+    expect(isSamePhone("+522281234567", "+52 228 123 4567")).toBe(true);
+    expect(isSamePhone("+12125551234", "+522125551234")).toBe(false);
     expect(isSamePhone(null, null)).toBe(false);
   });
 

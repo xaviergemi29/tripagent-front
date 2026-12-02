@@ -25,7 +25,14 @@ vi.mock("@/features/tour-dashboard/hooks/useTourSeats", () => ({
   useUpdateSeat: () => ({ mutate: updateSeat }),
 }));
 
-const layoutMap = [["1", "AISLE", "2", "3"]];
+const layoutMap = [
+  [
+    { type: "SEAT", label: "1", kind: "PASSENGER" },
+    "AISLE",
+    { type: "SEAT", label: "2", kind: "PASSENGER" },
+    { type: "SEAT", label: "3", kind: "PASSENGER" },
+  ],
+];
 
 describe("Estados del tour en el Centro de Control", () => {
   it("acepta los cuatro estados de la API y ya no 'ACTIVO'", () => {

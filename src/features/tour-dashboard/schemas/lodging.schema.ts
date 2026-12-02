@@ -132,8 +132,6 @@ export const lodgingSlotOutputSchema = z.object({
 export const lodgingRoomOutputSchema = z
   .object({
     id: z.string(),
-    /** Heredado de la API: nunca se usa para mostrar (el nombre sale de las camas). */
-    roomType: z.string().nullable().catch(null),
     matrimonialBeds: z.number().int().min(0).catch(0),
     singleBeds: z.number().int().min(0).catch(0),
     capacity: z.number(),

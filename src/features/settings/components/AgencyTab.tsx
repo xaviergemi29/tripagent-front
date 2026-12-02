@@ -49,7 +49,7 @@ export function AgencyTab() {
     isFetching: isRefetchingLoad,
   } = useAgency();
   const { mutateAsync: updateAgency, isPending: isUpdating } = useUpdateAgency();
-  // El WhatsApp guardado (E.164 o 10 dígitos anteriores) se edita como país + número nacional.
+  // El WhatsApp guardado (E.164) se edita como país + número nacional.
   const storedPhone = parseStoredPhone(agencyData?.phone, agencyData?.phoneCountry);
   const form = useForm<AgencyInput>({
     resolver: zodResolver(updateAgencyFormSchema),

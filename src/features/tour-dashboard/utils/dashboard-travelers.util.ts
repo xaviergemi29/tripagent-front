@@ -76,7 +76,7 @@ export function hasRegisteredPayments(
 }
 
 /**
- * WhatsApp actual del lugar para la transferencia (E.164 o los 10 dígitos de un registro anterior):
+ * WhatsApp actual del lugar para la transferencia (E.164):
  * la API manda "Sin teléfono" si no hay número.
  */
 export function toTransferWhatsapp(whatsapp: string): string | null {

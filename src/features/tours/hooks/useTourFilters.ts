@@ -1,11 +1,7 @@
 import { useState, useMemo } from "react";
 import { matchesSearch } from "@/shared/utils/search.util";
 import type { TourOutput } from "../schemas/tour.schema";
-import {
-  TOUR_TEMPORAL_STATUS,
-  DESTINATION_TYPE,
-  CURRENCY,
-} from "@/shared/constants/domain.constants";
+import { TOUR_TEMPORAL_STATUS, DESTINATION_TYPE } from "@/shared/constants/domain.constants";
 
 // "CANCELLED" (2026-11-16): antes un tour cancelado solo aparecía en "Todos" y en ningún contador.
 export type StatusFilter = "ALL" | "UPCOMING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
@@ -34,12 +30,10 @@ export function useTourFilters(tours: TourOutput[]) {
         if (statusFilter === "CANCELLED") matchStatus = status === TOUR_TEMPORAL_STATUS.CANCELLED;
       }
 
-      // 3. Filtro por Destino (Asumiendo campo destinationType o divisa como fallback)
+      // 3. Filtro por Destino: solo `destinationType` (independiente de la moneda del tour)
       let matchDest = true;
       if (destinationFilter !== "ALL") {
-        // Ajusta la propiedad real de tu backend aquí
-        const isInternational =
-          tour.destinationType === DESTINATION_TYPE.INTERNATIONAL || tour.currency === CURRENCY.USD;
+        const isInternational = tour.destinationType === DESTINATION_TYPE.INTERNATIONAL;
         if (destinationFilter === DESTINATION_TYPE.NATIONAL) matchDest = !isInternational;
         if (destinationFilter === DESTINATION_TYPE.INTERNATIONAL) matchDest = isInternational;
       }

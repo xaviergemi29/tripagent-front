@@ -26,7 +26,15 @@ describe("Asiento guardándose", () => {
     render(
       <SeatMapCanvas
         tourId="t1"
-        layoutMap={[["1", "AISLE", "2"]] as never}
+        layoutMap={
+          [
+            [
+              { type: "SEAT", label: "1", kind: "PASSENGER" },
+              "AISLE",
+              { type: "SEAT", label: "2", kind: "PASSENGER" },
+            ],
+          ] as never
+        }
         activePassengers={[]}
       />,
     );

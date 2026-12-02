@@ -17,9 +17,7 @@ export interface ParsedLayout {
 
 const toItem = (cell: LayoutCell, row: number, col: number): LayoutItem | null => {
   if (cell === null || cell === undefined) return null;
-  if (typeof cell === "string") {
-    return cell === "AISLE" ? null : { type: "SEAT", label: cell, kind: "PASSENGER", row, col };
-  }
+  if (cell === "AISLE") return null;
   if (cell.type === "SEAT") {
     return { type: "SEAT", label: cell.label, kind: cell.kind ?? "PASSENGER", row, col };
   }
@@ -28,7 +26,7 @@ const toItem = (cell: LayoutCell, row: number, col: number): LayoutItem | null =
 };
 
 /**
- * Interpreta cualquier croquis (formato tipado o anterior) para dibujarlo. Es la única lógica de
+ * Interpreta cualquier croquis para dibujarlo. Es la única lógica de
  * lectura de croquis del front: los componentes no conocen modelos concretos de vehículo.
  */
 export const parseVehicleLayout = (layoutMap: LayoutMap): ParsedLayout => {

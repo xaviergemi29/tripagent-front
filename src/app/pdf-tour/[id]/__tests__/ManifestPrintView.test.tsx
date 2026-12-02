@@ -24,7 +24,11 @@ const state = vi.hoisted(() => ({
 
 const layoutMap = [
   [{ type: "DRIVER" }, "AISLE", null],
-  ["2", "AISLE", "10"],
+  [
+    { type: "SEAT" as const, label: "2", kind: "PASSENGER" as const },
+    "AISLE",
+    { type: "SEAT" as const, label: "10", kind: "PASSENGER" as const },
+  ],
 ];
 
 vi.mock("@/features/tour-dashboard/hooks/useTourDashboard", () => ({

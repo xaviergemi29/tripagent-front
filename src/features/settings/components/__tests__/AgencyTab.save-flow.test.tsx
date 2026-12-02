@@ -16,7 +16,6 @@ const AGENCY = {
   email: "alfredo@brujitours.com",
   address: "Calle california #22",
   bankAccounts: [],
-  privacyNoticeUrl: null,
   logoPath: null,
   policies: null,
   subscriptionStatus: "trialing",

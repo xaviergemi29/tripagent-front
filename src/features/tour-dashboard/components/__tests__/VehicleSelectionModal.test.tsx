@@ -14,7 +14,12 @@ const template = (id: string, name: string, passenger: number) => ({
   code: id,
   name,
   description: "",
-  layoutMap: [["1", "2"]],
+  layoutMap: [
+    [
+      { type: "SEAT", label: "1", kind: "PASSENGER" },
+      { type: "SEAT", label: "2", kind: "PASSENGER" },
+    ],
+  ],
   capacity: { total: passenger, passenger },
 });
 const TEMPLATES = [
@@ -22,7 +27,6 @@ const TEMPLATES = [
   template("t20", "Sprinter 20", 20),
   template("t50", "Autobús 50", 50),
 ];
-let vehicles: unknown[] = [];
 let seats: unknown[] = [];
 
 vi.mock("@/features/tour-dashboard/hooks/useTourSeats", () => ({
@@ -32,7 +36,6 @@ vi.mock("@/features/vehicles/hooks/useVehicleTemplates", () => ({
   useVehicleTemplates: () => ok(TEMPLATES),
 }));
 vi.mock("@/features/tour-dashboard/hooks/useTourDashboard", () => ({
-  useVehicles: () => ok(vehicles),
   useAssignVehicleToTour: () => ({ mutateAsync: assignVehicle, isPending: false }),
 }));
 
@@ -48,7 +51,6 @@ const baseProps = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vehicles = [];
   seats = [];
 });
 
@@ -107,22 +109,21 @@ describe("VehicleSelectionModal — candado de capacidad", () => {
       { seatLabel: "1", status: "ASSIGNED", passenger: { id: "p2", fullName: "Beto" } },
       { seatLabel: "9", status: "BLOCKED" },
     ];
-    vehicles = [
-      {
-        id: "v-actual",
-        templateId: "t20",
-        name: "Sprinter 20",
-        layoutMap: [["1", "20"]],
-        capacity: { total: 20, passenger: 20 },
-      },
-    ];
+    const current = {
+      id: "v-actual",
+      templateId: "t20",
+      name: "Sprinter 20",
+      layoutMap: [
+        [
+          { type: "SEAT", label: "1", kind: "PASSENGER" },
+          { type: "SEAT", label: "20", kind: "PASSENGER" },
+        ],
+      ],
+      capacity: { total: 20, passenger: 20 },
+    };
     const user = userEvent.setup();
     render(
-      <VehicleSelectionModal
-        {...baseProps}
-        currentVehicle={vehicles[0] as never}
-        maxCapacity={14}
-      />,
+      <VehicleSelectionModal {...baseProps} currentVehicle={current as never} maxCapacity={14} />,
     );
     expect(screen.getByText("Cambiar vehículo del tour")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Autobús 50/ }));
@@ -133,22 +134,6 @@ describe("VehicleSelectionModal — candado de capacidad", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirmar cambio" })).toBeEnabled();
-  });
-
-  it("unidad anterior de la agencia: usa la misma regla", () => {
-    vehicles = [
-      {
-        id: "legacy",
-        templateId: null,
-        name: "Sprinter anterior",
-        layoutMap: [["1"]],
-        capacity: { total: 10, passenger: 10 },
-      },
-    ];
-    render(<VehicleSelectionModal {...baseProps} occupiedSeats={12} />);
-    const legacy = screen.getByRole("button", { name: /Sprinter anterior/ });
-    expect(legacy).toBeDisabled();
-    expect(legacy).toHaveTextContent("requiere 13 lugares (12 ocupados + 1 staff)");
   });
 
   it("asigna con la plantilla elegida y cierra", async () => {
