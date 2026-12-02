@@ -44,7 +44,7 @@ export function SimplifiedPrivacyNotice({
   className,
 }: SimplifiedPrivacyNoticeProps) {
   const isCard = variant === "card" || variant === "compact";
-  const opensNewTab = isCard || /^https?:\/\//.test(fullNoticeHref);
+  const opensNewTab = isCard;
   const address = responsibleAddress?.trim();
   const viaPlatform = viaTripAgent ? ", utilizando la plataforma tecnológica TripAgent MX" : "";
   const fullNoticeLink = (
