@@ -62,6 +62,40 @@ describe("BoardingList", () => {
     expect(screen.getByText("Abordó 6:05 AM")).toBeInTheDocument();
   });
 
+  it("grupo de 3 con una ausencia: 2 abordaron y 1 falta, sin depender del estado de la reserva", async () => {
+    const user = userEvent.setup();
+    const group: BoardingListItem[] = [
+      {
+        ...items[0],
+        id: "g-1",
+        fullName: "Ana Paz",
+        holderName: "Ana Paz",
+        boardedAt: "2026-11-23T12:00:00.000Z",
+      },
+      {
+        ...items[1],
+        id: "g-2",
+        fullName: "Beto Paz",
+        holderName: "Ana Paz",
+        boardedAt: "2026-11-23T12:01:00.000Z",
+      },
+      { ...items[1], id: "g-3", fullName: "Caro Paz", holderName: "Ana Paz", boardedAt: null },
+    ];
+    render(
+      <BoardingList
+        items={group}
+        boardingPoints={points}
+        temporalStatus="EN CURSO"
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Abordados:/)).toHaveTextContent("Abordados: 2 de 3 pasajeros");
+    expect(screen.getByRole("button", { name: "Faltan (1)" })).toBeInTheDocument();
+    expect(screen.getByText("Caro Paz")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Todos" }));
+    expect(screen.getByText("Ana Paz", { selector: "span" })).toBeInTheDocument();
+  });
+
   it("con el tour EN CURSO abre en 'Faltan'; los filtros cambian la lista", async () => {
     const user = userEvent.setup();
     render(

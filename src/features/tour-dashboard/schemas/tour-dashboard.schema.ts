@@ -107,7 +107,7 @@ export const titularSchema = z.object({
   whatsapp: z.string(),
   groupSize: z.number().min(1),
   unitPrice: z.number(),
-  bookingStatus: z.enum(["AWAITING_REGISTRATION", "PENDING", "CONFIRMED", "CANCELLED", "NO_SHOW"]),
+  bookingStatus: z.enum(["AWAITING_REGISTRATION", "PENDING", "CONFIRMED", "CANCELLED"]),
   requiredDeposit: z.number(),
   hasSeatRight: z.boolean(),
   /** Fecha del apartado (ISO): antigüedad "Apartado hace N h sin pago" (regla 13). */

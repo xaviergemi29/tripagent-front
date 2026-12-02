@@ -124,7 +124,6 @@ export const BOOKING_STATUSES = [
   "PENDING",
   "CONFIRMED",
   "CANCELLED",
-  "NO_SHOW",
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
@@ -134,7 +133,6 @@ export const BOOKING_STATUS = {
   PENDING: "PENDING",
   CONFIRMED: "CONFIRMED",
   CANCELLED: "CANCELLED",
-  NO_SHOW: "NO_SHOW",
 } as const satisfies Record<string, BookingStatus>;
 
 // Tipo de destino del tour (`tours.destinationType`). Lo usan tours (formulario, filtros) y
