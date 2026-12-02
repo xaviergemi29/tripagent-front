@@ -56,7 +56,7 @@ export function useTravelerLookup() {
    * que se pide por el número nacional (coincide con el E.164) y solo cuenta el viajero cuyo número es **el mismo** (antes se tomaba el primer
    * resultado, que podía ser otro viajero con esos dígitos en el correo).
    */
-  const lookupTraveler = async (phone: string): Promise<TravelerOutput | null> => {
+  const lookupTraveler = async (phone: string, tourId?: string): Promise<TravelerOutput | null> => {
     const cleanTerm = parseStoredPhone(phone).nationalNumber;
     if (cleanTerm.length < 3) return null;
 
@@ -64,13 +64,15 @@ export function useTravelerLookup() {
       // queryClient.fetchQuery reutiliza la caché si ya existe la búsqueda,
       // evitando llamadas innecesarias a la red si el usuario vuelve a tipear lo mismo.
       const results = await queryClient.fetchQuery({
-        queryKey: [...TRAVELER_KEYS.all, "lookup", cleanTerm],
+        // Con `tourId` la API agrega `isEnrolledInTour`; esa respuesta no se mezcla con la simple.
+        queryKey: [...TRAVELER_KEYS.all, "lookup", cleanTerm, ...(tourId ? [tourId] : [])],
         queryFn: async () => {
           return await apiClient.get<never, TravelerOutput[]>("/travelers", {
-            params: { search: cleanTerm },
+            params: { search: cleanTerm, ...(tourId && { tourId }) },
           });
         },
-        staleTime: 1000 * 60 * 5,
+        // Con `tourId` el dato cambia con cada inscripción: no se reutiliza entre aperturas.
+        staleTime: tourId ? 0 : 1000 * 60 * 5,
       });
 
       return results.find((traveler) => isSamePhone(traveler.whatsappPhone, phone)) ?? null;

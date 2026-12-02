@@ -18,7 +18,7 @@ import { useTourDashboardByTourId } from "../hooks/useTourDashboard";
 import { useSyncingBookingIds } from "../hooks/useSyncingBookingIds";
 import { DashboardLoadingSkeleton } from "./passengers/PassengersSkeleton";
 import { useTourSeats } from "../hooks/useTourSeats";
-import { QuickReservationModal } from "@/features/tour-dashboard/components/passengers/QuickReservationModal";
+import { DirectEnrollmentModal } from "@/features/tour-dashboard/components/passengers/DirectEnrollmentModal";
 import { DashboardTravelerTable } from "@/features/tour-dashboard/components/passengers/DashboardTravelerTable";
 import { useAgency } from "@/features/settings/hooks/useAgency";
 import { useAgencyBranding } from "@/features/settings/hooks/useAgencyBranding";
@@ -121,7 +121,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   const showLodging = tour ? tourHasLodgingNights(tour.departureDateTime, tour.returnDate) : false;
   const lodgingQuery = useTourLodging(tourId, { enabled: showLodging });
   const [selectedTravelerId, setSelectedTravelerId] = useState<string | null>(null);
-  const [isQuickReservationOpen, setIsQuickReservationOpen] = useState(false);
+  const [isDirectEnrollmentOpen, setIsDirectEnrollmentOpen] = useState(false);
   const [isCancelTourOpen, setIsCancelTourOpen] = useState(false);
   const [isStaffShareOpen, setIsStaffShareOpen] = useState(false);
 
@@ -186,7 +186,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     return () => window.clearTimeout(timer);
   }, [highlightedBookingId, isFocusedBookingLoaded, router, pathname]);
   // Guía interactiva: se abre sola la primera vez, cuando el tour ya cargó. Los pasos cuyo
-  // elemento no está en pantalla (p. ej. "Nueva Reserva" en Modo Auditoría) se omiten.
+  // elemento no está en pantalla (p. ej. "Inscribir viajero" en Modo Auditoría) se omiten.
   const { start: startGuide } = useGuidedTour(TOUR_DASHBOARD_GUIDED_TOUR, {
     autoStart: Boolean(tour),
   });
@@ -324,7 +324,8 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           currency={tour.currency}
           metrics={tour.metrics}
           logistics={tour.metrics.logistics}
-          onNewReservation={isAuditMode ? undefined : () => setIsQuickReservationOpen(true)}
+          onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
+          isEnrollmentFull={freeSeatsCount <= 0}
           onCancelTour={openCancelTour}
           onShareWithStaff={openStaffShare}
           hasActiveStaffShare={hasActiveStaffShare}
@@ -429,7 +430,8 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           tourTitle={tour.title}
           departureDateTime={tour.departureDateTime}
           returnDate={tour.returnDate ?? null}
-          onOpenNewBookingModal={isAuditMode ? undefined : () => setIsQuickReservationOpen(true)}
+          onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
+          isEnrollmentFull={freeSeatsCount <= 0}
           onCancelTour={openCancelTour}
           onShareWithStaff={openStaffShare}
           hasActiveStaffShare={hasActiveStaffShare}
@@ -528,10 +530,11 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         canVoidPayments={!isAuditMode}
       />
 
-      <QuickReservationModal
+      <DirectEnrollmentModal
         tourId={tourId}
-        isOpen={isQuickReservationOpen}
-        onClose={() => setIsQuickReservationOpen(false)}
+        isOpen={isDirectEnrollmentOpen}
+        onClose={() => setIsDirectEnrollmentOpen(false)}
+        freeSeatsCount={freeSeatsCount}
       />
 
       <VehicleSelectionModal

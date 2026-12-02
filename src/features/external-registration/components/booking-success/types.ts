@@ -6,6 +6,8 @@ export interface PassengerDTO {
   name: string;
   isTitular: boolean;
   boardingPoint: string | null;
+  /** Ubicación y hora del punto configurado en el tour (la API lo resuelve desde el id guardado). */
+  boardingPointDetails?: { location: string; time: string } | null;
   /** `passenger_status`; la API envía solo activos, el front filtra por defensa si llega. */
   status?: PassengerStatus;
 }

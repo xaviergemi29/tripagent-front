@@ -48,7 +48,10 @@ export function ReservationConfirmedCard({
 
         <div className="space-y-2.5">
           {passengers.map((passenger, idx) => {
-            const bp = parseBoardingPoint(passenger.boardingPoint);
+            // Lo guardado es el id del punto: se muestra lo que resuelve la API; el texto crudo solo
+            // sirve como respaldo de reservas con el formato "ubicación (hora)".
+            const bp =
+              passenger.boardingPointDetails ?? parseBoardingPoint(passenger.boardingPoint);
             const formattedTime = formatPickupTime(bp.time);
 
             return (

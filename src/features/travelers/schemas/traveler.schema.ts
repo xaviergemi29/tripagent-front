@@ -37,6 +37,8 @@ export const travelerSchema = z.object({
   nextTourDate: z.string().nullable().optional(),
   hasNationalTrips: z.boolean().optional(),
   hasInternationalTrips: z.boolean().optional(),
+  /** Solo con `GET /travelers?tourId=`: la persona ya tiene un lugar activo en ese tour. */
+  isEnrolledInTour: z.boolean().optional(),
 });
 
 export const travelerMetricsSchema = z.object({

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PASSENGER_ROLE } from "@/shared/constants/domain.constants";
 import { paymentFormSchema, voidPaymentInputSchema } from "../payment.schema";
-import { quickBookingSchema } from "../quick-booking.schema";
 import {
   transferPassengerSchema,
   type TransferPassengerFormInput,
@@ -120,37 +119,6 @@ describe("voidPaymentInputSchema", () => {
     );
     expect(pathsOf(voidPaymentInputSchema.safeParse({ ...base, data: { reason: "x" } }))).toContain(
       "data.reason",
-    );
-  });
-});
-
-describe("quickBookingSchema (apartado rápido)", () => {
-  const valid = {
-    fullName: "Ana Torres",
-    whatsapp: "2281234567",
-    whatsappCountry: "MX" as const,
-    email: "ana@correo.mx",
-    numberPassengers: 2,
-  };
-
-  it("acepta un apartado válido", () => {
-    expect(quickBookingSchema.safeParse(valid).success).toBe(true);
-  });
-
-  it("exige al menos 1 lugar, un WhatsApp válido para su país y correo válido", () => {
-    expect(pathsOf(quickBookingSchema.safeParse({ ...valid, numberPassengers: 0 }))).toContain(
-      "numberPassengers",
-    );
-    expect(pathsOf(quickBookingSchema.safeParse({ ...valid, whatsapp: "22812" }))).toContain(
-      "whatsapp",
-    );
-    expect(pathsOf(quickBookingSchema.safeParse({ ...valid, email: "ana" }))).toContain("email");
-    expect(
-      quickBookingSchema.safeParse({ ...valid, whatsapp: "612345678", whatsappCountry: "ES" })
-        .success,
-    ).toBe(true);
-    expect(pathsOf(quickBookingSchema.safeParse({ ...valid, whatsappCountry: "XX" }))).toContain(
-      "whatsappCountry",
     );
   });
 });

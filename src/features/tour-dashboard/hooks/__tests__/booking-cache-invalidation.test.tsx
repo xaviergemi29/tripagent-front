@@ -2,12 +2,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import {
-  useCancelFullBooking,
-  usePromoteTitular,
-  useQuickReservation,
-  useVoidCharge,
-} from "../useBookingActions";
+import { useCancelFullBooking, usePromoteTitular, useVoidCharge } from "../useBookingActions";
 import { useCreatePayment, useVoidPayment } from "../usePayments";
 import {
   useAddPassengerToBooking,
@@ -55,7 +50,6 @@ type AnyMutation = {
 };
 
 const cases: [string, () => AnyMutation, unknown, boolean][] = [
-  ["apartado rápido", useQuickReservation, { tourId: TOUR_ID, fullName: "Ana" }, true],
   [
     "cancelar reserva",
     useCancelFullBooking,

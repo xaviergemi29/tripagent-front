@@ -26,7 +26,7 @@ export const TOUR_TARGET = {
   TOURS_ACTION_CONTROL_CENTER: "tours-action-control-center",
   TOURS_ACTION_SHARE: "tours-action-share",
   TOURS_ACTION_MORE: "tours-action-more",
-  DASHBOARD_NEW_BOOKING: "dashboard-new-booking",
+  DASHBOARD_ENROLL_TRAVELER: "dashboard-enroll-traveler",
   DASHBOARD_KPIS: "dashboard-kpis",
   DASHBOARD_TABS: "dashboard-tabs",
   DASHBOARD_FILTERS: "dashboard-filters",
@@ -129,7 +129,7 @@ export const TOURS_GUIDED_TOUR: GuidedTourDefinition = {
 export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
   id: "tour-dashboard",
   // v3 (2026-11-23): hospedaje, "Enviar por WhatsApp" y enlace de staff.
-  version: 3,
+  version: 4,
   steps: [
     {
       title: "Centro de Control",
@@ -144,10 +144,10 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
       align: "center",
     },
     {
-      target: TOUR_TARGET.DASHBOARD_NEW_BOOKING,
-      title: "Aparta lugares",
+      target: TOUR_TARGET.DASHBOARD_ENROLL_TRAVELER,
+      title: "Inscribe viajeros",
       description:
-        "«Nueva Reserva» bloquea lugares y genera el Magic Link para que el cliente registre a su grupo por WhatsApp.",
+        "«Inscribir viajero» registra al titular y a sus acompañantes con sus datos completos y te da el enlace para enviárselo por WhatsApp.",
       side: "bottom",
       align: "end",
     },

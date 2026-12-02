@@ -1,7 +1,11 @@
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { QuickBookingInput, QuickBookingOutput } from "../schemas/quick-booking.schema";
+import type {
+  DirectEnrollmentInput,
+  DirectEnrollmentOutput,
+} from "../schemas/direct-enrollment.schema";
+import { CONFLICT_CODE } from "@/shared/constants/domain.constants";
 import type {
   BookingResolutionInput,
   BookingResolutionOutput,
@@ -22,12 +26,11 @@ import { invalidateBookingChange } from "@/shared/api/invalidate-booking-change"
 // ============================================================================
 // 1. CAPA DE RED (Axios API Client)
 // ============================================================================
-const createQuickBookingApi = async (
-  newQuickBooking: QuickBookingInput,
-): Promise<QuickBookingOutput> => {
-  const { tourId, ...rest } = newQuickBooking;
-  return await apiClient.post<never, QuickBookingOutput>(`/bookings/${tourId}/quick-booking`, rest);
-};
+const createDirectEnrollmentApi = async ({
+  tourId,
+  ...body
+}: DirectEnrollmentInput): Promise<DirectEnrollmentOutput> =>
+  apiClient.post<never, DirectEnrollmentOutput>(`/bookings/${tourId}/direct-enrollment`, body);
 
 export interface CancelFullBookingVariables {
   bookingId: string;
@@ -42,18 +45,29 @@ const cancelFullBookingApi = ({ bookingId, resolution }: CancelFullBookingVariab
 // ============================================================================
 // 2. HOOKS DE MUTACIONES
 // ============================================================================
-export function useQuickReservation() {
+/**
+ * Inscripción directa del operador: titular y acompañantes registrados en el tour sin pasar por el
+ * Magic Link de registro. Los 400 y 409 (cupo, ya inscrito) los muestra el modal dentro del
+ * formulario, sin perder lo capturado; el resto, con un aviso.
+ */
+export function useDirectEnrollment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: createQuickBookingApi,
-    onSuccess: (_, variables) => {
+    mutationFn: createDirectEnrollmentApi,
+    onSuccess: (_result, variables) => {
       invalidateBookingChange(queryClient, variables.tourId);
     },
-    onError: (error: ApiError) => {
-      toast.error("Error al apartar lugares", {
-        description: error?.message || "Error al generar la reserva rápida",
-      });
+    onError: (error: ApiError, variables) => {
+      // El cupo cambió desde que se abrió el modal: se refresca para mostrar el real.
+      if (error.code === CONFLICT_CODE.CAPACITY_EXCEEDED) {
+        invalidateBookingChange(queryClient, variables.tourId);
+      }
+      if (error.status !== 400 && error.status !== 409) {
+        toast.error("No se pudo inscribir al grupo", {
+          description: error?.message || "Revisa tu conexión e intenta de nuevo.",
+        });
+      }
     },
   });
 }

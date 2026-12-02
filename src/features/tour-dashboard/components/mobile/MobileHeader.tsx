@@ -1,4 +1,4 @@
-import { ClipboardCheck, Plus } from "lucide-react";
+import { ClipboardCheck, UserPlus } from "lucide-react";
 import { TourDateRange } from "../header/TourDateRange";
 import { TourActionsMenu } from "../header/TourActionsMenu";
 import { GuidedTourButton } from "@/features/onboarding/components/GuidedTourButton";
@@ -9,7 +9,10 @@ interface MobileHeaderProps {
   departureDateTime: string;
   /** Regreso del tour (`YYYY-MM-DD`); `null` en tours anteriores sin fecha de regreso. */
   returnDate?: string | null;
-  onOpenNewBookingModal?: () => void;
+  /** Abre «Inscribir viajero» (inscripción directa); sin acción no se ofrece. */
+  onEnrollTraveler?: () => void;
+  /** No quedan lugares: el botón se deshabilita. */
+  isEnrollmentFull?: boolean;
   /** Sin acción (tour finalizado o cancelado) no se ofrece cancelar el tour. */
   onCancelTour?: () => void;
   /** Abre "Compartir con staff"; sin acción (tour cerrado o sin permiso) no se ofrece. */
@@ -24,13 +27,14 @@ export function MobileHeader({
   tourTitle,
   departureDateTime,
   returnDate,
-  onOpenNewBookingModal,
+  onEnrollTraveler,
+  isEnrollmentFull = false,
   onCancelTour,
   onShareWithStaff,
   hasActiveStaffShare = false,
   onStartGuide,
 }: MobileHeaderProps) {
-  const hasActions = onOpenNewBookingModal || onShareWithStaff || onCancelTour;
+  const hasActions = onEnrollTraveler || onShareWithStaff || onCancelTour;
 
   return (
     <div className="space-y-3">
@@ -50,15 +54,17 @@ export function MobileHeader({
       </div>
 
       {hasActions && (
-        <div className="flex items-center gap-2">
-          {onOpenNewBookingModal && (
+        <div className="flex flex-wrap items-center gap-2">
+          {onEnrollTraveler && (
             <button
-              onClick={onOpenNewBookingModal}
-              data-tour={TOUR_TARGET.DASHBOARD_NEW_BOOKING}
-              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95"
+              onClick={onEnrollTraveler}
+              disabled={isEnrollmentFull}
+              aria-label="Inscribir viajero"
+              data-tour={TOUR_TARGET.DASHBOARD_ENROLL_TRAVELER}
+              className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
-              Nueva Reserva
+              <UserPlus className="h-4 w-4" />
+              Inscribir viajero
             </button>
           )}
           {onShareWithStaff && (

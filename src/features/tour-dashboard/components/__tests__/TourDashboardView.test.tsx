@@ -271,7 +271,7 @@ describe("TourDashboardView", () => {
   it("tour operable: permite nueva reserva y cancelar el tour desde el menú ⋮", async () => {
     const user = userEvent.setup();
     renderView();
-    expect(screen.getAllByRole("button", { name: /Nueva Reserva/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Inscribir viajero/ }).length).toBeGreaterThan(0);
     // «Cancelar tour» ya no es un botón suelto: vive en «Más opciones del tour».
     expect(screen.queryByRole("button", { name: /Cancelar tour/ })).not.toBeInTheDocument();
     const [desktopMenu] = screen.getAllByRole("button", { name: "Más opciones del tour" });
@@ -282,7 +282,7 @@ describe("TourDashboardView", () => {
   it("cuenta en Modo Solo Lectura por suscripción: un tour próximo se consulta sin acciones", () => {
     subscriptionReadOnly = true;
     renderView();
-    expect(screen.queryByRole("button", { name: /Nueva Reserva/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Inscribir viajero/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cancelar tour/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("Ana Torres").length).toBeGreaterThan(0);
   });
@@ -358,7 +358,7 @@ describe("TourDashboardView", () => {
       isError: false,
     });
     renderView();
-    expect(screen.queryByRole("button", { name: /Nueva Reserva/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Inscribir viajero/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Cancelar tour/ })).not.toBeInTheDocument();
   });
 

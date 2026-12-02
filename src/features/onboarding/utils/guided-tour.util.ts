@@ -25,7 +25,7 @@ export interface AvailableTourStep {
 
 /**
  * Pasos que se pueden mostrar ahora: los generales (sin `target`) y los que tienen su elemento en
- * pantalla. Así una acción que no existe (p. ej. "Nueva Reserva" en Modo Auditoría) no deja un
+ * pantalla. Así una acción que no existe (p. ej. "Inscribir viajero" en Modo Auditoría) no deja un
  * globo flotando sin nada que señalar.
  */
 export function resolveAvailableSteps(

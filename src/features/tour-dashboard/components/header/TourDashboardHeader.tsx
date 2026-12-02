@@ -7,8 +7,8 @@ import {
   Bus,
   Banknote,
   CheckCircle2,
-  Plus,
   ClipboardCheck,
+  UserPlus,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,10 @@ interface TourDashboardHeaderProps {
   currency: Currency;
   metrics: TourMetrics;
   logistics: { assigned: number; total: number; unassigned: number };
-  onNewReservation?: () => void;
+  /** Abre «Inscribir viajero» (inscripción directa); sin acción no se ofrece. */
+  onEnrollTraveler?: () => void;
+  /** No quedan lugares: el botón se deshabilita. */
+  isEnrollmentFull?: boolean;
   /** Sin acción (tour finalizado o cancelado) no se ofrece cancelar el tour. */
   onCancelTour?: () => void;
   /** Abre "Compartir con staff"; sin acción (tour cerrado o sin permiso) no se ofrece. */
@@ -47,7 +50,8 @@ export function TourDashboardHeader({
   currency,
   metrics,
   logistics,
-  onNewReservation,
+  onEnrollTraveler,
+  isEnrollmentFull = false,
   onCancelTour,
   onShareWithStaff,
   hasActiveStaffShare = false,
@@ -89,7 +93,7 @@ export function TourDashboardHeader({
           </div>
           <TourDateRange departureDateTime={departureDateTime} returnDate={returnDate} />
         </div>
-        {(onNewReservation || onCancelTour || onShareWithStaff) && (
+        {(onEnrollTraveler || onCancelTour || onShareWithStaff) && (
           <div className="flex shrink-0 items-center gap-2">
             {onShareWithStaff && (
               <Button
@@ -109,14 +113,16 @@ export function TourDashboardHeader({
                 )}
               </Button>
             )}
-            {onNewReservation && (
+            {onEnrollTraveler && (
               <Button
                 size="lg"
-                data-tour={TOUR_TARGET.DASHBOARD_NEW_BOOKING}
-                className="bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
-                onClick={onNewReservation}
+                onClick={onEnrollTraveler}
+                disabled={isEnrollmentFull}
+                title={isEnrollmentFull ? "El tour no tiene lugares disponibles" : undefined}
+                data-tour={TOUR_TARGET.DASHBOARD_ENROLL_TRAVELER}
+                className="h-11 bg-indigo-600 text-white shadow-md hover:bg-indigo-700"
               >
-                <Plus className="mr-2 h-5 w-5" /> Nueva Reserva
+                <UserPlus className="mr-2 h-5 w-5" /> Inscribir viajero
               </Button>
             )}
             <TourActionsMenu onCancelTour={onCancelTour} className="h-10 w-10 shrink-0 p-0" />
