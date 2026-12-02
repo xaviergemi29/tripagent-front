@@ -6,8 +6,9 @@ import type { StaffShareGenerateOutput } from "@/features/staff-share/schemas/st
 import type { TourDashboardOutput } from "../schemas/tour-dashboard.schema";
 
 /**
- * Enlace de solo lectura del croquis y la lista para el coordinador (staff). Generar y regenerar son
- * la misma llamada: la API crea el enlace o reemplaza el anterior, que deja de servir. Ambas
+ * Enlace de la lista de abordaje y el croquis para el coordinador (staff), con PIN de 4 dígitos.
+ * Generar y regenerar son la misma llamada: la API crea el enlace y el PIN o reemplaza los anteriores,
+ * que dejan de servir (también los accesos ya verificados). Ambas
  * mutaciones actualizan el Centro de Control (`staffShare` viaja en `GET /dashboards/:tourId`).
  */
 export function useGenerateStaffShare(tourId: string) {
@@ -16,13 +17,13 @@ export function useGenerateStaffShare(tourId: string) {
   return useMutation<StaffShareGenerateOutput, ApiError, void>({
     mutationFn: () =>
       apiClient.post<never, StaffShareGenerateOutput>(`/tours/${tourId}/staff-share`),
-    onSuccess: ({ token, expiresAt }) => {
+    onSuccess: ({ token, pin, expiresAt }) => {
       // Se refleja de inmediato en el diálogo; la invalidación confirma con la API.
       queryClient.setQueryData<TourDashboardOutput>(TOUR_DASHBOARD_KEYS.detail(tourId), (old) =>
-        old ? { ...old, staffShare: { token, expiresAt, isExpired: false } } : old,
+        old ? { ...old, staffShare: { token, pin, expiresAt, isExpired: false } } : old,
       );
       void queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(tourId) });
-      toast.success("Enlace para staff listo");
+      toast.success("Enlace y PIN para staff listos");
     },
     onError: (error) => {
       toast.error("No se pudo generar el enlace", { description: error.message });
@@ -41,7 +42,7 @@ export function useRevokeStaffShare(tourId: string) {
       );
       void queryClient.invalidateQueries({ queryKey: TOUR_DASHBOARD_KEYS.detail(tourId) });
       toast.success("Enlace desactivado", {
-        description: "El enlace anterior ya no muestra el croquis.",
+        description: "El enlace y el PIN anteriores ya no sirven.",
       });
     },
     onError: (error) => {

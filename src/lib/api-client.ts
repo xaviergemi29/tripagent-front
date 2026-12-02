@@ -69,8 +69,12 @@ apiClient.interceptors.response.use(
 
       // Las rutas públicas del Magic Link responden 401 por la verificación del titular
       // (`HOLDER_MISMATCH`, `HOLDER_TOKEN_INVALID`): el viajero no tiene sesión de panel que expire.
+      // Lo mismo en el enlace de staff: `STAFF_PIN_MISMATCH` y `STAFF_TOKEN_INVALID` los resuelve
+      // `/s/[token]` (vuelve a pedir el PIN); el coordinador no tiene sesión que expire.
       const isPublicMagicLinkRoute =
-        requestUrl.includes("/magic-tokens/") || requestUrl.includes("/bookings/public/");
+        requestUrl.includes("/magic-tokens/") ||
+        requestUrl.includes("/bookings/public/") ||
+        requestUrl.includes("/public/staff-share/");
 
       if (!requestUrl.includes("/auth/login") && !isPublicMagicLinkRoute) {
         if (typeof window !== "undefined") {

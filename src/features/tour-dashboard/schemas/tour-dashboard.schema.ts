@@ -208,9 +208,11 @@ export const refundRowSchema = z.object({
   payments: z.array(paymentRecordSchema).default([]),
 });
 
-/** Enlace de solo lectura para el coordinador (staff) del tour; `null` si no hay uno activo. */
+/** Enlace de lista de abordaje para el coordinador (staff) del tour, con su PIN; `null` si no hay uno activo. */
 export const staffShareLinkSchema = z.object({
   token: z.string(),
+  /** PIN de 4 dígitos; `null` en enlaces anteriores al PIN (hay que regenerarlos). */
+  pin: z.string().nullable().default(null),
   expiresAt: z.string(),
   isExpired: z.boolean().default(false),
 });

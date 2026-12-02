@@ -1,7 +1,6 @@
 import { TOUR_TEMPORAL_STATUS } from "@/shared/constants/domain.constants";
 import { getBedsCapacity, getRoomKindName } from "@/shared/utils/lodging-beds.util";
-import { matchesSearch } from "@/shared/utils/search.util";
-import type { BoardingListItem, BoardingRoomOutput } from "../schemas/boarding.schema";
+import type { BoardingRoomOutput } from "../schemas/boarding.schema";
 
 export const BOARDING_FILTERS = ["missing", "boarded", "all"] as const;
 export type BoardingFilter = (typeof BOARDING_FILTERS)[number];
@@ -19,21 +18,6 @@ export const BOARDING_REFETCH_MS = 15_000;
 export const getDefaultBoardingFilter = (temporalStatus: string): BoardingFilter =>
   temporalStatus === TOUR_TEMPORAL_STATUS.IN_PROGRESS ? "missing" : "all";
 
-export const countBoarded = (items: BoardingListItem[]) =>
-  items.filter((item) => item.boardedAt !== null).length;
-
-/** Filtro por estado + búsqueda por nombre del pasajero o de su titular (sin acentos). */
-export const filterBoardingItems = (
-  items: BoardingListItem[],
-  filter: BoardingFilter,
-  query: string,
-): BoardingListItem[] =>
-  items.filter((item) => {
-    if (filter === "missing" && item.boardedAt !== null) return false;
-    if (filter === "boarded" && item.boardedAt === null) return false;
-    return matchesSearch(query, { texts: [item.fullName, item.holderName] });
-  });
-
 /**
  * Habitación para mostrar: "Hab. 102" con número o "Doble · 2 individuales #2" sin él. Con más de un hotel en
  * el tour se agrega el nombre del hotel.
@@ -44,10 +28,6 @@ export const formatBoardingRoom = (room: BoardingRoomOutput, withHotel: boolean)
   const label = room.roomNumber ? `Hab. ${room.roomNumber}` : `${typeName} #${room.typeIndex}`;
   return withHotel && room.hotelName ? `${label} · ${room.hotelName}` : label;
 };
-
-/** ¿Hay pasajeros en más de un hotel? (para mostrar el nombre del hotel junto a la habitación). */
-export const hasMultipleHotels = (items: BoardingListItem[]) =>
-  new Set(items.flatMap((item) => item.rooms.map((room) => room.hotelName))).size > 1;
 
 /** Copia optimista: marca o desmarca un renglón sin esperar a la API. */
 export const applyBoardingChange = <T extends { boardedAt: string | null }>(

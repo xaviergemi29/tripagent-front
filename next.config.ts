@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: securityHeaders },
-      ...["/tours", "/travelers", "/settings", "/pdf-tour"].flatMap((route) => [
+      ...["/tours", "/travelers", "/settings"].flatMap((route) => [
         { source: route, headers: noStore },
         { source: `${route}/:path*`, headers: noStore },
       ]),

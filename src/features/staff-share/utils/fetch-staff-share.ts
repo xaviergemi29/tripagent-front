@@ -1,9 +1,9 @@
 import { API_BASE_URL } from "@/lib/api-config";
-import { staffShareOutputSchema, type StaffShareOutput } from "../schemas/staff-share.schema";
+import { staffShareGateSchema, type StaffShareGateOutput } from "../schemas/staff-share.schema";
 import { getForwardedClientIpHeaders } from "@/lib/forwarded-client-ip";
 
 export type StaffShareFetchResult =
-  | { kind: "ok"; data: StaffShareOutput }
+  | { kind: "ok"; data: StaffShareGateOutput }
   | { kind: "not-found" }
   | { kind: "error"; message: string };
 
@@ -12,7 +12,8 @@ const SERVICE_ERROR_MESSAGE =
 const RATE_LIMIT_MESSAGE = "Demasiados intentos. Vuelve a intentarlo en unos minutos.";
 
 /**
- * Lee `GET /public/staff-share/:token` desde el servidor (sin cookie). 404 → enlace inexistente,
+ * Lee la puerta de `GET /public/staff-share/:token` desde el servidor (sin cookie ni `X-Staff-Token`:
+ * agencia, tour y vigencia, sin pasajeros; el contenido se pide en el cliente tras el PIN). 404 → enlace inexistente,
  * vencido o de un tour cancelado; 429 y cualquier otra falla → mensaje amable, sin detalles técnicos.
  */
 export async function fetchStaffShare(token: string): Promise<StaffShareFetchResult> {
@@ -27,7 +28,7 @@ export async function fetchStaffShare(token: string): Promise<StaffShareFetchRes
 
     const body: unknown = await res.json();
     const payload = typeof body === "object" && body !== null && "data" in body ? body.data : body;
-    const parsed = staffShareOutputSchema.safeParse(payload);
+    const parsed = staffShareGateSchema.safeParse(payload);
     return parsed.success
       ? { kind: "ok", data: parsed.data }
       : { kind: "error", message: SERVICE_ERROR_MESSAGE };

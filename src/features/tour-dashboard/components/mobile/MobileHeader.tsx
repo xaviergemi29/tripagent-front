@@ -1,4 +1,4 @@
-import { Plus, Share2 } from "lucide-react";
+import { ClipboardCheck, Plus } from "lucide-react";
 import { TourDateRange } from "../header/TourDateRange";
 import { TourActionsMenu } from "../header/TourActionsMenu";
 import { GuidedTourButton } from "@/features/onboarding/components/GuidedTourButton";
@@ -14,6 +14,8 @@ interface MobileHeaderProps {
   onCancelTour?: () => void;
   /** Abre "Compartir con staff"; sin acción (tour cerrado o sin permiso) no se ofrece. */
   onShareWithStaff?: () => void;
+  /** Hay un enlace de lista de abordaje vigente: el botón lo indica con un punto verde. */
+  hasActiveStaffShare?: boolean;
   /** Repite la guía interactiva del Centro de Control («Ver guía»). */
   onStartGuide?: () => void;
 }
@@ -25,6 +27,7 @@ export function MobileHeader({
   onOpenNewBookingModal,
   onCancelTour,
   onShareWithStaff,
+  hasActiveStaffShare = false,
   onStartGuide,
 }: MobileHeaderProps) {
   const hasActions = onOpenNewBookingModal || onShareWithStaff || onCancelTour;
@@ -62,14 +65,20 @@ export function MobileHeader({
             <button
               onClick={onShareWithStaff}
               data-tour={TOUR_TARGET.DASHBOARD_STAFF_SHARE}
-              className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-700 transition-all hover:bg-slate-50 active:scale-95"
+              className="relative flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 font-semibold text-indigo-700 transition-all hover:bg-indigo-100 active:scale-95"
             >
-              <Share2 className="h-4 w-4" />
-              Compartir
+              <ClipboardCheck className="h-4 w-4" />
+              Lista abordaje
+              {hasActiveStaffShare && (
+                <span
+                  role="img"
+                  aria-label="Enlace vigente"
+                  className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
+                />
+              )}
             </button>
           )}
           <TourActionsMenu
-            onShareWithStaff={onShareWithStaff}
             onCancelTour={onCancelTour}
             className="h-11 w-11 shrink-0 rounded-xl p-0"
           />

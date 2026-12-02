@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { PASSENGER_TYPE, PASSENGER_TYPES } from "@/shared/constants/domain.constants";
+import {
+  CURRENCIES,
+  CURRENCY,
+  PASSENGER_TYPE,
+  PASSENGER_TYPES,
+} from "@/shared/constants/domain.constants";
 import { boardingRoomSchema } from "@/features/boarding/schemas/boarding.schema";
 import {
   layoutMapSchema,
@@ -15,9 +20,10 @@ export const STAFF_SEAT_RIGHT_STATUS = {
 } as const satisfies Record<string, StaffSeatRightStatus>;
 
 /**
- * Respuesta (ya sin el sobre `data`) de `GET /public/staff-share/:token`. Tolerante: un dato raro de
- * presentación no tumba la vista. Los campos que la API no promete (teléfonos, montos, correos)
- * quedan fuera del schema, así que Zod los descarta aunque llegaran.
+ * Respuestas (ya sin el sobre `data`) de `GET /public/staff-share/:token`. Tolerantes: un dato raro
+ * de presentación no tumba la vista. Los campos que la API nunca promete (precios, abonos, correos,
+ * contactos de emergencia, ids) quedan fuera del schema, así que Zod los descarta aunque llegaran.
+ * Con PIN verificado la API suma teléfono propio y del titular, `groupKey`, moneda y saldo de la reserva.
  */
 export const staffSharePointSchema = z.object({
   code: z.string(),
@@ -40,19 +46,40 @@ export const staffSharePassengerSchema = z.object({
   boardedAt: z.string().nullable().catch(null),
   /** Niño o menor de 18 (lo calcula la API; la fecha de nacimiento no se publica). */
   isMinor: z.boolean().catch(false),
+  /** WhatsApp del pasajero (E.164); `null` sin número (menores, acompañantes sin celular). */
+  phone: z.string().nullable().catch(null),
+  /** WhatsApp del titular de su reserva (E.164): a quién llamar si el pasajero no tiene número. */
+  holderPhone: z.string().nullable().catch(null),
+  /** Identificador opaco por reserva: agrupa al titular con sus acompañantes. */
+  groupKey: z.string().catch(""),
+  currency: z.enum(CURRENCIES).catch(CURRENCY.MXN),
+  /** Saldo pendiente de la reserva (`max(0, total − pagado)`), el mismo para todo el grupo. */
+  bookingBalance: z.number().catch(0),
+});
+
+const staffShareTourSchema = z.object({
+  title: z.string(),
+  departureDate: z.string(),
+  returnDate: z.string().nullable().catch(null),
+  temporalStatus: z.string().catch(""),
+});
+
+const staffShareAgencySchema = z.object({
+  name: z.string(),
+  logoPath: z.string().nullable().catch(null),
+});
+
+/** Sin `X-Staff-Token` el enlace solo entrega la puerta del PIN: sin pasajeros ni croquis. */
+export const staffShareGateSchema = z.object({
+  requiresPin: z.literal(true),
+  tour: staffShareTourSchema,
+  agency: staffShareAgencySchema,
+  expiresAt: z.string().catch(""),
 });
 
 export const staffShareOutputSchema = z.object({
-  tour: z.object({
-    title: z.string(),
-    departureDate: z.string(),
-    returnDate: z.string().nullable().catch(null),
-    temporalStatus: z.string().catch(""),
-  }),
-  agency: z.object({
-    name: z.string(),
-    logoPath: z.string().nullable().catch(null),
-  }),
+  tour: staffShareTourSchema,
+  agency: staffShareAgencySchema,
   expiresAt: z.string().catch(""),
   // Un croquis ilegible se trata como "sin vehículo": la lista sigue funcionando.
   vehicle: z
@@ -72,9 +99,22 @@ export const staffShareOutputSchema = z.object({
   passengers: z.array(staffSharePassengerSchema).catch([]),
 });
 
+/** `POST …/verify-pin` → acceso sin estado de 48 h ligado al enlace y al PIN vigentes. */
+export const staffPinVerificationSchema = z.object({
+  staffAccessToken: z.string().min(1),
+  expiresAt: z.string(),
+});
+
+export const verifyStaffPinInputSchema = z.object({
+  pin: z.string().regex(/^\d{4}$/, "El PIN tiene 4 dígitos"),
+});
+
 export type StaffShareOutput = z.infer<typeof staffShareOutputSchema>;
+export type StaffShareGateOutput = z.infer<typeof staffShareGateSchema>;
+export type StaffPinVerificationOutput = z.infer<typeof staffPinVerificationSchema>;
+export type VerifyStaffPinInput = z.infer<typeof verifyStaffPinInputSchema>;
 export type StaffSharePointOutput = z.infer<typeof staffSharePointSchema>;
 export type StaffSharePassengerOutput = z.infer<typeof staffSharePassengerSchema>;
 
-/** Respuesta de `POST /tours/:id/staff-share` (crea o regenera). */
-export type StaffShareGenerateOutput = { token: string; expiresAt: string };
+/** Respuesta de `POST /tours/:id/staff-share` (crea o regenera; `pin` de 4 dígitos). */
+export type StaffShareGenerateOutput = { token: string; pin: string | null; expiresAt: string };

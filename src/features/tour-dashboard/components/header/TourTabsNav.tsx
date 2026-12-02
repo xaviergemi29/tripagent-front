@@ -1,4 +1,4 @@
-import { Users, Bus, Bed, ClipboardCheck } from "lucide-react";
+import { Users, Bus, Bed } from "lucide-react";
 import type { VehicleOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import type { DashboardTab } from "@/features/tour-dashboard/constants/dashboard-tabs";
 import { DashboardTabButton, DashboardTabList, tabCountClass } from "./DashboardTabsList";
@@ -71,11 +71,6 @@ export function TourTabsNav({
           )}
         </DashboardTabButton>
       )}
-
-      <DashboardTabButton {...tab("boarding")}>
-        <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-        Abordaje
-      </DashboardTabButton>
     </DashboardTabList>
   );
 }

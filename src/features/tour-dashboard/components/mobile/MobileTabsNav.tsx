@@ -1,4 +1,4 @@
-import { Users, Armchair, Bed, ClipboardCheck } from "lucide-react";
+import { Users, Armchair, Bed } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DashboardTab } from "@/features/tour-dashboard/constants/dashboard-tabs";
 import {
@@ -19,9 +19,9 @@ interface MobileTabsNavProps {
 }
 
 const GRID_COLUMNS: Record<number, string> = {
+  1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
-  4: "grid-cols-4",
 };
 
 export function MobileTabsNav({
@@ -34,8 +34,8 @@ export function MobileTabsNav({
   totalBookedPax,
   onTabChange,
 }: MobileTabsNavProps) {
-  // "Abordaje" siempre está: la barra se muestra en todo tour (de 2 a 4 pestañas).
-  const tabCount = 2 + (requiresSeats ? 1 : 0) + (showLodging ? 1 : 0);
+  // La barra se muestra en todo tour (de 1 a 3 pestañas).
+  const tabCount = 1 + (requiresSeats ? 1 : 0) + (showLodging ? 1 : 0);
 
   const tab = (id: DashboardTab) => ({
     isActive: activeTab === id,
@@ -78,11 +78,6 @@ export function MobileTabsNav({
           )}
         </DashboardTabButton>
       )}
-
-      <DashboardTabButton {...tab("boarding")}>
-        <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-        <span className="max-w-full truncate">Abordaje</span>
-      </DashboardTabButton>
     </DashboardTabList>
   );
 }

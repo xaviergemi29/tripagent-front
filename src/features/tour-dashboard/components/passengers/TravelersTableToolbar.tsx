@@ -1,8 +1,7 @@
 "use client";
 
-import { Search, FileText } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import type {
   PaymentFilter,
   RegistrationFilter,
@@ -10,7 +9,6 @@ import type {
 } from "@/features/tour-dashboard/components/passengers/DashboardTravelerTable";
 
 interface TravelersTableToolbarProps {
-  tourId: string;
   searchQuery: string;
   onSearchChange: (val: string) => void;
   paymentFilter: PaymentFilter | string;
@@ -22,7 +20,6 @@ interface TravelersTableToolbarProps {
 }
 
 export function TravelersTableToolbar({
-  tourId,
   searchQuery,
   onSearchChange,
   paymentFilter,
@@ -32,10 +29,6 @@ export function TravelersTableToolbar({
   seatFilter,
   onSeatFilterChange,
 }: TravelersTableToolbarProps) {
-  const handlePrintPDF = (): void => {
-    window.open(`/pdf-tour/${tourId}`, "_blank");
-  };
-
   return (
     <div className="flex flex-col items-start justify-between gap-4 rounded-xl border bg-white p-4 shadow-sm xl:flex-row xl:items-center">
       {/* SECCIÓN DE FILTROS */}
@@ -82,17 +75,6 @@ export function TravelersTableToolbar({
           <option value="UNASSIGNED">Sin Asignar</option>
           <option value="ASSIGNED">Asignados</option>
         </select>
-      </div>
-
-      {/* SECCIÓN DE ACCIONES */}
-      <div className="flex w-full flex-wrap justify-end gap-2 xl:w-auto">
-        <Button
-          className="bg-indigo-600 text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98]"
-          onClick={handlePrintPDF}
-        >
-          <FileText className="mr-2 h-4 w-4" />
-          Descargar Lista de Abordaje
-        </Button>
       </div>
     </div>
   );

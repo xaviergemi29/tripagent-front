@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { Users, AlertCircle, Bus, Banknote, CheckCircle2, Plus, Share2 } from "lucide-react";
+import {
+  Users,
+  AlertCircle,
+  Bus,
+  Banknote,
+  CheckCircle2,
+  Plus,
+  ClipboardCheck,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +34,8 @@ interface TourDashboardHeaderProps {
   onCancelTour?: () => void;
   /** Abre "Compartir con staff"; sin acción (tour cerrado o sin permiso) no se ofrece. */
   onShareWithStaff?: () => void;
+  /** Hay un enlace de lista de abordaje vigente: el botón lo indica con un punto verde. */
+  hasActiveStaffShare?: boolean;
   /** Repite la guía interactiva del Centro de Control («Ver guía»). */
   onStartGuide?: () => void;
 }
@@ -40,6 +50,7 @@ export function TourDashboardHeader({
   onNewReservation,
   onCancelTour,
   onShareWithStaff,
+  hasActiveStaffShare = false,
   onStartGuide,
 }: TourDashboardHeaderProps) {
   const occupancyStats = useMemo(() => {
@@ -86,8 +97,16 @@ export function TourDashboardHeader({
                 variant="outline"
                 onClick={onShareWithStaff}
                 data-tour={TOUR_TARGET.DASHBOARD_STAFF_SHARE}
+                className="relative h-11 border-indigo-200 bg-indigo-50/60 text-indigo-700 hover:bg-indigo-100"
               >
-                <Share2 className="mr-2 h-5 w-5" /> Compartir con staff
+                <ClipboardCheck className="mr-2 h-5 w-5" /> Compartir lista de abordaje
+                {hasActiveStaffShare && (
+                  <span
+                    role="img"
+                    aria-label="Enlace vigente"
+                    className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
+                  />
+                )}
               </Button>
             )}
             {onNewReservation && (

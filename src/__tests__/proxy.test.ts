@@ -15,7 +15,7 @@ const request = (path: string, token?: string) => {
 const locationOf = (res: Response) => res.headers.get("location");
 
 describe("proxy (middleware)", () => {
-  it.each(["/tours", "/tours/abc/edit", "/travelers", "/settings", "/pdf-tour/abc"])(
+  it.each(["/tours", "/tours/abc/edit", "/travelers", "/settings"])(
     "sin cookie, %s redirige a /login",
     (path) => {
       const res = proxy(request(path));

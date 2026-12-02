@@ -257,6 +257,20 @@ describe("apiClient: sesión expirada (401)", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("los 401 del enlace de staff (PIN o acceso vencido) no mandan al login", async () => {
+    const pin = await failWith("/public/staff-share/tok/verify-pin", 401, {
+      error: "PIN incorrecto",
+      code: "STAFF_PIN_MISMATCH",
+    });
+    const access = await failWith("/public/staff-share/tok", 401, {
+      error: "Acceso vencido",
+      code: "STAFF_TOKEN_INVALID",
+    });
+    expect(pin).toMatchObject({ status: 401, code: "STAFF_PIN_MISMATCH" });
+    expect(access).toMatchObject({ status: 401, code: "STAFF_TOKEN_INVALID" });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("los demás errores no redirigen", async () => {
     await failWith("/tours", 403, { error: "No tienes acceso" });
     await failWith("/tours", 500, { error: "Error interno del servidor" });

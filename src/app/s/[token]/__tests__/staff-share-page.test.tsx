@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as rtlRender, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import StaffSharePage, { metadata } from "../page";
-import { buildPayload } from "@/features/staff-share/__tests__/staff-share.fixtures";
+import { buildGate } from "@/features/staff-share/__tests__/staff-share.fixtures";
 
 // El Server Component async se llama como función (sin renderer de React): el runtime del React
 // Compiler necesita una caché; una nueva en cada llamada equivale a no memorizar.
@@ -15,6 +16,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+const render = (ui: React.ReactElement) =>
+  rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 const params = (token: string) => ({ params: Promise.resolve({ token }) });
 const stubFetch = (status: number, body: unknown = {}) =>
   vi.stubGlobal(
@@ -26,21 +29,23 @@ describe("/s/[token]", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("no se indexa y lleva título propio", () => {
-    expect(metadata.title).toBe("Croquis del viaje");
+    expect(metadata.title).toBe("Lista de abordaje");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("dibuja encabezado, vigencia (CDMX) y croquis con el sobre { data }", async () => {
-    stubFetch(200, { data: buildPayload() });
+  it("dibuja encabezado, vigencia (CDMX) y la puerta del PIN, sin pasajeros", async () => {
+    stubFetch(200, { data: buildGate() });
     render(await StaffSharePage(params("tok-1")));
 
     expect(screen.getByRole("heading", { name: "Zacatlán de las manzanas" })).toBeInTheDocument();
     expect(screen.getByText("Viajes Xalapa")).toBeInTheDocument();
-    expect(screen.getByText("Enlace para staff")).toBeInTheDocument();
+    expect(screen.getAllByText("Lista de abordaje").length).toBeGreaterThan(0);
     expect(screen.getByText(/Vigente hasta 15 de diciembre de 2026, 11:59 PM/)).toBeInTheDocument();
-    expect(screen.getByText("Ana T.")).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/2281234567|4321/);
-    expect(vi.mocked(fetch).mock.calls[0][1]).toMatchObject({ cache: "no-store" });
+    expect(screen.getByRole("heading", { name: "Ingresa el PIN de acceso" })).toBeInTheDocument();
+    expect(screen.queryByText("Ana Torres Ruiz")).not.toBeInTheDocument();
+    const [, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(init).toMatchObject({ cache: "no-store" });
+    expect(init?.headers).not.toHaveProperty("X-Staff-Token");
   });
 
   it("404 → notFound()", async () => {

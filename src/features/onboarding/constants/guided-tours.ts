@@ -94,7 +94,7 @@ export const TOURS_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.TOURS_ACTION_CONTROL_CENTER,
       title: "Centro de Control",
       description:
-        "Entra al panel operativo del tour para gestionar reservas, abonos, asientos, hospedaje y lista de abordaje.",
+        "Entra al panel operativo del tour para gestionar reservas, abonos, asientos y hospedaje.",
       side: "left",
       align: "center",
     },
@@ -133,8 +133,7 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
   steps: [
     {
       title: "Centro de Control",
-      description:
-        "Desde aquí operas toda la salida: reservas, cobranza, asientos, hospedaje y lista de abordaje.",
+      description: "Desde aquí operas toda la salida: reservas, cobranza, asientos y hospedaje.",
     },
     {
       target: TOUR_TARGET.DASHBOARD_KPIS,
@@ -164,8 +163,7 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
     {
       target: TOUR_TARGET.DASHBOARD_FILTERS,
       title: "Encuentra a un viajero",
-      description:
-        "Busca por nombre o teléfono y filtra por pagos, formularios o asientos. Aquí mismo descargas la lista de abordaje.",
+      description: "Busca por nombre o teléfono y filtra por pagos, formularios o asientos.",
       side: "bottom",
       align: "start",
     },
@@ -219,9 +217,9 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
     },
     {
       target: TOUR_TARGET.DASHBOARD_STAFF_SHARE,
-      title: "Enlace de staff",
+      title: "Lista de abordaje",
       description:
-        "Comparte con tu guía o coordinador un enlace de solo lectura con el mapa de asientos y la lista de pasajeros con su punto de abordaje, sin montos ni datos de contacto.",
+        "Comparte con tu guía o coordinador un enlace con PIN para ver el croquis del vehículo, ubicar pasajeros por punto de abordaje, consultar adeudos, contactarlos y pasar lista desde su celular.",
       side: "bottom",
       align: "end",
     },

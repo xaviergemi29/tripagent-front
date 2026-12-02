@@ -41,7 +41,7 @@ describe.each([
       screen.getByRole("tablist", { name: "Secciones del Centro de Control" }),
     ).toBeInTheDocument();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(3);
     const selected = tabs.filter((tab) => tab.getAttribute("aria-selected") === "true");
     expect(selected).toHaveLength(1);
     expect(selected[0]).toHaveTextContent("Hospedaje");
@@ -59,8 +59,8 @@ describe.each([
   it("cambia de pestaña con clic", async () => {
     const onTabChange = vi.fn();
     render(renderNav(onTabChange));
-    await userEvent.click(screen.getByRole("tab", { name: /Abordaje/ }));
-    expect(onTabChange).toHaveBeenCalledWith("boarding");
+    await userEvent.click(screen.getByRole("tab", { name: /Pasajeros/ }));
+    expect(onTabChange).toHaveBeenCalledWith("passengers");
   });
 
   it("navega con flechas, Inicio y Fin (con vuelta al extremo)", async () => {
@@ -68,25 +68,25 @@ describe.each([
     render(renderNav(onTabChange));
     screen.getByRole("tab", { name: /Hospedaje/ }).focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(onTabChange).toHaveBeenLastCalledWith("boarding");
+    expect(onTabChange).toHaveBeenLastCalledWith("passengers");
     await userEvent.keyboard("{Home}");
     expect(onTabChange).toHaveBeenLastCalledWith("passengers");
     await userEvent.keyboard("{ArrowLeft}");
-    expect(onTabChange).toHaveBeenLastCalledWith("boarding");
+    expect(onTabChange).toHaveBeenLastCalledWith("lodging");
     await userEvent.keyboard("{End}");
-    expect(onTabChange).toHaveBeenLastCalledWith("boarding");
+    expect(onTabChange).toHaveBeenLastCalledWith("lodging");
   });
 });
 
 describe("MobileTabsNav", () => {
-  it("con cuatro pestañas usa cuatro columnas", () => {
+  it("con tres pestañas usa tres columnas", () => {
     render(<MobileTabsNav {...mobileProps} />);
-    expect(screen.getByRole("tablist")).toHaveClass("grid-cols-4");
+    expect(screen.getByRole("tablist")).toHaveClass("grid-cols-3");
   });
 
-  it("sin asientos ni hospedaje usa dos columnas", () => {
+  it("sin asientos ni hospedaje solo queda Pasajeros", () => {
     render(<MobileTabsNav {...mobileProps} requiresSeats={false} showLodging={false} />);
-    expect(screen.getByRole("tablist")).toHaveClass("grid-cols-2");
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByRole("tablist")).toHaveClass("grid-cols-1");
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
   });
 });

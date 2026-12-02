@@ -44,7 +44,6 @@ import { MobileHeader } from "./mobile/MobileHeader";
 import { MobileKpiCards } from "./mobile/MobileKpiCards";
 import { MobileTabsNav } from "./mobile/MobileTabsNav";
 import { LodgingTabContent } from "./lodging/LodgingTabContent";
-import { TourBoardingPanel } from "@/features/boarding/components/TourBoardingPanel";
 import { useTourLodging } from "../hooks/useLodging";
 import {
   countActiveRegisteredPassengers,
@@ -277,6 +276,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     tour.temporalStatus === TOUR_TEMPORAL_STATUS.FINISHED ||
     tour.temporalStatus === TOUR_TEMPORAL_STATUS.CANCELLED;
   const staffShare = tour.staffShare ?? null;
+  const hasActiveStaffShare = Boolean(staffShare && !staffShare.isExpired);
   const openStaffShare =
     !isTourClosed && (canWrite || staffShare) ? () => setIsStaffShareOpen(true) : undefined;
   // Reembolsos: se registran salvo en un tour FINALIZADO (excepción del Modo Auditoría para los
@@ -327,6 +327,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           onNewReservation={isAuditMode ? undefined : () => setIsQuickReservationOpen(true)}
           onCancelTour={openCancelTour}
           onShareWithStaff={openStaffShare}
+          hasActiveStaffShare={hasActiveStaffShare}
           onStartGuide={handleStartGuide}
         />
         <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
@@ -350,7 +351,6 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                 {refundsPanel}
                 <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
                   <TravelersTableToolbar
-                    tourId={tourId}
                     searchQuery={filters.searchQuery}
                     onSearchChange={setSearchQuery}
                     paymentFilter={filters.paymentFilter}
@@ -390,10 +390,6 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                   />
                 </div>
               </div>
-            )}
-
-            {currentTab === "boarding" && (
-              <TourBoardingPanel tourId={tourId} readOnly={isAuditMode} />
             )}
 
             {currentTab === "lodging" && (
@@ -436,6 +432,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           onOpenNewBookingModal={isAuditMode ? undefined : () => setIsQuickReservationOpen(true)}
           onCancelTour={openCancelTour}
           onShareWithStaff={openStaffShare}
+          hasActiveStaffShare={hasActiveStaffShare}
           onStartGuide={handleStartGuide}
         />
 
@@ -458,9 +455,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           />
         </div>
 
-        {currentTab === "boarding" ? (
-          <TourBoardingPanel tourId={tourId} readOnly={isAuditMode} />
-        ) : currentTab === "lodging" ? (
+        {currentTab === "lodging" ? (
           <LodgingTabContent
             tourId={tourId}
             tourTitle={tour.title}
@@ -558,6 +553,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
       <StaffShareDialog
         tourId={tourId}
         tourTitle={tour.title}
+        departureDate={tour.departureDateTime}
         staffShare={staffShare}
         canManage={canWrite}
         open={isStaffShareOpen}

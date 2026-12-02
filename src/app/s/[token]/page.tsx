@@ -9,7 +9,7 @@ import { formatMexicoDateTime, formatSpanishLongDate } from "@/shared/utils/tour
 
 // Enlace privado del coordinador: título neutro y sin indexar.
 export const metadata: Metadata = {
-  title: "Croquis del viaje",
+  title: "Lista de abordaje",
   robots: { index: false, follow: false },
 };
 
@@ -17,7 +17,7 @@ interface StaffSharePageProps {
   params: Promise<{ token: string }>;
 }
 
-/** Croquis y lista de pasajeros de solo lectura para el staff (sin cuenta, 2026-11-22). */
+/** Lista de abordaje y croquis del coordinador (sin cuenta; los pasajeros salen tras el PIN). */
 export default async function StaffSharePage({ params }: StaffSharePageProps) {
   const { token } = await params;
   const result = await fetchStaffShare(token);
@@ -34,7 +34,7 @@ export default async function StaffSharePage({ params }: StaffSharePageProps) {
         <PublicBookingHeader
           agencyName={data.agency.name}
           agencyLogoPath={data.agency.logoPath}
-          statusBadgeText="Enlace para staff"
+          statusBadgeText="Lista de abordaje"
           statusVariant="neutral"
           tourTitle={data.tour.title}
           departureDate={data.tour.departureDate}
@@ -56,7 +56,7 @@ export default async function StaffSharePage({ params }: StaffSharePageProps) {
         </div>
 
         <main className="w-full min-w-0 flex-1">
-          <StaffShareView data={data} token={token} />
+          <StaffShareView gate={data} token={token} />
         </main>
 
         <footer className="mt-8 text-center text-[11px] font-medium text-slate-400">

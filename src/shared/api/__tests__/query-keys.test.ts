@@ -4,7 +4,6 @@ import {
   PUBLIC_TRAVELER_LOOKUP_KEYS,
   TOUR_DASHBOARD_KEYS,
   TOUR_KEYS,
-  TOUR_MANIFEST_KEYS,
   TOUR_SEAT_KEYS,
   TRAVELER_KEYS,
 } from "../query-keys";
@@ -24,7 +23,6 @@ describe("Claves de React Query", () => {
   it("el Centro de Control NO cuelga de ['tours']: hay que invalidarlo explícitamente", () => {
     expect(startsWith(TOUR_DASHBOARD_KEYS.detail("t1"), TOUR_KEYS.all)).toBe(false);
     expect(startsWith(TOUR_DASHBOARD_KEYS.detail("t1"), TOUR_DASHBOARD_KEYS.all)).toBe(true);
-    expect(startsWith(TOUR_MANIFEST_KEYS.byTour("t1"), TOUR_KEYS.all)).toBe(false);
   });
 
   it("las claves con id son distintas por recurso", () => {

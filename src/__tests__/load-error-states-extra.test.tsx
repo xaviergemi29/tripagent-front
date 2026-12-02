@@ -8,7 +8,6 @@ import {
   STATEMENT_AGENCY_MISSING_MESSAGE,
 } from "@/features/tour-dashboard/utils/statement-agency.util";
 import EditTourPage from "@/app/(dashboard)/tours/[id]/edit/page";
-import ManifestPrintView from "@/app/pdf-tour/[id]/page";
 import { PoliciesTab } from "@/features/settings/components/PoliciesTab";
 
 // Cuenta operativa: estas pruebas no cubren el Modo Solo Lectura por suscripción
@@ -50,9 +49,6 @@ vi.mock("@/features/tour-dashboard/hooks/useTourDashboard", () => ({
   useTourDashboardByTourId: () => query,
 }));
 vi.mock("@/features/tour-dashboard/hooks/useTourSeats", () => ({ useTourSeats: () => query }));
-vi.mock("@/features/tour-dashboard/hooks/useTourManifest", () => ({
-  useTourManifest: () => query,
-}));
 vi.mock("@/features/settings/hooks/useAgency", () => ({
   useAgency: () => query,
   useUpdateAgencyPolicies: () => ({ mutate: vi.fn(), isPending: false }),
@@ -125,15 +121,6 @@ describe("Pantallas con la consulta fallida", () => {
     query = failedWith({ status: 404, message: "Tour no encontrado" });
     render(<EditTourPage />);
     expect(screen.getByText("Tour no encontrado.")).toBeInTheDocument();
-  });
-
-  it("Manifiesto: motivo + Reintentar", async () => {
-    vi.spyOn(window, "print").mockImplementation(() => {});
-    query = failedWith(serverError);
-    await act(async () => {
-      render(<ManifestPrintView params={Promise.resolve({ id: "t1" })} />);
-    });
-    expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar el manifiesto");
   });
 
   it("Configuración → Políticas: motivo + Reintentar", async () => {

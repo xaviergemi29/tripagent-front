@@ -1,4 +1,4 @@
-import { Search, FileDown } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 interface MobileFiltersProps {
@@ -10,7 +10,6 @@ interface MobileFiltersProps {
   onFormFilterChange: (val: string) => void;
   seatFilter: string;
   onSeatFilterChange: (val: string) => void;
-  onDownloadManifest?: () => void;
 }
 
 export function MobileFilters({
@@ -22,7 +21,6 @@ export function MobileFilters({
   onFormFilterChange,
   seatFilter,
   onSeatFilterChange,
-  onDownloadManifest,
 }: MobileFiltersProps) {
   return (
     <div className="space-y-3">
@@ -79,16 +77,6 @@ export function MobileFilters({
           <option value="UNASSIGNED">Sin Asiento</option>
         </select>
       </div>
-
-      {onDownloadManifest && (
-        <button
-          onClick={onDownloadManifest}
-          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 font-semibold text-indigo-700 transition-all hover:bg-indigo-100 active:scale-95"
-        >
-          <FileDown className="h-4 w-4" />
-          Descargar Lista de Abordaje
-        </button>
-      )}
     </div>
   );
 }

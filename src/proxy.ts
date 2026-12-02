@@ -6,7 +6,7 @@ import type { NextRequest } from "next/server";
  * Rutas del panel autenticado. Sin cookie se redirige a /login antes de renderizar.
  * Mantener en sincronía con las cabeceras `no-store` de next.config.ts.
  */
-const PROTECTED_PREFIXES = ["/tours", "/travelers", "/settings", "/pdf-tour"];
+const PROTECTED_PREFIXES = ["/tours", "/travelers", "/settings"];
 
 const isProtectedPath = (pathname: string): boolean =>
   PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
