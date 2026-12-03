@@ -318,7 +318,11 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   };
   const refundsPanel = (
     <>
-      <CashSummaryCard cashSummary={tour.metrics.cashSummary} currency={tour.currency} />
+      <CashSummaryCard
+        cashSummary={tour.metrics.cashSummary}
+        currency={tour.currency}
+        defaultOpen={isTourCancelled}
+      />
       <RefundsPanel
         currency={tour.currency}
         refunds={tour.refunds}

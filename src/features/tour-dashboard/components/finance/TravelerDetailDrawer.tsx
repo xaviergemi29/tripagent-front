@@ -367,6 +367,8 @@ export function TravelerDetailDrawer({
         isOpen={!!chargeToVoid}
         onClose={() => setChargeToVoid(null)}
         amountFormatted={money(chargeToVoid?.amount ?? 0)}
+        titularName={traveler.fullName}
+        passengerName={chargeToVoid?.passengerName}
         isSubmitting={isVoidingCharge}
         onConfirm={(reason) => {
           if (!chargeToVoid) return;

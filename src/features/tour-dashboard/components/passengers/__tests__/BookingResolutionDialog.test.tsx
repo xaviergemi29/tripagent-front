@@ -56,9 +56,9 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
   it("preset Retener usa el tope (min(disponible, precio)) y la vista previa refleja la ecuación", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 200 });
-    expect(screen.getByText(/máximo para esta baja: \$100\.00 MXN/)).toBeInTheDocument();
+    expect(screen.getByText(/Tope máximo para esta baja:/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Retener como penalización" }));
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
     expect(screen.getByLabelText(/Retención \(MXN\)/)).toHaveValue(100);
     // 1 lugar ($100) + retención $100 = $200; pagado $200 → saldo $0.
     expect(screen.getByTestId("resolution-preview-balance")).toHaveTextContent("$0.00 MXN");
@@ -73,16 +73,16 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
   it("montos combinables: retención + devolución con datos del reembolso; rechaza superar el tope", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 200 });
-    await user.click(screen.getByRole("button", { name: "Devolver al cliente" }));
+    await user.click(screen.getByRole("button", { name: /Devolver al cliente/ }));
     setAmount(/Retención \(MXN\)/, "30");
     setAmount(/Devolución \(MXN\)/, "80");
-    await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/no puede superar \$100\.00 MXN/);
+    expect(screen.getByRole("button", { name: "Confirmar baja" })).toBeDisabled();
     expect(onConfirm).not.toHaveBeenCalled();
 
     setAmount(/Devolución \(MXN\)/, "70");
     await user.type(screen.getByLabelText("Referencia (opcional)"), "SPEI 99");
-    await user.type(screen.getByLabelText("Motivo (opcional)"), "Cambio de planes");
+    await user.type(screen.getByLabelText("Nota o motivo interno (opcional)"), "Cambio de planes");
     await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(onConfirm).toHaveBeenCalledWith({
       resolutionType: "REFUND",
@@ -92,27 +92,53 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
     });
   });
 
-  it("exige elegir qué hacer con el dinero antes de confirmar", async () => {
+  it("preselecciona Dejar saldo en la reserva, sin error inicial y con la explicación visible", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog();
-    await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Elige qué hacer con el dinero.");
-    expect(onConfirm).not.toHaveBeenCalled();
+    const transfer = screen.getByRole("button", { name: /Dejar saldo en la reserva/ });
+    expect(transfer).toHaveAttribute("aria-pressed", "true");
+    expect(transfer).toHaveTextContent("Por defecto");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByTestId("resolution-explanation")).toHaveTextContent(
+      /los \$100\.00 MXN disponibles se quedan en la reserva y cubren el lugar de Leo Torres/,
+    );
+    expect(
+      screen.getByText(/asiento #7 queda libre en el croquis del vehículo/),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Transferir saldo a la reserva" }));
-    await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
+    const confirm = screen.getByRole("button", { name: "Confirmar baja" });
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
     expect(onConfirm).toHaveBeenCalledWith({ resolutionType: "TRANSFER_TO_BOOKING" });
+  });
+
+  it("Retener con sobrante: explica que el resto se abona al titular y avisa sobre el motivo", async () => {
+    const user = userEvent.setup();
+    renderDialog({ netPaid: 200 });
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
+    setAmount(/Retención \(MXN\)/, "30");
+    expect(screen.getByTestId("resolution-explanation")).toHaveTextContent(
+      /La agencia retiene \$30\.00 MXN y los \$170\.00 MXN restantes se quedan abonados automáticamente al lugar de Leo Torres/,
+    );
+    expect(screen.getByText(/El motivo es solo una nota informativa/)).toHaveTextContent(
+      /campo Devolución \(MXN\)/,
+    );
+
+    setAmount(/Devolución \(MXN\)/, "20");
+    expect(screen.getByTestId("resolution-explanation")).toHaveTextContent(
+      /retención \$30\.00 MXN, devolución \$20\.00 MXN y \$150\.00 MXN abonados/,
+    );
   });
 
   it("Transferir oculta retención y devolución y envía ambos en 0", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 200 });
-    await user.click(screen.getByRole("button", { name: "Retener como penalización" }));
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
     setAmount(/Retención \(MXN\)/, "30");
     setAmount(/Devolución \(MXN\)/, "70");
     expect(screen.getByLabelText("Referencia (opcional)")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Transferir saldo a la reserva" }));
+    await user.click(screen.getByRole("button", { name: /Dejar saldo en la reserva/ }));
     expect(screen.queryByLabelText(/Retención \(MXN\)/)).toBeNull();
     expect(screen.queryByLabelText(/Devolución \(MXN\)/)).toBeNull();
     expect(screen.queryByLabelText("Referencia (opcional)")).toBeNull();
@@ -128,7 +154,7 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
   it("Retener también permite combinar retención y devolución", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 200 });
-    await user.click(screen.getByRole("button", { name: "Retener como penalización" }));
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
     expect(screen.getByLabelText(/Devolución \(MXN\)/)).toBeInTheDocument();
     setAmount(/Retención \(MXN\)/, "30");
     setAmount(/Devolución \(MXN\)/, "70");
@@ -140,22 +166,65 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
     });
   });
 
-  it("cancelación total no ofrece Transferir", () => {
+  it("cancelación total: sin selección inicial, botón deshabilitado hasta elegir y sin Transferir", async () => {
+    const user = userEvent.setup();
+    const { onConfirm } = renderDialog({ netPaid: 200, mode: RESOLUTION_MODE.CANCEL_BOOKING });
+    expect(screen.queryByRole("button", { name: /Dejar saldo en la reserva/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Retener como penalización/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    const confirm = screen.getByRole("button", { name: "Confirmar cancelación" });
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText(/Elige si retienes el dinero como penalización/)).toBeInTheDocument();
+    expect(screen.getByText(/se liberan sus lugares y asientos/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(onConfirm).toHaveBeenCalledWith({
+      resolutionType: "RETAIN_PENALTY",
+      retentionAmount: 200,
+    });
+  });
+
+  it("cancelación total con reparto del 100 %: explica retención y devolución sin abonar al titular", async () => {
+    const user = userEvent.setup();
     renderDialog({ netPaid: 200, mode: RESOLUTION_MODE.CANCEL_BOOKING });
-    expect(screen.queryByRole("button", { name: "Transferir saldo a la reserva" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /Retener como penalización/ }));
+    const explanation = screen.getByTestId("resolution-explanation");
+    expect(explanation).toHaveTextContent(
+      "La agencia retiene el total disponible ($200.00 MXN) como penalización por cancelación.",
+    );
+
+    setAmount(/Retención \(MXN\)/, "120");
+    setAmount(/Devolución \(MXN\)/, "80");
+    expect(explanation).toHaveTextContent(
+      "Se repartió el 100 % del dinero disponible ($200.00 MXN): la agencia retiene $120.00 MXN y se devuelven $80.00 MXN al cliente.",
+    );
+    expect(explanation).not.toHaveTextContent(/abonar|abonados|Leo Torres/);
+    expect(screen.getByRole("button", { name: "Confirmar cancelación" })).toBeEnabled();
+  });
+
+  it("baja con reparto completo: aclara que no queda sobrante para el titular", async () => {
+    const user = userEvent.setup();
+    renderDialog({ netPaid: 100 });
+    await user.click(screen.getByRole("button", { name: /Devolver al cliente/ }));
+    expect(screen.getByTestId("resolution-explanation")).toHaveTextContent(
+      "Se devolverá el total disponible ($100.00 MXN) al cliente (indica el método de entrega); no queda saldo sobrante para abonar al lugar de Leo Torres.",
+    );
   });
 
   it("tour en USD: pide el equivalente en pesos de la retención y pesos + TC de la devolución", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 200, tourCurrency: "USD" });
-    await user.click(screen.getByRole("button", { name: "Devolver al cliente" }));
+    await user.click(screen.getByRole("button", { name: /Devolver al cliente/ }));
     setAmount(/Retención \(USD\)/, "50");
     setAmount(/Devolución \(USD\)/, "50");
-    await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/equivalente en pesos/);
+    expect(screen.getByRole("button", { name: "Confirmar baja" })).toBeDisabled();
 
     setAmount(/Equivalente en pesos de la retención/, "1000");
-    await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/pesos devueltos/);
 
     setAmount(/Pesos devueltos/, "975");
@@ -172,8 +241,10 @@ describe("BookingResolutionDialog: baja con dinero disponible", () => {
   it("sin dinero disponible: confirmación simple sin montos", async () => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog({ netPaid: 0 });
-    expect(screen.getByText(/No hay dinero disponible/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Retener como penalización" })).toBeNull();
+    expect(
+      screen.getByText(/no tiene pagos disponibles para retener o devolver/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retener como penalización/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(onConfirm).toHaveBeenCalledWith({});
   });
@@ -197,7 +268,7 @@ describe("BookingResolutionDialog: baja del titular", () => {
     expect(onPromote).toHaveBeenCalledWith("trav-2");
 
     expect(await screen.findByText("¿Dar de baja a Leo Torres?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Transferir saldo a la reserva" }));
+    await user.click(screen.getByRole("button", { name: /Dejar saldo en la reserva/ }));
     await user.click(screen.getByRole("button", { name: "Confirmar baja" }));
     expect(onConfirm).toHaveBeenCalledWith({ resolutionType: "TRANSFER_TO_BOOKING" });
   });

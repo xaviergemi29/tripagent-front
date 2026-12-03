@@ -163,12 +163,19 @@ describe("Drawer financiero: libro contable de la reserva", () => {
     renderDrawer();
     await user.click(screen.getByRole("button", { name: "Anular cargo" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Anular cargo" }));
+    expect(within(dialog).getByText("Anular retención", { selector: "h2" })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/Reserva de .+ · Perdonar o corregir penalización/);
+    expect(dialog).toHaveTextContent(/\(baja de Leo Torres\) se restará del total de la reserva/);
+    const reason = within(dialog).getByLabelText(/Motivo de la anulación/);
+    expect(within(dialog).getByText("0/300")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Anular retención" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent(/mínimo 3 caracteres/);
     expect(voidCharge).not.toHaveBeenCalled();
 
-    await user.type(within(dialog).getByLabelText("Motivo"), "Capturado por error");
-    await user.click(within(dialog).getByRole("button", { name: "Anular cargo" }));
+    await user.type(reason, "Capturado por error");
+    expect(within(dialog).getByText("19/300")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Anular retención" }));
     expect(voidCharge).toHaveBeenCalledWith(
       {
         bookingId: "book-1",
@@ -218,11 +225,11 @@ describe("Cancelar la reserva completa (modal de resolución)", () => {
     });
     await user.click(screen.getByRole("button", { name: "Cancelar reserva completa" }));
     const dialog = await screen.findByRole("dialog");
-    // Al cancelar todo no se ofrece "Transferir saldo a la reserva".
+    // Al cancelar todo no se ofrece "Dejar saldo en la reserva".
     expect(
-      within(dialog).queryByRole("button", { name: "Transferir saldo a la reserva" }),
+      within(dialog).queryByRole("button", { name: /Dejar saldo en la reserva/ }),
     ).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Retener como penalización" }));
+    await user.click(within(dialog).getByRole("button", { name: /Retener como penalización/ }));
     expect(within(dialog).getByTestId("resolution-preview-balance")).toHaveTextContent("$0.00");
 
     await user.click(within(dialog).getByRole("button", { name: "Confirmar cancelación" }));
@@ -258,7 +265,9 @@ describe("Cancelar la reserva completa (modal de resolución)", () => {
     });
     await user.click(screen.getByRole("button", { name: "Cancelar reserva completa" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/No hay dinero disponible/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/no tiene pagos disponibles para retener o devolver/),
+    ).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/Retención/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Confirmar cancelación" }));
     expect(cancelFullBooking).toHaveBeenCalledWith(

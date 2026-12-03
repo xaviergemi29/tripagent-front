@@ -16,10 +16,12 @@ describe("CashSummaryCard (corte de caja del tour)", () => {
     render(<CashSummaryCard cashSummary={cashSummary} currency="MXN" />);
     const card = screen.getByRole("group", { name: "Corte de caja" });
     expect(card).toHaveTextContent("Neto cobrado:$1,500.00 MXN");
-    const obligations = within(card).getByRole("table", { name: "Obligaciones" });
+    const obligations = within(card).getByRole("table", { name: /^Ventas y retenciones/ });
+    expect(obligations).toHaveTextContent("Lo que corresponde cobrar por lugares y penalizaciones");
     expect(obligations).toHaveTextContent("Lugares vendidos$2,000.00 MXN");
     expect(obligations).toHaveTextContent("Retenciones$150.00 MXN");
-    const cash = within(card).getByRole("table", { name: "Caja" });
+    const cash = within(card).getByRole("table", { name: /^Dinero en caja/ });
+    expect(cash).toHaveTextContent("Entradas y salidas reales en tus cuentas");
     expect(cash).toHaveTextContent("Abonos recibidos+$1,800.00 MXN");
     expect(cash).toHaveTextContent("Devoluciones−$300.00 MXN");
     // En MXN no hay columna de pesos.
@@ -28,9 +30,17 @@ describe("CashSummaryCard (corte de caja del tour)", () => {
 
   it("tour en USD: agrega la columna de equivalentes en pesos", () => {
     render(<CashSummaryCard cashSummary={cashSummary} currency="USD" />);
-    const cash = screen.getByRole("table", { name: "Caja" });
+    const cash = screen.getByRole("table", { name: /^Dinero en caja/ });
     expect(within(cash).getByText("MXN", { selector: "th" })).toBeInTheDocument();
     expect(cash).toHaveTextContent("+$1,800.00 USD$34,800.00 MXN");
+  });
+
+  it("plegado por defecto; abierto con defaultOpen", () => {
+    const { unmount } = render(<CashSummaryCard cashSummary={cashSummary} currency="MXN" />);
+    expect(screen.getByRole("group", { name: "Corte de caja" })).not.toHaveAttribute("open");
+    unmount();
+    render(<CashSummaryCard cashSummary={cashSummary} currency="MXN" defaultOpen />);
+    expect(screen.getByRole("group", { name: "Corte de caja" })).toHaveAttribute("open");
   });
 
   it("sin cashSummary (respuesta anterior) no dibuja nada", () => {

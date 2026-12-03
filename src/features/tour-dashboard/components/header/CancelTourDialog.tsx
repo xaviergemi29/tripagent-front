@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Banknote, Eye, Loader2 } from "lucide-react";
+import { AlertTriangle, Banknote, Eye, Loader2, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -93,129 +92,153 @@ export function CancelTourDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
+      {/* Tres zonas: encabezado y pie fijos, cuerpo con scroll (los botones siempre visibles). */}
       <DialogContent
-        className="max-h-[90dvh] gap-3.5 overflow-y-auto sm:max-w-lg sm:gap-3"
-        showCloseButton={!isPending}
+        showCloseButton={false}
         onInteractOutside={(e) => isPending && e.preventDefault()}
         onEscapeKeyDown={(e) => isPending && e.preventDefault()}
+        className="flex max-h-[90dvh] w-[calc(100vw-24px)] flex-col gap-0 overflow-hidden rounded-3xl border border-slate-100 bg-white p-0 shadow-2xl sm:max-w-lg"
       >
-        <DialogHeader className="text-left">
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" aria-hidden />
-            Cancelar tour
-          </DialogTitle>
-          <DialogDescription className="text-sm text-slate-600">
-            «{tourTitle}» se cancelará de forma definitiva. Esta acción no se puede deshacer.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ul className="space-y-1.5 rounded-xl border border-red-100 bg-red-50/60 p-3.5 text-sm text-red-900 sm:text-xs">
-          <li>• {describeBookingsImpact(activeBookings)}</li>
-          <li>
-            • El folleto dejará de estar público y ya no se podrán registrar nuevos abonos en el
-            tour.
-          </li>
-        </ul>
-
-        <section
-          aria-label="Dinero por devolver a viajeros"
-          className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+        <button
+          type="button"
+          aria-label="Cerrar"
+          disabled={isPending}
+          onClick={() => close(false)}
+          className="absolute top-3.5 right-3.5 z-10 rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 sm:top-5 sm:right-5"
         >
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-              <Banknote className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-              Dinero por devolver a viajeros
-            </span>
-            <span
-              data-testid="cancel-tour-refundable"
-              className="text-base font-bold whitespace-nowrap text-slate-900 tabular-nums"
-            >
-              {money(refundableAmount)}
-            </span>
-          </div>
-          <p className="text-sm text-slate-600 sm:text-xs">{refundExplanation}</p>
-        </section>
+          <X className="h-4 w-4" />
+        </button>
 
-        <fieldset className="space-y-2" disabled={isPending}>
-          <legend className="text-xs font-bold tracking-wider text-slate-700 uppercase">
-            Motivo de la cancelación *
-          </legend>
-          <div role="radiogroup" aria-label="Motivo de la cancelación" className="grid gap-2">
-            {TOUR_CANCELLATION_REASONS.map((option) => {
-              const selected = reason === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setReason(option)}
-                  className={cn(
-                    "flex min-h-[44px] items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[38px]",
-                    selected
-                      ? "border-red-400 bg-red-50 font-semibold text-red-800 ring-1 ring-red-300"
-                      : "border-slate-200 text-slate-700 hover:bg-slate-50",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
-                      selected ? "border-red-600" : "border-slate-300",
-                    )}
-                  >
-                    {selected && <span className="h-2 w-2 rounded-full bg-red-600" />}
-                  </span>
-                  {TOUR_CANCELLATION_REASON_DICT[option]}
-                </button>
-              );
-            })}
-          </div>
-          <p className="flex items-center gap-1.5 text-xs text-slate-500">
-            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            El viajero verá este motivo al abrir su enlace de reserva.
-          </p>
-        </fieldset>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="cancel-note" className="text-xs font-semibold text-slate-700">
-            Nota interna <span className="font-normal text-slate-400">(opcional)</span>
-          </Label>
-          <Textarea
-            id="cancel-note"
-            value={note}
-            maxLength={TOUR_CANCELLATION_NOTE_MAX_LENGTH}
-            onChange={(e) => setNote(e.target.value)}
-            disabled={isPending}
-            placeholder="Ej. Protección Civil cerró el acceso a la sierra"
-            className="min-h-[58px] text-base sm:text-sm"
-          />
-          <p className="flex justify-between text-xs text-slate-500">
-            <span>Solo la ve tu equipo.</span>
-            <span className="tabular-nums">
-              {note.length} / {TOUR_CANCELLATION_NOTE_MAX_LENGTH}
-            </span>
-          </p>
+        <div className="shrink-0 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
+          <DialogHeader className="flex-row items-start gap-3 pr-9 text-left">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <AlertTriangle className="h-5 w-5" aria-hidden />
+            </div>
+            <div className="min-w-0">
+              <DialogTitle className="text-lg font-bold text-slate-900">Cancelar tour</DialogTitle>
+              <DialogDescription className="mt-0.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                «{tourTitle}» se cancelará de forma definitiva. Esta acción no se puede deshacer.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
         </div>
 
-        <DialogFooter className="gap-2.5 sm:gap-3">
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-1 sm:px-6">
+          <ul className="space-y-1 rounded-xl border border-red-100 bg-red-50/60 p-3 text-sm text-red-900 sm:text-xs">
+            <li>• {describeBookingsImpact(activeBookings)}</li>
+            <li>
+              • El folleto dejará de estar público y ya no se podrán registrar nuevos abonos en el
+              tour.
+            </li>
+          </ul>
+
+          <section
+            aria-label="Dinero por devolver a viajeros"
+            className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                <Banknote className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                Dinero por devolver a viajeros
+              </span>
+              <span
+                data-testid="cancel-tour-refundable"
+                className="text-base font-bold whitespace-nowrap text-slate-900 tabular-nums"
+              >
+                {money(refundableAmount)}
+              </span>
+            </div>
+            <p className="text-sm text-slate-600 sm:text-xs">{refundExplanation}</p>
+          </section>
+
+          <fieldset className="space-y-2" disabled={isPending}>
+            <legend className="text-xs font-bold tracking-wider text-slate-700 uppercase">
+              Motivo de la cancelación *
+            </legend>
+            <div
+              role="radiogroup"
+              aria-label="Motivo de la cancelación"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {TOUR_CANCELLATION_REASONS.map((option) => {
+                const selected = reason === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setReason(option)}
+                    className={cn(
+                      "flex min-h-[44px] items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-[40px]",
+                      selected
+                        ? "border-red-400 bg-red-50 font-semibold text-red-800 ring-1 ring-red-300"
+                        : "border-slate-200 text-slate-700 hover:bg-slate-50",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
+                        selected ? "border-red-600" : "border-slate-300",
+                      )}
+                    >
+                      {selected && <span className="h-2 w-2 rounded-full bg-red-600" />}
+                    </span>
+                    {TOUR_CANCELLATION_REASON_DICT[option]}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+              <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              El viajero verá este motivo al abrir su enlace de reserva.
+            </p>
+          </fieldset>
+
+          <div className="space-y-1.5 pb-3">
+            <Label htmlFor="cancel-note" className="text-xs font-semibold text-slate-700">
+              Nota interna <span className="font-normal text-slate-400">(opcional)</span>
+            </Label>
+            <Textarea
+              id="cancel-note"
+              rows={1}
+              value={note}
+              maxLength={TOUR_CANCELLATION_NOTE_MAX_LENGTH}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={isPending}
+              placeholder="Ej. Protección Civil cerró el acceso a la sierra"
+              className="min-h-[42px] text-base sm:text-sm"
+            />
+            <p className="flex justify-between text-xs text-slate-500">
+              <span>Solo la ve tu equipo.</span>
+              <span className="tabular-nums">
+                {note.length} / {TOUR_CANCELLATION_NOTE_MAX_LENGTH}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:justify-end sm:gap-2.5 sm:px-6 sm:py-4">
           <Button
-            variant="outline"
+            type="button"
+            variant="ghost"
             onClick={() => close(false)}
             disabled={isPending}
-            className="min-h-[44px] sm:min-h-9"
+            className="h-11 w-full sm:h-10 sm:w-auto"
           >
             Volver
           </Button>
           <Button
+            type="button"
             onClick={handleConfirm}
             disabled={!reason || isPending}
-            className="min-h-[44px] bg-red-600 text-white hover:bg-red-700 sm:min-h-9"
+            className="h-11 w-full bg-red-600 text-white hover:bg-red-700 sm:h-10 sm:w-auto"
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
             {isPending ? "Cancelando tour..." : "Cancelar tour definitivamente"}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

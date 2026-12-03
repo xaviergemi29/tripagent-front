@@ -37,13 +37,17 @@ const renderPanel = (refunds: RefundRowOutput[]) =>
   );
 
 describe("RefundsPanel", () => {
-  it("1 pendiente: singular, aclaración e insignia «Titular»", () => {
-    renderPanel([row()]);
+  it("1 pendiente: singular, aclaración, iniciales e importe por devolver", () => {
+    renderPanel([row({ fullName: "Ana Torres" })]);
     expect(screen.getByText(/^1 reembolso pendiente:/)).toBeInTheDocument();
     expect(
       screen.getByText("Solo se muestran las reservas en las que hubo abonos registrados."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Titular")).toBeInTheDocument();
+    expect(screen.getByText("AT")).toBeInTheDocument();
+    expect(screen.queryByText("Titular")).toBeNull();
+    expect(screen.getByRole("button", { name: /Ana Torres/ })).toHaveTextContent(
+      "$1,000.00 MXNPor reembolsar",
+    );
   });
 
   it("varios pendientes: plural y suma", () => {
@@ -52,8 +56,15 @@ describe("RefundsPanel", () => {
   });
 
   it("sin pendientes: todos registrados", () => {
-    renderPanel([row({ refundedAmount: 1000, refundableAmount: 0, refundStatus: "COMPLETED" })]);
+    renderPanel([
+      row({ refundedAmount: 1000, refundableAmount: 0, refundStatus: "COMPLETED" }),
+      row({ retainedAmount: 1000, refundableAmount: 0, refundStatus: "NONE" }),
+    ]);
     expect(screen.getByText("Todos los reembolsos están registrados")).toBeInTheDocument();
+    const [completed, retained] = screen.getAllByRole("listitem");
+    // Siempre hay importe a la derecha: lo reembolsado o $0.00 si todo quedó retenido.
+    expect(completed).toHaveTextContent("$1,000.00 MXNReembolsado");
+    expect(retained).toHaveTextContent("$0.00 MXNRetenido");
   });
 });
 
