@@ -200,9 +200,15 @@ describe("Configuración → Suscripción", () => {
     expect(screen.queryByRole("button", { name: /Activar Plan con Tarjeta/ })).toBeNull();
     expect(screen.queryByText("Uno de los medios de pago aún no está disponible.")).toBeNull();
     expect(
-      screen.getByText("Pago seguro por SPEI • Activación en menos de 15 min en horario hábil"),
+      screen.getByText(
+        "Pago seguro por SPEI • Activación en menos de 15 min en horario hábil (lunes y martes de 9:00 a. m. a 5:00 p. m.)",
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Verás tu CLABE y referencia única al continuar")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Verás tu CLABE y referencia única al continuar. Si transfieres fuera de horario, activamos tu plan en la siguiente ventana hábil.",
+      ),
+    ).toBeInTheDocument();
     expect(spei).toHaveClass("min-h-[48px]", "w-full");
   });
 

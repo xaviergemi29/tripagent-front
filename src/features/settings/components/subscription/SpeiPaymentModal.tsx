@@ -203,8 +203,11 @@ export function SpeiPaymentModal({
                   <span>Enviar comprobante por WhatsApp</span>
                   <span aria-hidden>→</span>
                 </a>
-                <p className="text-center text-xs text-slate-400">
-                  Validamos tu transferencia en menos de 15 minutos en horario hábil.
+                <p className="text-center text-xs text-balance text-slate-500">
+                  Validamos tu transferencia en menos de 15 minutos dentro de nuestro horario hábil:
+                  lunes y martes de 9:00 a. m. a 5:00 p. m. (hora centro). Si realizas tu pago en
+                  otro horario, envíanos tu comprobante por WhatsApp y activaremos tu cuenta en
+                  cuanto inicie el siguiente día hábil.
                 </p>
               </>
             )}

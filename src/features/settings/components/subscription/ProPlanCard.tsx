@@ -165,11 +165,12 @@ export function ProPlanCard({ subscription, onPayWithCard, onPayWithSpei }: ProP
                   />
                   {hasCard
                     ? "Pagos seguros con tarjeta o transferencia SPEI"
-                    : "Pago seguro por SPEI • Activación en menos de 15 min en horario hábil"}
+                    : "Pago seguro por SPEI • Activación en menos de 15 min en horario hábil (lunes y martes de 9:00 a. m. a 5:00 p. m.)"}
                 </p>
                 {hasSpei && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    Verás tu CLABE y referencia única al continuar
+                  <p className="mt-1 text-xs text-balance text-slate-500">
+                    Verás tu CLABE y referencia única al continuar. Si transfieres fuera de horario,
+                    activamos tu plan en la siguiente ventana hábil.
                   </p>
                 )}
               </div>
