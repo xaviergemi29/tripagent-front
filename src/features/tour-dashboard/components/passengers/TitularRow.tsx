@@ -15,6 +15,7 @@ import {
   copyMagicLink,
   FinancialStatusBadge,
   RegistrationStatusBadge,
+  ROW_ACTION_LABEL,
   ROW_ACTION_TONE,
   RowActionButton,
   SeatCell,
@@ -84,7 +85,12 @@ export function TitularRow({
         }}
       >
         {isGroup && (
-          <button className="rounded p-0.5 text-slate-400 transition hover:text-slate-700">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? "Ocultar acompañantes" : "Mostrar acompañantes"}
+            className="rounded p-0.5 text-slate-400 transition hover:text-slate-700"
+          >
             <ChevronDown
               className={`h-4 w-4 transition-transform duration-200 ${
                 isExpanded ? "rotate-0" : "-rotate-90"
@@ -125,7 +131,6 @@ export function TitularRow({
             seatLabel={titular.seatLabel}
             isAuditMode={isAuditMode}
             onAssign={() => onAssignSeatClick(titular.id)}
-            elevated
           />
         </td>
       )}
@@ -197,8 +202,7 @@ export function TitularRow({
           <div className="flex items-center justify-end gap-1.5">
             {hasPaid && onDownloadReceiptClick && (
               <RowActionButton
-                tooltip="Descargar Comprobante PDF"
-                ariaLabel="Descargar Comprobante PDF"
+                tooltip={ROW_ACTION_LABEL.statement}
                 guideTarget={TOUR_TARGET.DASHBOARD_ACTION_RECEIPT}
                 className={`h-9 w-9 rounded-lg border transition-colors ${ROW_ACTION_TONE.receipt}`}
                 onClick={(event) => {
@@ -206,7 +210,7 @@ export function TitularRow({
                   onDownloadReceiptClick(titular);
                 }}
               >
-                <FileDown className="h-4 w-4" />
+                <FileDown className="h-4 w-4" aria-hidden="true" />
               </RowActionButton>
             )}
             {!isAuditMode && canSendBookingWhatsApp(titular) && (
@@ -220,19 +224,17 @@ export function TitularRow({
             {/* Magic Link permanente (registro y estado de cuenta) */}
             {titular.magicToken && (
               <RowActionButton
-                tooltip="Copiar Magic Link del viajero"
-                ariaLabel="Copiar Magic Link"
+                tooltip={ROW_ACTION_LABEL.magicLink}
                 guideTarget={TOUR_TARGET.DASHBOARD_ACTION_MAGIC_LINK}
                 className={`h-9 w-9 rounded-lg border transition-colors ${ROW_ACTION_TONE.magicLink}`}
                 onClick={(event) => copyMagicLink(event, titular.magicToken)}
               >
-                <Link2 className="h-4 w-4" />
+                <Link2 className="h-4 w-4" aria-hidden="true" />
               </RowActionButton>
             )}
 
             <RowActionButton
-              tooltip="Registrar abonos y pagos"
-              ariaLabel="Registrar abonos y pagos"
+              tooltip={ROW_ACTION_LABEL.payments}
               guideTarget={TOUR_TARGET.DASHBOARD_ACTION_PAYMENTS}
               className={`h-9 w-9 rounded-lg border transition-colors ${ROW_ACTION_TONE.payments}`}
               onClick={(event) => {
@@ -240,13 +242,13 @@ export function TitularRow({
                 onRowClick(titular.id);
               }}
             >
-              <Wallet className="h-4 w-4" />
+              <Wallet className="h-4 w-4" aria-hidden="true" />
             </RowActionButton>
 
             {!isAuditMode && (
               <TransferMenu
                 label="Transferir titularidad"
-                triggerAriaLabel="Más acciones del titular"
+                triggerAriaLabel={ROW_ACTION_LABEL.bookingMenu}
                 guideTarget={TOUR_TARGET.DASHBOARD_ACTION_TRANSFER}
                 onSelect={onTransferClick}
                 onRemove={onRemoveClick}

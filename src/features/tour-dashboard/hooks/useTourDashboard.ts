@@ -122,12 +122,13 @@ export function useAddPassengerToBooking() {
       apiClient.post(`/bookings/${bookingId}/add-passenger`, { tourId }),
     onSuccess: (_data, { tourId }) => {
       invalidateBookingChange(queryClient, tourId);
-      toast.success("Acompañante agregado", {
-        description: "El saldo pendiente ha sido ajustado.",
+      // Se aparta un lugar vacío: los datos de la persona los llena el cliente en su Magic Link.
+      toast.success("Lugar apartado agregado", {
+        description: "Se ajustó el saldo pendiente de la reserva.",
       });
     },
     onError: (error: ApiError) => {
-      toast.error("Error al agregar pasajero", {
+      toast.error("No se pudo agregar el lugar", {
         description: error.message || "Verifica la disponibilidad de lugares.",
       });
     },
@@ -142,13 +143,13 @@ export function useRemovePendingSlot() {
       apiClient.delete(`/bookings/${bookingId}/pending-slots`),
     onSuccess: () => {
       invalidateBookingChange(queryClient);
-      toast.success("Cupo liberado", {
-        description: "El lugar ha regresado al inventario y el saldo se ajustó.",
+      toast.success("Lugar apartado liberado", {
+        description: "El lugar volvió a estar disponible y se ajustó el saldo de la reserva.",
       });
     },
     onError: (error: ApiError) => {
-      toast.error("Error al eliminar el acompañante", {
-        description: error.message || "No se pudo eliminar el acompañante",
+      toast.error("No se pudo liberar el lugar apartado", {
+        description: error.message || "Intenta de nuevo en unos momentos.",
       });
     },
   });

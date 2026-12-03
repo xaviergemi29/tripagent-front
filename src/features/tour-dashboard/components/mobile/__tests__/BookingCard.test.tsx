@@ -61,7 +61,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("BookingCard (celular): acciones", () => {
   it("descarga el estado de cuenta de la reserva", async () => {
     const h = renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Descargar Comprobante PDF" }));
+    await userEvent.click(screen.getByRole("button", { name: "Descargar estado de cuenta PDF" }));
     expect(h.onDownloadReceiptClick).toHaveBeenCalledWith(
       expect.objectContaining({ fullName: "Ana Torres" }),
     );
@@ -69,18 +69,18 @@ describe("BookingCard (celular): acciones", () => {
 
   it("sin abonos no ofrece el PDF (misma regla que escritorio)", () => {
     renderCard({}, titular({ paymentStatus: "PENDING", paidAmount: 0, balance: 1500 }));
-    expect(screen.queryByRole("button", { name: "Descargar Comprobante PDF" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Descargar estado de cuenta PDF" })).toBeNull();
   });
 
   it("copia el Magic Link del titular", async () => {
     renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Copiar Magic Link" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copiar Magic Link del viajero" }));
     expect(copy).toHaveBeenCalledWith(expect.stringContaining("/register?token=tok123"));
   });
 
   it("abre la transferencia de titularidad desde el ⋮", async () => {
     const h = renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Más acciones del titular" }));
+    await userEvent.click(screen.getByRole("button", { name: "Más opciones de la reserva" }));
     await userEvent.click(await screen.findByText("Transferir titularidad"));
     expect(h.onTransferPassengerClick).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333333",
@@ -99,7 +99,7 @@ describe("BookingCard (celular): acciones", () => {
 
   it("Modo Auditoría: sin transferencia ni acciones del grupo", () => {
     renderCard({ isAuditMode: true }, groupData());
-    expect(screen.queryByRole("button", { name: "Más acciones del titular" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Más opciones de la reserva" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Dar de baja/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Liberar lugar apartado" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Agregar lugar/ })).toBeNull();
@@ -146,7 +146,7 @@ describe("BookingCard (celular): acciones del grupo, como en escritorio", () => 
       "Luis Torres",
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Más acciones de Luis Torres" }));
+    await userEvent.click(screen.getByRole("button", { name: "Más opciones de Luis Torres" }));
     await userEvent.click(await screen.findByText("Transferir lugar"));
     expect(h.onTransferPassengerClick).toHaveBeenCalledWith(
       COMPANION.bookingId,
@@ -203,7 +203,7 @@ describe("BookingCard (celular): libro contable", () => {
     const onRemoveTitularClick = vi.fn();
     const data = titular();
     renderCard({ onRemoveTitularClick }, data);
-    await user.click(screen.getByRole("button", { name: "Más acciones del titular" }));
+    await user.click(screen.getByRole("button", { name: "Más opciones de la reserva" }));
     await user.click(await screen.findByRole("menuitem", { name: "Dar de baja" }));
     expect(onRemoveTitularClick).toHaveBeenCalledWith(data);
   });
@@ -323,5 +323,43 @@ describe("BookingCard (celular): Enviar por WhatsApp", () => {
     unmount();
     renderCard({}, titular({ bookingStatus: "CONFIRMED" }));
     expect(screen.queryByLabelText(/Enviar por WhatsApp/)).not.toBeInTheDocument();
+  });
+});
+
+describe("BookingCard (celular): homologación con escritorio", () => {
+  it("el registro se ve siempre, también en tours sin transporte", () => {
+    renderCard({ requiresSeats: false }, titular({ formStatus: "PENDING" }));
+    expect(screen.getByText("Registro pendiente")).toBeInTheDocument();
+    expect(screen.queryByText("Asiento")).not.toBeInTheDocument();
+  });
+
+  it("con transporte: asiento y registro completo", () => {
+    renderCard({ requiresSeats: true });
+    expect(screen.getByText("Asiento")).toBeInTheDocument();
+    expect(screen.getByText("Registro completo")).toBeInTheDocument();
+  });
+
+  it("sin emojis: llamar y WhatsApp son íconos con nombre accesible y 44 px", () => {
+    renderCard();
+    expect(document.body.textContent).not.toMatch(/📞|⚠️/u);
+    expect(screen.getByRole("link", { name: "Llamar a Ana Torres" })).toHaveClass("h-11", "w-11");
+    expect(screen.getByRole("link", { name: "Abrir WhatsApp con Ana Torres" })).toHaveClass("h-11");
+  });
+
+  it("las acciones del titular tienen nombre accesible y área táctil de 44 px", () => {
+    renderCard({}, titular({ paymentStatus: "PAID", paidAmount: 1500, balance: 0 }));
+    for (const name of [
+      "Descargar estado de cuenta PDF",
+      "Copiar Magic Link del viajero",
+      "Registrar abonos y pagos",
+      "Más opciones de la reserva",
+    ]) {
+      expect(screen.getByRole("button", { name })).toHaveClass("h-11", "w-11");
+    }
+  });
+
+  it("«Requiere anticipo» es informativo (neutro), distinto de la alerta de asiento sin anticipo", () => {
+    renderCard({ requiresSeats: true }, titular({ hasSeatRight: false, paidAmount: 0 }));
+    expect(screen.getByText("Requiere anticipo").parentElement).toHaveClass("bg-slate-50");
   });
 });

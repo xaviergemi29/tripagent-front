@@ -39,11 +39,11 @@ export const PAYMENT_STATUS_DICT: Record<BookingPaymentStatus, UIStateConfig> = 
 export const FORM_STATUS_DICT: Record<FormStatus, UIStateConfig> = {
   COMPLETED: {
     label: "Completo",
-    style: "text-emerald-600", // El dot 🟢 se renderiza en el componente
+    style: "text-emerald-600", // El punto verde se renderiza en el componente
   },
   PENDING: {
     label: "Pendiente",
-    style: "text-red-600", // El dot 🔴 se renderiza en el componente
+    style: "text-amber-700", // El punto ámbar (fijo) se renderiza en el componente
   },
 };
 

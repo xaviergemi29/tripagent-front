@@ -1,8 +1,16 @@
-import { Users, Banknote, BusFront } from "lucide-react";
+import { Users, Banknote, Armchair } from "lucide-react";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import { type Currency, DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
 import type { FinanceKpis } from "../../utils/finance-kpis.util";
+import { getOccupancyKpi, getSeatAssignmentKpi } from "../../utils/dashboard-kpis.util";
 import { FinanceKpiLines } from "../finance/FinanceKpiLines";
+import {
+  OccupancyBadge,
+  OccupancyBar,
+  OccupancyStatusLine,
+  SeatAssignmentStatus,
+  SeatAssignmentTotals,
+} from "../header/DashboardKpiStatus";
 
 interface MobileKpiCardsProps {
   metrics: {
@@ -13,58 +21,54 @@ interface MobileKpiCardsProps {
   finance: FinanceKpis;
   /** Moneda del tour: los importes se muestran en su divisa original. */
   currency?: Currency;
+  /** El tour usa asientos: sin transporte no se muestra el KPI de asignación de asientos. */
+  requiresSeats?: boolean;
 }
 
+/**
+ * KPI del Centro de Control en celular. Mismas reglas y textos que el escritorio
+ * (`TourDashboardHeader`): `getOccupancyKpi` y `getSeatAssignmentKpi`.
+ */
 export function MobileKpiCards({
   metrics,
   finance,
   currency = DEFAULT_CURRENCY,
+  requiresSeats = true,
 }: MobileKpiCardsProps) {
-  const { occupancy, logistics } = metrics;
-  const occupancyPercentage =
-    occupancy.max > 0 ? Math.round((occupancy.current / occupancy.max) * 100) : 0;
-  const availableSeats = occupancy.max - occupancy.current;
+  const occupancy = getOccupancyKpi(metrics.occupancy);
+  const seats = getSeatAssignmentKpi(metrics.logistics);
 
   return (
     <div className="flex flex-col gap-3">
-      {/* 1. Ocupación & Cupos */}
+      {/* 1. Ocupación & cupos */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-2 flex items-center gap-2">
           <div className="rounded-full bg-slate-100 p-1.5 text-slate-600">
-            <Users className="h-4 w-4" />
+            <Users className="h-4 w-4" aria-hidden="true" />
           </div>
-          <span className="text-xs font-bold tracking-wider text-slate-500">OCUPACIÓN & CUPOS</span>
+          <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            Ocupación & cupos
+          </span>
         </div>
         <div className="mb-2 flex items-baseline gap-2">
           <span className="text-2xl font-black text-slate-900">
-            {occupancy.current} / {occupancy.max}
+            {occupancy.occupiedSeats} / {occupancy.sellableCapacity}
           </span>
-          <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">
-            {occupancyPercentage}%
-          </span>
+          <OccupancyBadge kpi={occupancy} />
         </div>
-        <div className="mb-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-indigo-600"
-            style={{ width: `${occupancyPercentage}%` }}
-          />
-        </div>
-        <p className="text-xs font-medium text-slate-500">
-          {availableSeats} lugares libres para vender
-        </p>
+        <OccupancyBar kpi={occupancy} className="mb-1.5" />
+        <OccupancyStatusLine kpi={occupancy} />
       </div>
 
-      {/* 2. Finanzas & Cobranza */}
+      {/* 2. Finanzas & cobranza */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="rounded-full bg-slate-100 p-1.5 text-slate-600">
-              <Banknote className="h-4 w-4" />
-            </div>
-            <span className="text-xs font-bold tracking-wider text-slate-500">
-              FINANZAS & COBRANZA
-            </span>
+        <div className="mb-2 flex items-center gap-2">
+          <div className="rounded-full bg-slate-100 p-1.5 text-slate-600">
+            <Banknote className="h-4 w-4" aria-hidden="true" />
           </div>
+          <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+            Finanzas & cobranza
+          </span>
         </div>
         <div className="mb-2">
           <span className="text-2xl font-black text-slate-900">
@@ -75,30 +79,29 @@ export function MobileKpiCards({
         <FinanceKpiLines finance={finance} currency={currency} />
       </div>
 
-      {/* 3. Logística de Asientos */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-2 flex items-center gap-2">
-          <div className="rounded-full bg-slate-100 p-1.5 text-slate-600">
-            <BusFront className="h-4 w-4" />
+      {/* 3. Asignación de asientos (solo tours con transporte) */}
+      {requiresSeats && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="mb-2 flex items-center gap-2">
+            <div className="rounded-full bg-slate-100 p-1.5 text-slate-600">
+              <Armchair className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+              Asignación de asientos
+            </span>
           </div>
-          <span className="text-xs font-bold tracking-wider text-slate-500">
-            LOGÍSTICA DE ASIENTOS
-          </span>
-        </div>
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-2xl font-black text-slate-900">
-            {logistics.unassigned} Sin Asiento
-          </span>
-        </div>
-        {logistics.unassigned > 0 && (
-          <div className="mb-2 inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-            ⚠️ Faltan {logistics.unassigned} por asignar
+          <div className="mb-1 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">{seats.pending}</span>
+            <span className="text-sm font-semibold text-slate-500">Sin asiento</span>
           </div>
-        )}
-        <p className="text-xs font-medium text-slate-500">
-          Asignados: {logistics.assigned} de {logistics.total} pasajeros
-        </p>
-      </div>
+          <div className="mb-2">
+            <SeatAssignmentStatus kpi={seats} />
+          </div>
+          <p className="text-xs font-medium text-slate-500">
+            <SeatAssignmentTotals kpi={seats} />
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import { CornerDownRight, Trash2, UserPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { SeatCell } from "./traveler-row-cells";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { FORM_STATUS } from "@/shared/constants/domain.constants";
+import {
+  RegistrationStatusBadge,
+  ROW_ACTION_LABEL,
+  RowActionButton,
+  SeatCell,
+} from "./traveler-row-cells";
 
 interface PendingSlotRowProps {
   /** Número del lugar dentro del grupo ("Lugar reservado #3"). */
@@ -51,27 +57,24 @@ export function PendingSlotRow({
       <td className="px-6 py-3 text-xs text-slate-400">—</td>
       <td className="px-6 py-3 text-xs text-slate-400">—</td>
       <td className="px-6 py-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-          Pendiente
-        </span>
+        <RegistrationStatusBadge status={FORM_STATUS.PENDING} />
       </td>
       <td className="px-6 py-3 text-xs text-slate-400 italic">Cubierto por titular</td>
       <td className="flex items-center justify-end gap-2 px-6 py-3 text-right">
         {!isAuditMode && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 rounded-lg border border-slate-200/80 text-slate-400 shadow-xs transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-            disabled={isRemoving}
-            onClick={(event) => {
-              event.stopPropagation();
-              onRemove();
-            }}
-            title="Liberar lugar apartado"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <TooltipProvider delayDuration={150}>
+            <RowActionButton
+              tooltip={ROW_ACTION_LABEL.releaseSlot}
+              disabled={isRemoving}
+              className="h-9 w-9 rounded-lg border border-slate-200/80 text-slate-400 shadow-xs transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemove();
+              }}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </RowActionButton>
+          </TooltipProvider>
         )}
       </td>
     </tr>

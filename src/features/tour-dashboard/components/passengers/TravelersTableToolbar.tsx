@@ -7,6 +7,13 @@ import type {
   RegistrationFilter,
   SeatFilter,
 } from "@/features/tour-dashboard/components/passengers/DashboardTravelerTable";
+import {
+  DASHBOARD_FILTER_LABELS,
+  PAYMENT_FILTER_OPTIONS,
+  REGISTRATION_FILTER_OPTIONS,
+  SEAT_FILTER_OPTIONS,
+  type DashboardFilterOption,
+} from "@/features/tour-dashboard/constants/dashboard-filters";
 
 interface TravelersTableToolbarProps {
   searchQuery: string;
@@ -17,8 +24,41 @@ interface TravelersTableToolbarProps {
   onFormFilterChange: (val: RegistrationFilter | string) => void;
   seatFilter: SeatFilter | string;
   onSeatFilterChange: (val: SeatFilter | string) => void;
+  /** El tour usa asientos: sin transporte no se ofrece el filtro de asientos. */
+  requiresSeats?: boolean;
 }
 
+const SELECT_CLASS =
+  "h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none";
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly DashboardFilterOption<string>[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      className={SELECT_CLASS}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Filtros de la lista de pasajeros (escritorio). Opciones en `constants/dashboard-filters`. */
 export function TravelersTableToolbar({
   searchQuery,
   onSearchChange,
@@ -28,14 +68,15 @@ export function TravelersTableToolbar({
   onFormFilterChange,
   seatFilter,
   onSeatFilterChange,
+  requiresSeats = true,
 }: TravelersTableToolbarProps) {
   return (
     <div className="flex flex-col items-start justify-between gap-4 rounded-xl border bg-white p-4 shadow-sm xl:flex-row xl:items-center">
-      {/* SECCIÓN DE FILTROS */}
       <div className="flex w-full flex-wrap gap-3 xl:w-auto">
         <div className="relative w-full sm:w-64">
-          <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
           <Input
+            aria-label={DASHBOARD_FILTER_LABELS.search}
             placeholder="Buscar viajero o teléfono..."
             className="pl-9"
             value={searchQuery}
@@ -43,38 +84,26 @@ export function TravelersTableToolbar({
           />
         </div>
 
-        <select
-          className="h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+        <FilterSelect
+          label={DASHBOARD_FILTER_LABELS.payment}
           value={paymentFilter}
-          onChange={(e) => onPaymentFilterChange(e.target.value)}
-        >
-          <option value="ALL">Pagos: Todos</option>
-          <option value="UNPAID">Sin Pago</option>
-          <option value="PARTIAL">Abono Parcial</option>
-          <option value="PAID">Liquidados</option>
-          {/* Reservas canceladas por el cliente: solo consulta y anular abonos (2026-11-17). */}
-          <option value="CANCELLED">Canceladas</option>
-        </select>
-
-        <select
-          className="h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          options={PAYMENT_FILTER_OPTIONS}
+          onChange={onPaymentFilterChange}
+        />
+        <FilterSelect
+          label={DASHBOARD_FILTER_LABELS.registration}
           value={formFilter}
-          onChange={(e) => onFormFilterChange(e.target.value)}
-        >
-          <option value="ALL">Formularios: Todos</option>
-          <option value="PENDING">Pendientes (Alerta)</option>
-          <option value="COMPLETED">Completos</option>
-        </select>
-
-        <select
-          className="h-10 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-          value={seatFilter}
-          onChange={(e) => onSeatFilterChange(e.target.value)}
-        >
-          <option value="ALL">Asientos: Todos</option>
-          <option value="UNASSIGNED">Sin Asignar</option>
-          <option value="ASSIGNED">Asignados</option>
-        </select>
+          options={REGISTRATION_FILTER_OPTIONS}
+          onChange={onFormFilterChange}
+        />
+        {requiresSeats && (
+          <FilterSelect
+            label={DASHBOARD_FILTER_LABELS.seat}
+            value={seatFilter}
+            options={SEAT_FILTER_OPTIONS}
+            onChange={onSeatFilterChange}
+          />
+        )}
       </div>
     </div>
   );

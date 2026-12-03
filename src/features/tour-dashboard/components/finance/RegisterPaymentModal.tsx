@@ -16,7 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useCreatePayment } from "@/features/tour-dashboard/hooks/usePayments";
-import { Calculator, Check, Pencil, RotateCcw, X } from "lucide-react";
+import { Calculator, Check, Lock, Pencil, RotateCcw, X } from "lucide-react";
 import {
   buildPaymentFormSchema,
   type CreatePaymentInput,
@@ -29,6 +29,10 @@ import {
 import { formatCurrency } from "@/shared/utils/currency.util";
 import type { Currency, PaymentMethod } from "@/shared/constants/domain.constants";
 import { CURRENCY, PAYMENT_METHOD, PAYMENT_TYPE } from "@/shared/constants/domain.constants";
+import {
+  getPaymentBlockReason,
+  PAYMENT_BLOCK_MESSAGE,
+} from "@/features/tour-dashboard/utils/payment-access.util";
 
 interface RegisterPaymentModalProps {
   isOpen: boolean;
@@ -42,6 +46,13 @@ interface RegisterPaymentModalProps {
   mode?: typeof PAYMENT_TYPE.PAYMENT | typeof PAYMENT_TYPE.REFUND;
   /** Titular de la reserva: subtítulo del modal en tours USD. */
   holderName?: string;
+  /*
+   * Guardia de abonos (solo modo abono): si la cuenta no escribe, el tour cerró o la reserva está
+   * cancelada, el guardado se deshabilita y se explica el motivo (la API respondería 402 o 409).
+   */
+  canWrite?: boolean;
+  isTourClosed?: boolean;
+  isBookingCancelled?: boolean;
 }
 
 export function RegisterPaymentModal({ isOpen, onClose, ...formProps }: RegisterPaymentModalProps) {
@@ -63,8 +74,14 @@ function RegisterPaymentForm({
   correctionData,
   mode = PAYMENT_TYPE.PAYMENT,
   holderName,
+  canWrite = true,
+  isTourClosed = false,
+  isBookingCancelled = false,
 }: Omit<RegisterPaymentModalProps, "isOpen">) {
   const isRefund = mode === PAYMENT_TYPE.REFUND;
+  const paymentBlock = isRefund
+    ? null
+    : getPaymentBlockReason({ canWrite, isTourClosed, isBookingCancelled });
   const { mutate: createPayment, isPending } = useCreatePayment(tourId);
   const isUSD = tourCurrency === CURRENCY.USD;
 
@@ -115,6 +132,7 @@ function RegisterPaymentForm({
       : null;
 
   const onSubmit = (formData: PaymentFormInput): void => {
+    if (paymentBlock) return;
     // Un reembolso nunca supera el saldo a reembolsar (la API también lo valida).
     if (isRefund && formData.amount > balance) {
       form.setError("amount", {
@@ -561,6 +579,16 @@ function RegisterPaymentForm({
         />
       </form>
 
+      {paymentBlock && (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"
+        >
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+          {PAYMENT_BLOCK_MESSAGE[paymentBlock]}
+        </p>
+      )}
+
       <DialogFooter className="gap-2 border-t border-slate-100 pt-3 sm:gap-0">
         <Button variant="outline" onClick={onClose} disabled={isPending} className="text-xs">
           Cancelar
@@ -569,7 +597,12 @@ function RegisterPaymentForm({
           type="submit"
           form="payment-form"
           disabled={
-            isPending || isSubmitting || !isValid || Boolean(limitError) || (isUSD && !canSubmitUSD)
+            Boolean(paymentBlock) ||
+            isPending ||
+            isSubmitting ||
+            !isValid ||
+            Boolean(limitError) ||
+            (isUSD && !canSubmitUSD)
           }
           className={`inline-flex min-w-[140px] items-center justify-center gap-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98] ${
             isRefund ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"

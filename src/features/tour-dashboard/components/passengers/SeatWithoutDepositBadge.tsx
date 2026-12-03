@@ -24,7 +24,9 @@ export function SeatWithoutDepositBadge({
     <span
       title={WARNING_TEXT}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800",
+        // Alerta (no un estado informativo): borde destacado y fondo ámbar, a diferencia de
+        // "Requiere anticipo" (`RequiresDepositBadge`, neutro).
+        "inline-flex items-center gap-1.5 rounded-full border-2 border-amber-400 bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-900",
         className,
       )}
     >

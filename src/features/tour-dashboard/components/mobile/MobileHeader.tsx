@@ -1,7 +1,8 @@
-import { ClipboardCheck, UserPlus } from "lucide-react";
+import { ClipboardCheck, Info, UserPlus } from "lucide-react";
 import { TourDateRange } from "../header/TourDateRange";
 import { TourActionsMenu } from "../header/TourActionsMenu";
 import { GuidedTourButton } from "@/features/onboarding/components/GuidedTourButton";
+import { ACTIVE_STAFF_SHARE_LABEL } from "../header/TourDashboardHeader";
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 
 interface MobileHeaderProps {
@@ -59,11 +60,11 @@ export function MobileHeader({
             <button
               onClick={onEnrollTraveler}
               disabled={isEnrollmentFull}
-              aria-label="Inscribir viajero"
+              aria-describedby={isEnrollmentFull ? "mobile-enrollment-full-hint" : undefined}
               data-tour={TOUR_TARGET.DASHBOARD_ENROLL_TRAVELER}
               className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-semibold whitespace-nowrap text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <UserPlus className="h-4 w-4" />
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
               Inscribir viajero
             </button>
           )}
@@ -73,12 +74,12 @@ export function MobileHeader({
               data-tour={TOUR_TARGET.DASHBOARD_STAFF_SHARE}
               className="relative flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 font-semibold text-indigo-700 transition-all hover:bg-indigo-100 active:scale-95"
             >
-              <ClipboardCheck className="h-4 w-4" />
+              <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
               Lista abordaje
               {hasActiveStaffShare && (
                 <span
                   role="img"
-                  aria-label="Enlace vigente"
+                  aria-label={ACTIVE_STAFF_SHARE_LABEL}
                   className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-500"
                 />
               )}
@@ -89,6 +90,16 @@ export function MobileHeader({
             className="h-11 w-11 shrink-0 rounded-xl p-0"
           />
         </div>
+      )}
+      {/* En celular no hay tooltip: el motivo del botón deshabilitado queda a la vista. */}
+      {onEnrollTraveler && isEnrollmentFull && (
+        <p
+          id="mobile-enrollment-full-hint"
+          className="flex items-center gap-1.5 text-xs font-medium text-slate-500"
+        >
+          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Sin lugares disponibles
+        </p>
       )}
     </div>
   );

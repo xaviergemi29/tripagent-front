@@ -228,6 +228,10 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   );
   const filteredTravelers = selectDashboardGroups(tour, filters);
   const isListReadOnly = isAuditMode || isCancelledView;
+  // Motivo de solo consulta del estado de cuenta (Drawer): tour FINALIZADO o CANCELADO.
+  const isTourClosedForPayments =
+    tour?.temporalStatus === TOUR_TEMPORAL_STATUS.FINISHED ||
+    tour?.temporalStatus === TOUR_TEMPORAL_STATUS.CANCELLED;
 
   // Falló sin datos: motivo + Reintentar (antes el mensaje técnico sin forma de recuperarse). Un 404
   // (tour inexistente o de otra agencia) no se reintenta. Si falla una recarga con datos en caché,
@@ -329,6 +333,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           metrics={tour.metrics}
           finance={finance}
           logistics={tour.metrics.logistics}
+          requiresSeats={requiresSeats}
           onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
           isEnrollmentFull={freeSeatsCount <= 0}
           onCancelTour={openCancelTour}
@@ -365,6 +370,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                     onFormFilterChange={setFormFilter}
                     seatFilter={filters.seatFilter}
                     onSeatFilterChange={setSeatFilter}
+                    requiresSeats={requiresSeats}
                   />
                 </div>
 
@@ -446,7 +452,12 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         {tour.cancellation && <CancelledTourBanner cancellation={tour.cancellation} />}
 
         <div data-tour={TOUR_TARGET.DASHBOARD_KPIS}>
-          <MobileKpiCards metrics={tour.metrics} finance={finance} currency={tour.currency} />
+          <MobileKpiCards
+            metrics={tour.metrics}
+            finance={finance}
+            currency={tour.currency}
+            requiresSeats={requiresSeats}
+          />
         </div>
 
         <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
@@ -484,6 +495,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                 onFormFilterChange={setFormFilter}
                 seatFilter={filters.seatFilter}
                 onSeatFilterChange={setSeatFilter}
+                requiresSeats={requiresSeats}
               />
             </div>
 
@@ -501,6 +513,10 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                 onRowClick={(id) => setSelectedTravelerId(id)}
                 highlightedBookingId={highlightedBookingId}
                 syncingBookingIds={syncingBookingIds}
+                isCancelledView={isCancelledView}
+                activeCount={tour.travelers.length}
+                cancelledCount={tour.cancelledTravelers?.length ?? 0}
+                onClearFilters={clearFilters}
               />
             </div>
           </div>
@@ -533,6 +549,8 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         // capturado (corte de caja). En Modo Auditoría (tour finalizado o cancelado), nada.
         isAuditMode={isListReadOnly}
         canVoidPayments={!isAuditMode}
+        canWrite={canWrite}
+        isTourClosed={isTourClosedForPayments}
       />
 
       <DirectEnrollmentModal

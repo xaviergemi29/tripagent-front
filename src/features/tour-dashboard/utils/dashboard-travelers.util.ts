@@ -205,3 +205,39 @@ export function findDashboardTraveler(
   }
   return null;
 }
+
+export interface TravelerListEmptyState {
+  message: string;
+  /** Ofrecer "Limpiar filtros" (hay reservas, pero los filtros las ocultan). */
+  canClearFilters: boolean;
+}
+
+/**
+ * Estado vacío de la lista de reservas (escritorio y celular), o `null` si hay grupos visibles:
+ * - sin reservas activas (y sin el filtro "Canceladas"): aún no hay viajeros;
+ * - "Canceladas" sin reservas canceladas por el cliente;
+ * - los filtros no dejan ninguna.
+ */
+export function getTravelerListEmptyState({
+  isCancelledView,
+  activeCount,
+  cancelledCount,
+  visibleCount,
+}: {
+  isCancelledView: boolean;
+  activeCount: number;
+  cancelledCount: number;
+  visibleCount: number;
+}): TravelerListEmptyState | null {
+  if (visibleCount > 0) return null;
+  if (!isCancelledView && activeCount === 0) {
+    return { message: "Aún no hay viajeros registrados en este tour.", canClearFilters: false };
+  }
+  if (isCancelledView && cancelledCount === 0) {
+    return {
+      message: "No hay reservas canceladas por el cliente en este tour.",
+      canClearFilters: true,
+    };
+  }
+  return { message: "No se encontraron viajeros con los filtros actuales.", canClearFilters: true };
+}

@@ -11,6 +11,7 @@ import { downloadOperatorStatement } from "@/features/tour-dashboard/utils/state
 import { type Currency } from "@/shared/constants/domain.constants";
 
 import {
+  getTravelerListEmptyState,
   isCancelledFilter,
   selectDashboardGroups,
   type PaymentFilter,
@@ -86,6 +87,13 @@ export function DashboardTravelerTable({
   const filters = { searchQuery, paymentFilter, formFilter, seatFilter };
   const isCancelledView = isCancelledFilter(filters);
   const filteredTravelers = selectDashboardGroups({ travelers, cancelledTravelers }, filters);
+  // Mismo estado vacío que el celular (`MobilePassengersList`).
+  const emptyState = getTravelerListEmptyState({
+    isCancelledView,
+    activeCount: travelers?.length ?? 0,
+    cancelledCount: cancelledTravelers.length,
+    visibleCount: filteredTravelers.length,
+  });
 
   // Misma generación que la tarjeta del celular (`downloadOperatorStatement`).
   const handleDownloadReceipt = (titularData: TitularRowOutput): Promise<void> =>
@@ -112,7 +120,7 @@ export function DashboardTravelerTable({
                 <th className="px-6 py-4">Abordaje</th>
                 <th className="px-6 py-4">Contacto</th>
                 <th className="px-6 py-4">Registro</th>
-                <th className="px-6 py-4 whitespace-nowrap">Estado Financiero</th>
+                <th className="px-6 py-4 whitespace-nowrap">Estado financiero</th>
                 <th className="px-6 py-4 text-right">Acciones</th>
               </tr>
             </thead>
@@ -144,16 +152,12 @@ export function DashboardTravelerTable({
                 />
               ))}
 
-              {filteredTravelers.length === 0 && (isCancelledView || travelers?.length > 0) && (
+              {emptyState && (
                 <tr>
                   <td colSpan={requiresSeats ? 8 : 7} className="px-6 py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-slate-500">
-                      <p className="text-sm font-medium">
-                        {isCancelledView && cancelledTravelers.length === 0
-                          ? "No hay reservas canceladas por el cliente en este tour."
-                          : "No se encontraron viajeros con los filtros actuales."}
-                      </p>
-                      {onClearFilters && (
+                      <p className="text-sm font-medium">{emptyState.message}</p>
+                      {emptyState.canClearFilters && onClearFilters && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -164,17 +168,6 @@ export function DashboardTravelerTable({
                         </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
-              )}
-
-              {!isCancelledView && travelers?.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={requiresSeats ? 8 : 7}
-                    className="px-6 py-12 text-center text-slate-500"
-                  >
-                    Aún no hay viajeros registrados en este tour.
                   </td>
                 </tr>
               )}

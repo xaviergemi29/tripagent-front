@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { X, User, AlertTriangle, RotateCcw } from "lucide-react";
+import { X, User, AlertTriangle, RotateCcw, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useCancelFullBooking,
@@ -32,6 +32,11 @@ import {
   PAYMENT_TYPE,
 } from "@/shared/constants/domain.constants";
 import { formatPhoneForDisplay } from "@/shared/utils/phone.util";
+import {
+  getPaymentBlockReason,
+  PAYMENT_BLOCK_MESSAGE,
+  PAYMENT_BLOCK_REASON,
+} from "@/features/tour-dashboard/utils/payment-access.util";
 
 interface TravelerDetailDrawerProps {
   tourId: string;
@@ -45,6 +50,10 @@ interface TravelerDetailDrawerProps {
    * cliente se abre en solo lectura con estas correcciones habilitadas (corte de caja).
    */
   canVoidPayments?: boolean;
+  /** La cuenta puede escribir (fuera de Modo Solo Lectura por suscripción). */
+  canWrite?: boolean;
+  /** Tour FINALIZADO o CANCELADO: el estado de cuenta es de solo consulta. */
+  isTourClosed?: boolean;
   onClose: () => void;
 }
 
@@ -54,6 +63,8 @@ export function TravelerDetailDrawer({
   isOpen,
   isAuditMode,
   canVoidPayments = !isAuditMode,
+  canWrite = true,
+  isTourClosed = false,
   tourCurrency,
   onClose,
 }: TravelerDetailDrawerProps) {
@@ -90,6 +101,23 @@ export function TravelerDetailDrawer({
   const netPaid = ledger?.netPaid ?? titular?.paidAmount ?? 0;
   const ledgerBalance = ledger?.balance ?? (titular ? titular.balance - titularSurplus : 0);
   const chargesTotal = ledger?.chargesTotal ?? titular?.retainedPenaltyTotal ?? 0;
+
+  // Abonos nuevos: solo con la cuenta operando, el tour abierto y la reserva vigente (la API
+  // respondería 402 o 409). Un Drawer en Modo Auditoría de una reserva activa = tour cerrado.
+  const paymentBlock = getPaymentBlockReason({
+    canWrite,
+    isTourClosed: isTourClosed || (Boolean(isAuditMode) && !isCancelledBooking),
+    isBookingCancelled: isCancelledBooking,
+  });
+  const hasPendingBalance = (titular?.balance ?? 0) > 0;
+  const canRegisterPayment = titular !== null && !paymentBlock && hasPendingBalance;
+  // Aviso de solo consulta: reserva vigente con saldo, pero el tour cerró o la cuenta no escribe.
+  const readOnlyNotice =
+    hasPendingBalance && paymentBlock && paymentBlock !== PAYMENT_BLOCK_REASON.BOOKING_CANCELLED
+      ? PAYMENT_BLOCK_MESSAGE[paymentBlock]
+      : null;
+  const canRefund = canVoidPayments && canWrite;
+  const canCancelBooking = !isAuditMode && canWrite && isTitular && !isCancelledBooking;
 
   const handleVoidOnly = (): void => {
     if (!paymentToVoid) return;
@@ -230,24 +258,38 @@ export function TravelerDetailDrawer({
                         Lo pagado supera el total de la reserva.
                       </p>
                     </div>
-                    {canVoidPayments && (
+                    {canRefund && (
                       <Button
                         className="h-11 w-full bg-sky-700 font-bold text-white hover:bg-sky-800"
                         onClick={() => setOpenRefundModal(true)}
                       >
-                        <RotateCcw className="mr-2 h-4 w-4" /> Registrar Devolución
+                        <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Registrar
+                        devolución
                       </Button>
                     )}
                   </div>
                 )}
 
-                {titular.balance > 0 && (
+                {canRegisterPayment && (
                   <Button
                     className="h-12 w-full bg-emerald-600 text-base font-bold text-white shadow-sm hover:bg-emerald-700"
                     onClick={() => setOpenPaymentModal(true)}
                   >
-                    + Registrar Abono
+                    + Registrar abono
                   </Button>
+                )}
+
+                {readOnlyNotice && (
+                  <p
+                    role="note"
+                    className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600"
+                  >
+                    <Lock
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    {readOnlyNotice}
+                  </p>
                 )}
 
                 <div className="space-y-2 pt-2">
@@ -267,7 +309,7 @@ export function TravelerDetailDrawer({
             )}
 
             {/* ZONA CRÍTICA */}
-            {!isAuditMode && isTitular && !isCancelledBooking && (
+            {canCancelBooking && (
               <div className="pt-8">
                 <hr className="mb-8 border-slate-200" />
                 <section className="space-y-4">
@@ -279,7 +321,7 @@ export function TravelerDetailDrawer({
                     className="w-full border-red-200 font-medium text-red-600 hover:bg-red-50 hover:text-red-700"
                     onClick={() => setIsCancelOpen(true)}
                   >
-                    Cancelar Reserva Completa (Todos)
+                    Cancelar reserva completa
                   </Button>
                 </section>
               </div>
@@ -301,6 +343,9 @@ export function TravelerDetailDrawer({
           balance={titular.balance}
           correctionData={correctionData}
           holderName={titular.fullName}
+          canWrite={canWrite}
+          isTourClosed={isTourClosed || (Boolean(isAuditMode) && !isCancelledBooking)}
+          isBookingCancelled={isCancelledBooking}
         />
       )}
 

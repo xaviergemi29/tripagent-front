@@ -129,7 +129,8 @@ export const TOURS_GUIDED_TOUR: GuidedTourDefinition = {
 export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
   id: "tour-dashboard",
   // v3 (2026-11-23): hospedaje, "Enviar por WhatsApp" y enlace de staff.
-  version: 4,
+  // v5 (2026-12-03): "Estado de cuenta PDF" y "Más opciones de la reserva".
+  version: 5,
   steps: [
     {
       title: "Centro de Control",
@@ -179,7 +180,7 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.DASHBOARD_ACTION_RECEIPT,
       title: "Estado de cuenta PDF",
       description:
-        "Se activa en cuanto la reserva tiene abonos: descarga el comprobante con tu marca, pasajeros y pagos registrados.",
+        "Se activa en cuanto la reserva tiene abonos: descarga el estado de cuenta con tu marca, pasajeros y pagos registrados.",
       side: "left",
       align: "center",
     },
@@ -209,9 +210,9 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
     },
     {
       target: TOUR_TARGET.DASHBOARD_ACTION_TRANSFER,
-      title: "Más acciones",
+      title: "Más opciones de la reserva",
       description:
-        "Usa «Transferir titularidad» para ceder la reserva. Al desplegar el grupo puedes dar de baja pasajeros, transferir lugares o liberar apartados pendientes.",
+        "Usa «Transferir titularidad» para ceder la reserva o «Dar de baja» para retirar al titular. Al desplegar el grupo puedes dar de baja pasajeros, transferir lugares o liberar lugares apartados.",
       side: "left",
       align: "center",
     },

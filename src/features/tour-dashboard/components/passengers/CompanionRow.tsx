@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import {
   RegistrationStatusBadge,
+  ROW_ACTION_LABEL,
   ROW_ACTION_TONE,
   RowActionButton,
   SeatCell,
@@ -81,21 +82,20 @@ export function CompanionRow({
           <div className="flex items-center justify-end gap-1.5">
             {!isAuditMode && (
               <RowActionButton
-                tooltip="Dar de baja pasajero"
-                title="Dar de baja pasajero"
+                tooltip={ROW_ACTION_LABEL.removeCompanion}
                 className={`h-9 w-9 rounded-lg border transition-colors ${ROW_ACTION_TONE.remove}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onRemoveClick();
                 }}
               >
-                <UserMinus className="h-4 w-4" />
+                <UserMinus className="h-4 w-4" aria-hidden="true" />
               </RowActionButton>
             )}
             {!isAuditMode && (
               <TransferMenu
                 label="Transferir lugar"
-                triggerAriaLabel="Más acciones del acompañante"
+                triggerAriaLabel={ROW_ACTION_LABEL.companionMenu}
                 onSelect={onTransferClick}
               />
             )}

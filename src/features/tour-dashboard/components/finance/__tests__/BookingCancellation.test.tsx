@@ -179,13 +179,13 @@ describe("Drawer financiero: libro contable de la reserva", () => {
     const user = userEvent.setup();
     const { unmount } = renderDrawer();
     expect(screen.getByRole("note")).toHaveTextContent("A devolver al titular$50.00 MXN");
-    await user.click(screen.getByRole("button", { name: /Registrar Devolución/ }));
+    await user.click(screen.getByRole("button", { name: /Registrar devolución/ }));
     expect(await screen.findByText("Registrar Reembolso")).toBeInTheDocument();
     unmount();
 
     renderDrawer({ isAuditMode: true });
     expect(screen.getByRole("note")).toHaveTextContent("$50.00 MXN");
-    expect(screen.queryByRole("button", { name: /Registrar Devolución/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Registrar devolución/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Anular cargo" })).not.toBeInTheDocument();
   });
 });
@@ -210,7 +210,7 @@ describe("Cancelar la reserva completa (modal de resolución)", () => {
         },
       }),
     });
-    await user.click(screen.getByRole("button", { name: "Cancelar Reserva Completa (Todos)" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar reserva completa" }));
     const dialog = await screen.findByRole("dialog");
     // Al cancelar todo no se ofrece "Transferir saldo a la reserva".
     expect(
@@ -250,7 +250,7 @@ describe("Cancelar la reserva completa (modal de resolución)", () => {
         },
       }),
     });
-    await user.click(screen.getByRole("button", { name: "Cancelar Reserva Completa (Todos)" }));
+    await user.click(screen.getByRole("button", { name: "Cancelar reserva completa" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/No hay dinero disponible/)).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/Retención/)).not.toBeInTheDocument();

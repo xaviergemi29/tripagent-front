@@ -260,12 +260,71 @@ describe("TourDashboardView", () => {
   it("los filtros son un solo estado para escritorio y celular", async () => {
     const user = userEvent.setup();
     renderView();
-    expect(screen.getByText("Mostrando 2 reservas principales")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 2 reservas")).toBeInTheDocument();
 
     // Se escribe en el buscador de escritorio; la lista del celular también se filtra.
     const [desktopSearch] = screen.getAllByPlaceholderText("Buscar viajero o teléfono...");
     await user.type(desktopSearch!, "beto");
-    expect(screen.getByText("Mostrando 1 reservas principales")).toBeInTheDocument();
+    // Concordancia: una sola reserva en singular.
+    expect(screen.getByText("Mostrando 1 reserva")).toBeInTheDocument();
+  });
+
+  it("filtros homologados: mismas opciones y orden en escritorio y celular", () => {
+    renderView();
+    const optionTexts = (select: HTMLElement) =>
+      Array.from(select.querySelectorAll("option")).map((option) => option.textContent);
+    const paymentSelects = screen.getAllByRole("combobox", { name: "Filtrar por pago" });
+    const registrationSelects = screen.getAllByRole("combobox", { name: "Filtrar por registro" });
+    expect(paymentSelects).toHaveLength(2);
+    expect(optionTexts(paymentSelects[0]!)).toEqual([
+      "Pagos: Todos",
+      "Sin pago",
+      "Abono parcial",
+      "Liquidados",
+      "Canceladas",
+    ]);
+    expect(optionTexts(paymentSelects[1]!)).toEqual(optionTexts(paymentSelects[0]!));
+    expect(optionTexts(registrationSelects[0]!)).toEqual([
+      "Registro: Todos",
+      "Pendientes",
+      "Completos",
+    ]);
+    expect(optionTexts(registrationSelects[1]!)).toEqual(optionTexts(registrationSelects[0]!));
+    // Tour sin transporte: no hay filtro de asientos ni KPI de asignación de asientos.
+    expect(screen.queryByRole("combobox", { name: "Filtrar por asiento" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Asignación de asientos")).not.toBeInTheDocument();
+  });
+
+  it("con transporte: filtro de asientos en ambas vistas", () => {
+    dashboardQuery.mockReturnValue({
+      data: dashboard({ requiresSeats: true }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+      isFetching: false,
+    });
+    renderView();
+    const seatSelects = screen.getAllByRole("combobox", { name: "Filtrar por asiento" });
+    expect(seatSelects).toHaveLength(2);
+    expect(
+      Array.from(seatSelects[1]!.querySelectorAll("option")).map((o) => o.textContent),
+    ).toEqual(["Asientos: Todos", "Sin asignar", "Asignados"]);
+  });
+
+  it("celular sin resultados: «Limpiar filtros» (44 px) restaura la lista", async () => {
+    const user = userEvent.setup();
+    renderView();
+    const [, mobileSearch] = screen.getAllByRole("textbox", { name: "Buscar viajero o teléfono" });
+    await user.type(mobileSearch!, "zzz");
+    expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument();
+
+    const clearButtons = screen.getAllByRole("button", { name: "Limpiar filtros" });
+    expect(clearButtons).toHaveLength(2); // escritorio y celular, mismo estado
+    const mobileClear = clearButtons[1]!;
+    expect(mobileClear).toHaveClass("h-11");
+    await user.click(mobileClear);
+    expect(screen.getByText("Mostrando 2 reservas")).toBeInTheDocument();
+    expect(mobileSearch).toHaveValue("");
   });
 
   it("tour operable: permite nueva reserva y cancelar el tour desde el menú ⋮", async () => {
@@ -330,8 +389,8 @@ describe("TourDashboardView", () => {
 
     await user.click(screen.getAllByRole("button", { name: "Registrar abonos y pagos" })[0]!);
     // Solo lectura: sin registrar abonos ni cancelar; "Anular" sí.
-    expect(screen.queryByText(/Registrar Abono/)).not.toBeInTheDocument();
-    expect(screen.queryByText("Cancelar Reserva Completa (Todos)")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Registrar abono/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Cancelar reserva completa")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Anular abono" }));
 
     // Ya no acepta abonos: no se ofrece volver a capturar, y se explica el efecto en la retención.
@@ -346,9 +405,10 @@ describe("TourDashboardView", () => {
     renderView();
     const [desktopPaymentFilter] = screen.getAllByDisplayValue("Pagos: Todos");
     await user.selectOptions(desktopPaymentFilter!, "CANCELLED");
+    // Mismo estado vacío en escritorio y celular (un solo filtro para ambos).
     expect(
-      screen.getByText("No hay reservas canceladas por el cliente en este tour."),
-    ).toBeInTheDocument();
+      screen.getAllByText("No hay reservas canceladas por el cliente en este tour."),
+    ).toHaveLength(2);
   });
 
   it("Modo Auditoría (FINALIZADO): sin nueva reserva ni cancelar", () => {

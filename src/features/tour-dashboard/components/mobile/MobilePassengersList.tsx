@@ -10,6 +10,8 @@ import {
 } from "@/features/tour-dashboard/utils/statement-agency.util";
 import type { BookingWhatsAppBankAccounts } from "@/shared/utils/booking-whatsapp.util";
 import { SyncingBookingCard } from "@/features/tour-dashboard/components/passengers/PassengersSkeleton";
+import { getTravelerListEmptyState } from "@/features/tour-dashboard/utils/dashboard-travelers.util";
+import { Button } from "@/components/ui/button";
 import { BookingCard } from "./BookingCard";
 
 interface MobilePassengersListProps {
@@ -31,6 +33,13 @@ interface MobilePassengersListProps {
   highlightedBookingId?: string | null;
   /** Reservas que se están actualizando (baja o cancelación): se dibujan como skeleton. */
   syncingBookingIds?: ReadonlySet<string>;
+  /** Filtro "Canceladas" activo (lista de reservas canceladas por el cliente). */
+  isCancelledView?: boolean;
+  /** Reservas activas y canceladas del tour, sin filtrar (para el estado vacío). */
+  activeCount?: number;
+  cancelledCount?: number;
+  /** "Limpiar filtros" del estado vacío (mismo comportamiento que en escritorio). */
+  onClearFilters?: () => void;
 }
 
 /**
@@ -51,8 +60,18 @@ export function MobilePassengersList({
   onRowClick,
   highlightedBookingId = null,
   syncingBookingIds,
+  isCancelledView = false,
+  activeCount = travelers.length,
+  cancelledCount = 0,
+  onClearFilters,
 }: MobilePassengersListProps) {
   const groupActions = useTravelerGroupActions(tourId);
+  const emptyState = getTravelerListEmptyState({
+    isCancelledView,
+    activeCount,
+    cancelledCount,
+    visibleCount: travelers.length,
+  });
 
   return (
     <>
@@ -87,16 +106,30 @@ export function MobilePassengersList({
           ),
         )}
 
-        {travelers.length === 0 && (
-          <div className="py-12 text-center text-slate-500">
-            <p>No se encontraron reservas con los filtros actuales.</p>
+        {emptyState && (
+          <div className="flex flex-col items-center gap-3 py-12 text-center text-slate-500">
+            <p className="text-sm font-medium">{emptyState.message}</p>
+            {emptyState.canClearFilters && onClearFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClearFilters}
+                className="h-11 px-5 text-base text-slate-700 sm:text-sm"
+              >
+                Limpiar filtros
+              </Button>
+            )}
           </div>
         )}
       </div>
 
-      <div className="py-6 text-center text-xs font-medium text-slate-500">
-        Mostrando {travelers.length} reservas principales
-      </div>
+      {travelers.length > 0 && (
+        <p className="py-6 text-center text-xs font-medium text-slate-500">
+          {travelers.length === 1
+            ? "Mostrando 1 reserva"
+            : `Mostrando ${travelers.length} reservas`}
+        </p>
+      )}
 
       <TravelerGroupDialogs
         actions={groupActions}

@@ -9,7 +9,8 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { SeatWithoutDepositBadge } from "@/features/tour-dashboard/components/passengers/SeatWithoutDepositBadge";
 import type { FormStatus } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
 import type { BookingPaymentStatus } from "@/shared/constants/domain.constants";
@@ -27,6 +28,20 @@ import { FORM_STATUS } from "@/shared/constants/domain.constants";
  * las insignias de estado, el botón con tooltip y "copiar Magic Link". Las usan la fila del
  * titular, la de cada acompañante y la de cada lugar pendiente.
  */
+
+/** Estilo de los tooltips de las acciones de la fila (escritorio y celular). */
+export const ROW_TOOLTIP_CLASS = "bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white";
+
+/** Textos de las acciones del grupo: los mismos en la tabla y en la tarjeta del celular. */
+export const ROW_ACTION_LABEL = {
+  statement: "Descargar estado de cuenta PDF",
+  magicLink: "Copiar Magic Link del viajero",
+  payments: "Registrar abonos y pagos",
+  bookingMenu: "Más opciones de la reserva",
+  companionMenu: "Más opciones del acompañante",
+  removeCompanion: "Dar de baja pasajero",
+  releaseSlot: "Liberar lugar apartado",
+} as const;
 
 /** Copia el Magic Link del grupo (registro y estado de cuenta) sin propagar el clic a la fila. */
 export async function copyMagicLink(event: MouseEvent, token?: string | null): Promise<void> {
@@ -60,18 +75,53 @@ export function FinancialStatusBadge({
   );
 }
 
-/** Estado del formulario del Magic Link (completo / pendiente). */
-export function RegistrationStatusBadge({ status }: { status: FormStatus | string }) {
-  const safeStatus = (status as FormStatus) || "PENDING";
+/**
+ * Estado del formulario del Magic Link: punto verde "Completo" o punto ámbar fijo "Pendiente"
+ * (mismo indicador en escritorio y celular). Con `withPrefix`: "Registro completo/pendiente"
+ * (tarjeta del celular, donde no hay encabezado de columna).
+ */
+export function RegistrationStatusBadge({
+  status,
+  withPrefix = false,
+  className,
+}: {
+  status: FormStatus | string;
+  withPrefix?: boolean;
+  className?: string;
+}) {
+  const safeStatus = (status as FormStatus) || FORM_STATUS.PENDING;
   const config = FORM_STATUS_DICT[safeStatus] || FORM_STATUS_DICT.PENDING;
   const isCompleted = safeStatus === FORM_STATUS.COMPLETED;
+  const label = withPrefix ? `Registro ${config.label.toLowerCase()}` : config.label;
 
   return (
-    <span className={`flex items-center gap-1.5 text-xs font-medium ${config.style}`}>
+    <span className={cn("flex items-center gap-1.5 text-xs font-medium", config.style, className)}>
       <span
-        className={`h-2 w-2 rounded-full ${isCompleted ? "bg-emerald-500" : "animate-pulse bg-red-500"}`}
+        aria-hidden="true"
+        className={cn(
+          "h-2 w-2 shrink-0 rounded-full",
+          isCompleted ? "bg-emerald-500" : "bg-amber-500",
+        )}
       />
-      {config.label}
+      {label}
+    </span>
+  );
+}
+
+/**
+ * "Requiere anticipo": estado informativo (el grupo aún no cubre el anticipo y no puede elegir
+ * asiento). Neutro a propósito: la alerta ámbar se reserva para `SeatWithoutDepositBadge`.
+ */
+export function RequiresDepositBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600",
+        className,
+      )}
+    >
+      <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+      <span>Requiere anticipo</span>
     </span>
   );
 }
@@ -82,8 +132,6 @@ interface SeatCellProps {
   seatLabel?: string | null;
   isAuditMode?: boolean;
   onAssign: () => void;
-  /** Sombra sutil en "Requiere anticipo" (solo la fila del titular). */
-  elevated?: boolean;
 }
 
 /**
@@ -92,13 +140,7 @@ interface SeatCellProps {
  * - sin derecho pero con asiento: se conserva y se señala (decisión del PM, regla 8);
  * - sin derecho ni asiento: "Requiere anticipo".
  */
-export function SeatCell({
-  hasSeatRight,
-  seatLabel,
-  isAuditMode,
-  onAssign,
-  elevated,
-}: SeatCellProps) {
+export function SeatCell({ hasSeatRight, seatLabel, isAuditMode, onAssign }: SeatCellProps) {
   if (hasSeatRight) {
     if (seatLabel) {
       return (
@@ -126,14 +168,7 @@ export function SeatCell({
 
   if (seatLabel) return <SeatWithoutDepositBadge seatLabel={seatLabel} />;
 
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800${elevated ? "shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]" : ""}`}
-    >
-      <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-      <span>Requiere anticipo</span>
-    </span>
-  );
+  return <RequiresDepositBadge />;
 }
 
 /**
@@ -162,15 +197,16 @@ export const ROW_ACTION_TONE = {
 export function RowActionButton({
   tooltip,
   ariaLabel,
-  title,
   guideTarget,
   className,
   onClick,
+  disabled,
   children,
 }: {
   tooltip: string;
+  /** Nombre accesible; por defecto, el texto del tooltip. */
   ariaLabel?: string;
-  title?: string;
+  disabled?: boolean;
   /** Marca para la guía interactiva (`data-tour`, ver `features/onboarding`). */
   guideTarget?: string;
   className: string;
@@ -185,33 +221,36 @@ export function RowActionButton({
           size="icon"
           className={className}
           onClick={onClick}
-          aria-label={ariaLabel}
-          title={title}
+          disabled={disabled}
+          aria-label={ariaLabel ?? tooltip}
           data-tour={guideTarget}
         >
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        className="bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white"
-      >
+      <TooltipContent side="top" className={ROW_TOOLTIP_CLASS}>
         {tooltip}
       </TooltipContent>
     </Tooltip>
   );
 }
 
-/** Menú ⋮ con "Transferir…" (titular o acompañante) y, si se pasa `onRemove`, "Dar de baja". */
+/**
+ * Menú ⋮ con "Transferir…" (titular o acompañante) y, si se pasa `onRemove`, "Dar de baja". El
+ * disparador muestra `triggerAriaLabel` como tooltip y como nombre accesible.
+ */
 export function TransferMenu({
   label,
   triggerAriaLabel,
+  triggerClassName,
   guideTarget,
   onSelect,
   onRemove,
 }: {
   label: string;
-  triggerAriaLabel?: string;
+  triggerAriaLabel: string;
+  /** Tamaño del disparador (en celular, área táctil de 44 px). */
+  triggerClassName?: string;
   /** Marca para la guía interactiva (`data-tour`, ver `features/onboarding`). */
   guideTarget?: string;
   onSelect: () => void;
@@ -220,17 +259,29 @@ export function TransferMenu({
 }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild onClick={(event) => event.stopPropagation()}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-          aria-label={triggerAriaLabel}
-          data-tour={guideTarget}
-        >
-          <MoreVertical className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
+      <TooltipProvider delayDuration={150}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild onClick={(event) => event.stopPropagation()}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-9 w-9 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900",
+                  triggerClassName,
+                )}
+                aria-label={triggerAriaLabel}
+                data-tour={guideTarget}
+              >
+                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="top" className={ROW_TOOLTIP_CLASS}>
+            {triggerAriaLabel}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <DropdownMenuContent
         align="end"
         className="w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
@@ -242,7 +293,7 @@ export function TransferMenu({
             onSelect();
           }}
         >
-          <ArrowLeftRight className="h-4 w-4 text-indigo-600" />
+          <ArrowLeftRight className="h-4 w-4 text-indigo-600" aria-hidden="true" />
           <span>{label}</span>
         </DropdownMenuItem>
         {onRemove && (
@@ -253,7 +304,7 @@ export function TransferMenu({
               onRemove();
             }}
           >
-            <UserMinus className="h-4 w-4" />
+            <UserMinus className="h-4 w-4" aria-hidden="true" />
             <span>Dar de baja</span>
           </DropdownMenuItem>
         )}

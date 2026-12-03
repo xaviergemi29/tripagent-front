@@ -99,7 +99,7 @@ describe("TravelerGroup: fila del titular", () => {
     expect(screen.getByText("Debe: $3,000.00 MXN")).toHaveClass("whitespace-nowrap");
     expect(screen.getByText("228 123 4567")).toHaveClass("whitespace-nowrap");
     // Cada acción con su color (antes el Magic Link no tenía borde y las demás eran grises).
-    expect(screen.getByRole("button", { name: "Copiar Magic Link" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Copiar Magic Link del viajero" })).toHaveClass(
       "border-indigo-200",
     );
     expect(screen.getByRole("button", { name: "Registrar abonos y pagos" })).toHaveClass(
@@ -137,7 +137,7 @@ describe("TravelerGroup: fila del titular", () => {
     expect(screen.getByText("Sin adeudos")).toBeInTheDocument();
     expect(screen.getByText("Liquidado")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Descargar Comprobante PDF" }));
+    await user.click(screen.getByRole("button", { name: "Descargar estado de cuenta PDF" }));
     expect(h.onDownloadReceiptClick).toHaveBeenCalledWith(data);
   });
 
@@ -145,7 +145,7 @@ describe("TravelerGroup: fila del titular", () => {
     const user = userEvent.setup();
     const h = renderGroup();
 
-    await user.click(screen.getByRole("button", { name: "Copiar Magic Link" }));
+    await user.click(screen.getByRole("button", { name: "Copiar Magic Link del viajero" }));
     expect(copy).toHaveBeenCalledWith(`${window.location.origin}/register?token=tok123`);
 
     await user.click(screen.getByRole("button", { name: "Registrar abonos y pagos" }));
@@ -184,10 +184,10 @@ describe("TravelerGroup: grupo expandido", () => {
     const h = renderGroup();
     await expand(user);
 
-    await user.click(screen.getByTitle("Dar de baja pasajero"));
+    await user.click(screen.getByRole("button", { name: "Dar de baja pasajero" }));
     expect(h.onRemovePassengerClick).toHaveBeenCalledWith(BOOKING_ID, COMPANION_ID, "Luis Torres");
 
-    await user.click(screen.getByRole("button", { name: "Más acciones del acompañante" }));
+    await user.click(screen.getByRole("button", { name: "Más opciones del acompañante" }));
     await user.click(await screen.findByRole("menuitem", { name: "Transferir lugar" }));
     expect(h.onTransferPassengerClick).toHaveBeenCalledWith(
       BOOKING_ID,
@@ -203,7 +203,7 @@ describe("TravelerGroup: grupo expandido", () => {
     const h = renderGroup();
     await expand(user);
 
-    await user.click(screen.getByTitle("Liberar lugar apartado"));
+    await user.click(screen.getByRole("button", { name: "Liberar lugar apartado" }));
     expect(h.onRemoveGhostSlotClick).toHaveBeenCalledWith(BOOKING_ID);
 
     // El Magic Link se copia desde la fila del titular, no desde el lugar pendiente.
@@ -245,8 +245,10 @@ describe("TravelerGroup: Modo Auditoría (solo lectura)", () => {
 
     expect(screen.queryByText("[ Asignar Asiento ]")).not.toBeInTheDocument();
     expect(screen.getAllByText("Sin asiento").length).toBeGreaterThan(0);
-    expect(screen.queryByTitle("Dar de baja pasajero")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Liberar lugar apartado")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dar de baja pasajero" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Liberar lugar apartado" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Enviar Link" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Agregar lugar al grupo/ }),
