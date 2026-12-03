@@ -8,6 +8,7 @@ import { AddPassengerDialog } from "./AddPassengerDialog";
 import { ReleaseSlotDialog } from "./ReleaseSlotDialog";
 import { BookingResolutionDialog } from "./BookingResolutionDialog";
 import { TransferPassengerModal } from "./TransferPassengerModal";
+import { formatBoardingPointLabel } from "@/shared/utils/boarding-point.util";
 
 /**
  * Diálogos de las acciones del grupo (`useTravelerGroupActions`): agregar lugar, dar de baja,
@@ -30,6 +31,16 @@ export function TravelerGroupDialogs({
   const groupOfRemoved = passengerToRemove
     ? travelers.find((titular) => titular.bookingId === passengerToRemove.bookingId)
     : undefined;
+  // Punto de abordaje actual del lugar que se transfiere y el del titular de su reserva.
+  const groupOfTransfer = transferTarget
+    ? travelers.find((titular) => titular.bookingId === transferTarget.bookingId)
+    : undefined;
+  const transferredSlot =
+    groupOfTransfer?.id === transferTarget?.passengerId
+      ? groupOfTransfer
+      : groupOfTransfer?.companions.find(
+          (companion) => companion.id === transferTarget?.passengerId,
+        );
   const removedSeatLabel =
     groupOfRemoved?.id === passengerToRemove?.passengerId
       ? groupOfRemoved?.seatLabel
@@ -101,6 +112,12 @@ export function TravelerGroupDialogs({
           role={transferTarget.role}
           currentName={transferTarget.currentName}
           currentWhatsapp={transferTarget.currentWhatsapp}
+          tourId={actions.tourId}
+          currentBoardingPoint={transferredSlot?.boardingPoint ?? null}
+          titularBoardingPoint={groupOfTransfer?.boardingPoint ?? null}
+          titularBoardingPointLabel={
+            groupOfTransfer ? formatBoardingPointLabel(groupOfTransfer) : null
+          }
         />
       )}
     </>

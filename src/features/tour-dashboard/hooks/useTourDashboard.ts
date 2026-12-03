@@ -161,8 +161,12 @@ export function useRemovePendingSlot() {
 export function useTransferPassenger() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ({ bookingId, data }: { bookingId: string; data: TransferPassengerInput }) =>
+  return useMutation<
+    TransferPassengerOutput,
+    ApiError,
+    { bookingId: string; data: TransferPassengerInput }
+  >({
+    mutationFn: ({ bookingId, data }) =>
       apiClient.patch<never, TransferPassengerOutput>(`/bookings/${bookingId}/transfer`, data),
     onSuccess: (result) => {
       invalidateBookingChange(queryClient, result.tourId);
@@ -177,11 +181,8 @@ export function useTransferPassenger() {
         },
       );
     },
-    onError: (error: ApiError) => {
-      toast.error("No se pudo transferir el lugar", {
-        description: error.message || "Ocurrió un error al procesar la transferencia",
-      });
-    },
+    // Sin toast de error: el modal lo explica dentro del formulario (`describeTransferError`) y
+    // marca los campos que señala la API; un toast lo duplicaría.
   });
 }
 

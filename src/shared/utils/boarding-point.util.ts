@@ -36,3 +36,31 @@ export const formatBoardingPointLabel = (
   if (!point) return null;
   return point.time ? `${point.location} · ${formatPickupTime(point.time)}` : point.location;
 };
+
+/** Punto de abordaje configurado en un tour (`tour.boardingPoints[]`). */
+export interface TourBoardingPointConfig {
+  id?: string;
+  location: string;
+  time: string;
+}
+
+/**
+ * @description Punto del tour que corresponde al valor guardado en un pasajero
+ * (`booking_passengers.boardingPoint`). Espejo de `findBoardingPoint` de la API: reconoce el id, la
+ * ubicación o "ubicación (hora)", sin distinguir mayúsculas. `null` si no coincide con ninguno.
+ */
+export const findTourBoardingPoint = <T extends TourBoardingPointConfig>(
+  stored: string | null | undefined,
+  points: readonly T[],
+): T | null => {
+  const normalized = stored?.trim().toLowerCase();
+  if (!normalized) return null;
+  return (
+    points.find(
+      (point) =>
+        normalized === point.id?.trim().toLowerCase() ||
+        normalized === point.location.trim().toLowerCase() ||
+        normalized === `${point.location} (${point.time})`.trim().toLowerCase(),
+    ) ?? null
+  );
+};

@@ -58,7 +58,8 @@ export const TOUR_DASHBOARD_KEYS = {
 };
 
 export const STAFF_SHARE_KEYS = {
-  byToken: (token: string) => ["staff-share", token] as const,
+  all: ["staff-share"] as const,
+  byToken: (token: string) => [...STAFF_SHARE_KEYS.all, token] as const,
 };
 
 export const BOOKING_KEYS = {

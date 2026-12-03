@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatBoardingPointLabel, resolveBoardingPointDisplay } from "../boarding-point.util";
+import {
+  findTourBoardingPoint,
+  formatBoardingPointLabel,
+  resolveBoardingPointDisplay,
+} from "../boarding-point.util";
 
 describe("resolveBoardingPointDisplay", () => {
   it("prefiere el punto resuelto por la API (ubicación y hora)", () => {
@@ -41,5 +45,24 @@ describe("resolveBoardingPointDisplay / formatBoardingPointLabel: hora guardada"
     ).toBe("Centro · 6:00 AM");
     expect(formatBoardingPointLabel({ boardingPoint: "Gasolinera" })).toBe("Gasolinera");
     expect(formatBoardingPointLabel({ boardingPoint: null })).toBeNull();
+  });
+});
+
+describe("findTourBoardingPoint", () => {
+  const points = [
+    { id: "p-1", location: "Plaza Xalapa", time: "06:00" },
+    { id: "p-2", location: "Las Ánimas", time: "06:30" },
+  ];
+
+  it("reconoce el id, la ubicación o «ubicación (hora)» sin distinguir mayúsculas (espejo de la API)", () => {
+    expect(findTourBoardingPoint("p-2", points)?.id).toBe("p-2");
+    expect(findTourBoardingPoint("  plaza xalapa ", points)?.id).toBe("p-1");
+    expect(findTourBoardingPoint("Las Ánimas (06:30)", points)?.id).toBe("p-2");
+  });
+
+  it("devuelve null sin valor guardado o sin coincidencia", () => {
+    expect(findTourBoardingPoint(null, points)).toBeNull();
+    expect(findTourBoardingPoint("", points)).toBeNull();
+    expect(findTourBoardingPoint("Gasolinera", points)).toBeNull();
   });
 });

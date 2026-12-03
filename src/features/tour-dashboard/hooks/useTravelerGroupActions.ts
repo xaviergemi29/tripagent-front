@@ -135,6 +135,8 @@ export function useTravelerGroupActions(tourId: string) {
     bookingToCancel,
     slotToRelease,
     transferTarget,
+    /** Tour de las acciones: el modal de transferencia lee sus puntos de abordaje. */
+    tourId,
     openAddPassenger: (titular: TitularRowOutput) => setTitularToGrow(titular),
     closeAddPassenger: () => setTitularToGrow(null),
     confirmAddPassenger,

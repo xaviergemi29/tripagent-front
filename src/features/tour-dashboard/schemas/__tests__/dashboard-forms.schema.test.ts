@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PASSENGER_ROLE } from "@/shared/constants/domain.constants";
 import { paymentFormSchema, voidPaymentInputSchema } from "../payment.schema";
 import {
-  transferPassengerSchema,
+  buildTransferPassengerSchema,
   type TransferPassengerFormInput,
 } from "../transfer-passenger.schema";
 
@@ -12,6 +12,7 @@ const pathsOf = (result: { success: boolean; error?: { issues: { path: PropertyK
   result.success ? [] : result.error!.issues.map((i) => i.path.join("."));
 
 describe("transferPassengerSchema", () => {
+  const transferPassengerSchema = buildTransferPassengerSchema({ hasBoardingPoints: false });
   const adult: TransferPassengerFormInput = {
     role: PASSENGER_ROLE.COMPANION,
     isMinor: false,
@@ -20,6 +21,7 @@ describe("transferPassengerSchema", () => {
     whatsappCountry: "MX",
     email: "carlos@correo.mx",
     inheritTitularBoardingPoint: true,
+    boardingPointId: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
     emergencyContactCountry: "MX",
@@ -82,6 +84,46 @@ describe("transferPassengerSchema", () => {
     expect(pathsOf(transferPassengerSchema.safeParse({ ...adult, fullName: "  Al " }))).toContain(
       "fullName",
     );
+  });
+
+  describe("punto de abordaje (tour con puntos)", () => {
+    const withPoints = buildTransferPassengerSchema({ hasBoardingPoints: true });
+
+    it("el acompañante que hereda el punto del titular no necesita elegir uno", () => {
+      expect(withPoints.safeParse(adult).success).toBe(true);
+    });
+
+    it("el acompañante que no hereda y el titular deben elegir un punto", () => {
+      expect(
+        pathsOf(withPoints.safeParse({ ...adult, inheritTitularBoardingPoint: false })),
+      ).toEqual(["boardingPointId"]);
+      expect(
+        pathsOf(
+          withPoints.safeParse({
+            ...adult,
+            role: PASSENGER_ROLE.TITULAR,
+            inheritTitularBoardingPoint: false,
+          }),
+        ),
+      ).toEqual(["boardingPointId"]);
+      expect(
+        withPoints.safeParse({
+          ...adult,
+          inheritTitularBoardingPoint: false,
+          boardingPointId: "punto-1",
+        }).success,
+      ).toBe(true);
+    });
+
+    it("sin puntos en el tour no se exige elegir", () => {
+      expect(
+        transferPassengerSchema.safeParse({
+          ...adult,
+          role: PASSENGER_ROLE.TITULAR,
+          inheritTitularBoardingPoint: false,
+        }).success,
+      ).toBe(true);
+    });
   });
 });
 
