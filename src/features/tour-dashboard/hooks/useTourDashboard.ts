@@ -177,7 +177,7 @@ export function useTransferPassenger() {
           : "Lugar transferido",
         {
           description: result.tokenRegenerated
-            ? "Se generó un nuevo Magic Link; el enlace anterior ya no funciona."
+            ? "Se generó un nuevo link; el anterior ya no funciona."
             : undefined,
         },
       );

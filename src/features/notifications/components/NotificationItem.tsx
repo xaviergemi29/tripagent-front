@@ -72,7 +72,7 @@ export function NotificationItem({
             </p>
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <span className={cn(BADGE_BASE, badgeClass)}>
-                • {isPreBooking ? "Pre-reserva · Enviar Magic Link" : "Booking completado"}
+                • {isPreBooking ? "Pre-reserva · Enviar link" : "Booking completado"}
               </span>
               <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-400">
                 <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />

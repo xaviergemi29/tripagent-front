@@ -74,7 +74,7 @@ describe("BookingCard (celular): acciones", () => {
 
   it("copia el Magic Link del titular", async () => {
     renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Copiar Magic Link del viajero" }));
+    await userEvent.click(screen.getByRole("button", { name: "Copiar link del viajero" }));
     expect(copy).toHaveBeenCalledWith(expect.stringContaining("/register?token=tok123"));
   });
 
@@ -350,7 +350,7 @@ describe("BookingCard (celular): homologación con escritorio", () => {
     renderCard({}, titular({ paymentStatus: "PAID", paidAmount: 1500, balance: 0 }));
     for (const name of [
       "Descargar estado de cuenta (PDF)",
-      "Copiar Magic Link del viajero",
+      "Copiar link del viajero",
       "Ver estado de cuenta",
       "Más opciones de la reserva",
     ]) {

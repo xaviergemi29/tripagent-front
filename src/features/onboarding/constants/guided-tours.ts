@@ -119,7 +119,7 @@ export const TOURS_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.NOTIFICATIONS_BELL,
       title: "Notificaciones",
       description:
-        "Te avisa cuando un cliente aparta lugares desde tu folleto o completa el registro de su grupo en el Magic Link.",
+        "Te avisa cuando un cliente aparta lugares desde tu folleto o completa el registro de su grupo en su link.",
       side: "bottom",
       align: "end",
     },
@@ -188,7 +188,7 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
     },
     {
       target: TOUR_TARGET.DASHBOARD_ACTION_MAGIC_LINK,
-      title: "Copiar Magic Link",
+      title: "Copiar link del viajero",
       description:
         "Copia el enlace personal del cliente para que registre a su grupo y consulte su estado de cuenta o pase de abordaje. No vence.",
       side: "left",
@@ -198,7 +198,7 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.DASHBOARD_ACTION_WHATSAPP,
       title: "Enviar por WhatsApp",
       description:
-        "Abre WhatsApp con un mensaje listo con el Magic Link, el anticipo pendiente y tus datos de transferencia. Aparece en reservas pendientes de registro o de pago.",
+        "Abre WhatsApp con un mensaje listo con su link, el anticipo pendiente y tus datos de transferencia. Aparece en reservas pendientes de registro o de pago.",
       side: "left",
       align: "center",
     },
@@ -246,7 +246,7 @@ export const TRAVELERS_GUIDED_TOUR: GuidedTourDefinition = {
     {
       title: "Directorio de Viajeros",
       description:
-        "Todo cliente que reservas o que se registra mediante un Magic Link se guarda aquí automáticamente, identificado por su WhatsApp.",
+        "Todo cliente que reservas o que se registra mediante su link se guarda aquí automáticamente, identificado por su WhatsApp.",
     },
     {
       target: TOUR_TARGET.TRAVELERS_FILTERS,
@@ -313,7 +313,7 @@ export const SETTINGS_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.SETTINGS_TAB_AGENCY,
       title: "Agencia",
       description:
-        "Configura los datos públicos de tu agencia y tus cuentas bancarias (banco, titular, CLABE y tarjeta) para que tus clientes las vean en su Magic Link y estado de cuenta.",
+        "Configura los datos públicos de tu agencia y tus cuentas bancarias (banco, titular, CLABE y tarjeta) para que tus clientes las vean en su link y estado de cuenta.",
       side: "bottom",
       align: "start",
     },
@@ -329,7 +329,7 @@ export const SETTINGS_GUIDED_TOUR: GuidedTourDefinition = {
       target: TOUR_TARGET.SETTINGS_TAB_BRANDING,
       title: "Identidad visual",
       description:
-        "Sube tu logotipo (para folleto, Magic Link y PDF) y elige los colores de tu marca.",
+        "Sube tu logotipo (para folleto, link del viajero y PDF) y elige los colores de tu marca.",
       side: "bottom",
       align: "center",
     },

@@ -99,7 +99,7 @@ describe("TravelerGroup: fila del titular", () => {
     expect(screen.getByText("Debe: $3,000.00 MXN")).toHaveClass("whitespace-nowrap");
     expect(screen.getByText("228 123 4567")).toHaveClass("whitespace-nowrap");
     // Cada acción con su color (antes el Magic Link no tenía borde y las demás eran grises).
-    expect(screen.getByRole("button", { name: "Copiar Magic Link del viajero" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Copiar link del viajero" })).toHaveClass(
       "border-indigo-200",
     );
     expect(screen.getByRole("button", { name: "Ver estado de cuenta" })).toHaveClass(
@@ -145,7 +145,7 @@ describe("TravelerGroup: fila del titular", () => {
     const user = userEvent.setup();
     const h = renderGroup();
 
-    await user.click(screen.getByRole("button", { name: "Copiar Magic Link del viajero" }));
+    await user.click(screen.getByRole("button", { name: "Copiar link del viajero" }));
     expect(copy).toHaveBeenCalledWith(`${window.location.origin}/register?token=tok123`);
 
     await user.click(screen.getByRole("button", { name: "Ver estado de cuenta" }));

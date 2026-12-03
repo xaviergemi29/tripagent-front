@@ -116,7 +116,7 @@ describe("NotificationItem", () => {
       <NotificationItem notification={notification({ seatsCount: 1 })} onSelect={vi.fn()} />,
     );
     expect(screen.getByText(/Apartó 1 lugar en/)).toBeInTheDocument();
-    expect(screen.getByText("• Pre-reserva · Enviar Magic Link")).toBeInTheDocument();
+    expect(screen.getByText("• Pre-reserva · Enviar link")).toBeInTheDocument();
     expect(screen.getByText("MR")).toBeInTheDocument();
     expect(screen.getByText("Justo ahora")).toBeInTheDocument();
 

@@ -91,7 +91,7 @@ export function SendBookingWhatsAppAction({
         {url
           ? titular.bookingStatus === BOOKING_STATUS.PENDING
             ? "Enviar recordatorio de pago por WhatsApp"
-            : "Enviar Magic Link y datos de pago por WhatsApp"
+            : "Enviar link y datos de pago por WhatsApp"
           : "El titular no tiene un WhatsApp válido"}
       </TooltipContent>
     </Tooltip>

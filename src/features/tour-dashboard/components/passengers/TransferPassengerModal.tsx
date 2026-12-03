@@ -396,8 +396,8 @@ function TransferPassengerForm({
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-800">
-          Titularidad transferida. Se generó un nuevo Magic Link y el anterior ya no funciona.
-          Compártelo con el nuevo titular.
+          Titularidad transferida. Se generó un nuevo link y el anterior ya no funciona. Compártelo
+          con el nuevo titular.
         </div>
         <div className="flex gap-2">
           <Input readOnly value={newMagicLink.url} className="h-11 font-mono text-xs" />

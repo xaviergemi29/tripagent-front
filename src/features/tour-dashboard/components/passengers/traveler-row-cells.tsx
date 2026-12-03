@@ -35,7 +35,7 @@ export const ROW_TOOLTIP_CLASS = "bg-slate-900 px-2.5 py-1.5 text-xs font-medium
 /** Textos de las acciones del grupo: los mismos en la tabla y en la tarjeta del celular. */
 export const ROW_ACTION_LABEL = {
   statement: "Descargar estado de cuenta (PDF)",
-  magicLink: "Copiar Magic Link del viajero",
+  magicLink: "Copiar link del viajero",
   registerPayment: "Registrar abono",
   payments: "Ver estado de cuenta",
   bookingMenu: "Más opciones de la reserva",
@@ -176,8 +176,8 @@ export function SeatCell({ hasSeatRight, seatLabel, isAuditMode, onAssign }: Sea
  * Colores de los botones de acciones de la fila (escritorio y celular). Cada acción tiene su tono
  * en reposo (borde, fondo, ícono y sombra) y uno más intenso al pasar el cursor:
  * - receipt (Comprobante PDF): azul cielo, un documento.
- * - magicLink (Copiar Magic Link): índigo, el color de la marca para compartir.
- * - whatsapp (Enviar Magic Link y cobro por WhatsApp): verde WhatsApp.
+ * - magicLink (Copiar link del viajero): índigo, el color de la marca para compartir.
+ * - whatsapp (Enviar link y cobro por WhatsApp): verde WhatsApp.
  * - payments (Ver estado de cuenta): esmeralda suave, dinero.
  * - registerPayment (Registrar abono en 1 clic): esmeralda sólido, la acción principal de cobro.
  * - remove (Dar de baja): rojo suave; es destructiva, así que en reposo no compite con las demás.
