@@ -35,6 +35,7 @@ export const TOUR_TARGET = {
   DASHBOARD_ACTION_MAGIC_LINK: "dashboard-action-magic-link",
   DASHBOARD_ACTION_WHATSAPP: "dashboard-action-whatsapp",
   DASHBOARD_ACTION_PAYMENTS: "dashboard-action-payments",
+  DASHBOARD_ACTION_REGISTER_PAYMENT: "dashboard-action-register-payment",
   DASHBOARD_ACTION_TRANSFER: "dashboard-action-transfer",
   DASHBOARD_STAFF_SHARE: "dashboard-staff-share",
   TRAVELERS_FILTERS: "travelers-filters",
@@ -130,7 +131,8 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
   id: "tour-dashboard",
   // v3 (2026-11-23): hospedaje, "Enviar por WhatsApp" y enlace de staff.
   // v5 (2026-12-03): "Estado de cuenta PDF" y "Más opciones de la reserva".
-  version: 5,
+  // v6 (2026-12-03): «Registrar abono» en 1 clic y «Ver estado de cuenta».
+  version: 6,
   steps: [
     {
       title: "Centro de Control",
@@ -201,10 +203,18 @@ export const TOUR_DASHBOARD_GUIDED_TOUR: GuidedTourDefinition = {
       align: "center",
     },
     {
-      target: TOUR_TARGET.DASHBOARD_ACTION_PAYMENTS,
-      title: "Registrar abonos y pagos",
+      target: TOUR_TARGET.DASHBOARD_ACTION_REGISTER_PAYMENT,
+      title: "Registrar abono",
       description:
-        "Abre el detalle financiero para registrar abonos, consultar el historial o anular un pago mal capturado.",
+        "Registra un pago en un clic: elige el monto (o usa «Cubrir anticipo» y «Liquidar saldo») y el método. Aparece mientras la reserva tiene saldo pendiente.",
+      side: "left",
+      align: "center",
+    },
+    {
+      target: TOUR_TARGET.DASHBOARD_ACTION_PAYMENTS,
+      title: "Ver estado de cuenta",
+      description:
+        "Consulta el total, lo pagado y el historial de movimientos de la reserva; desde ahí también anulas un abono mal capturado o registras una devolución.",
       side: "left",
       align: "center",
     },

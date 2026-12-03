@@ -1,20 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { RotateCcw, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RefundRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
-import type { Currency } from "@/shared/constants/domain.constants";
+import { type Currency, PAYMENT_TYPE } from "@/shared/constants/domain.constants";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import { formatShortDateTime } from "@/shared/utils/tour-date.util";
 import { PAYMENT_METHOD_DICT } from "@/shared/utils/config/status-dictionaries.config";
-import { RegisterPaymentModal } from "@/features/tour-dashboard/components/finance/RegisterPaymentModal";
+import { usePaymentModal } from "@/features/tour-dashboard/components/finance/PaymentModalProvider";
 import { REFUND_STATUS } from "@/shared/constants/domain.constants";
 import { formatPhoneForDisplay } from "@/shared/utils/phone.util";
 
 interface RefundDrawerProps {
-  tourId: string;
   currency: Currency;
   refund: RefundRowOutput | null;
   canRegisterRefunds: boolean;
@@ -25,14 +23,9 @@ interface RefundDrawerProps {
  * Drawer financiero en modo "Egreso / Reembolso" (decisión del PM, 2026-11-14): para una reserva
  * cancelada solo permite registrar devoluciones (montos que salen), no abonos ni anulaciones.
  */
-export function RefundDrawer({
-  tourId,
-  currency,
-  refund,
-  canRegisterRefunds,
-  onClose,
-}: RefundDrawerProps) {
-  const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
+export function RefundDrawer({ currency, refund, canRegisterRefunds, onClose }: RefundDrawerProps) {
+  // «Registrar devolución» usa el modal compartido del Centro de Control (`PaymentModalProvider`).
+  const paymentModal = usePaymentModal();
 
   if (!refund) return null;
 
@@ -89,12 +82,19 @@ export function RefundDrawer({
                 ))}
               </dl>
 
-              {canRegisterRefunds && refund.refundableAmount > 0 && (
+              {canRegisterRefunds && refund.refundableAmount > 0 && paymentModal && (
                 <Button
                   className="h-12 w-full bg-rose-600 text-base font-bold text-white hover:bg-rose-700"
-                  onClick={() => setIsRefundModalOpen(true)}
+                  onClick={() =>
+                    paymentModal.openPayment({
+                      bookingId: refund.bookingId,
+                      holderName: refund.fullName,
+                      balance: refund.refundableAmount,
+                      mode: PAYMENT_TYPE.REFUND,
+                    })
+                  }
                 >
-                  <RotateCcw className="mr-2 h-4 w-4" /> Registrar reembolso
+                  <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Registrar devolución
                 </Button>
               )}
               {refund.refundStatus === REFUND_STATUS.COMPLETED && (
@@ -133,17 +133,6 @@ export function RefundDrawer({
           </div>
         </SheetContent>
       </Sheet>
-
-      <RegisterPaymentModal
-        isOpen={isRefundModalOpen}
-        onClose={() => setIsRefundModalOpen(false)}
-        bookingId={refund.bookingId}
-        tourId={tourId}
-        tourCurrency={currency}
-        balance={refund.refundableAmount}
-        mode="REFUND"
-        holderName={refund.fullName}
-      />
     </>
   );
 }

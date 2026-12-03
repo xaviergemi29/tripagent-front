@@ -8,7 +8,8 @@ import {
   useCancelFullBooking,
   useVoidCharge,
 } from "@/features/tour-dashboard/hooks/useBookingActions";
-import { RegisterPaymentModal } from "@/features/tour-dashboard/components/finance/RegisterPaymentModal";
+import { usePaymentModal } from "@/features/tour-dashboard/components/finance/PaymentModalProvider";
+import { buildPaymentTarget } from "@/features/tour-dashboard/utils/payment-modal.util";
 import { useVoidPayment } from "@/features/tour-dashboard/hooks/usePayments";
 import type {
   BookingChargeOutput,
@@ -68,8 +69,8 @@ export function TravelerDetailDrawer({
   tourCurrency,
   onClose,
 }: TravelerDetailDrawerProps) {
-  const [openPaymentModal, setOpenPaymentModal] = useState(false);
-  const [openRefundModal, setOpenRefundModal] = useState(false);
+  // Una sola instancia de «Registrar abono» / «Registrar devolución» (`PaymentModalProvider`).
+  const paymentModal = usePaymentModal();
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const { mutate: voidPayment, isPending: isVoiding } = useVoidPayment(tourId);
   const { mutate: voidCharge, isPending: isVoidingCharge } = useVoidCharge(tourId);
@@ -77,10 +78,6 @@ export function TravelerDetailDrawer({
 
   const [paymentToVoid, setPaymentToVoid] = useState<PaymentRecordOutput | null>(null);
   const [chargeToVoid, setChargeToVoid] = useState<BookingChargeOutput | null>(null);
-  const [correctionData, setCorrectionData] = useState<{
-    amount: number;
-    method: PaymentMethod;
-  } | null>(null);
 
   if (!isOpen || !traveler) return null;
   const currency = tourCurrency ?? DEFAULT_CURRENCY;
@@ -104,19 +101,33 @@ export function TravelerDetailDrawer({
 
   // Abonos nuevos: solo con la cuenta operando, el tour abierto y la reserva vigente (la API
   // respondería 402 o 409). Un Drawer en Modo Auditoría de una reserva activa = tour cerrado.
+  const isTourClosedForBooking = isTourClosed || (Boolean(isAuditMode) && !isCancelledBooking);
   const paymentBlock = getPaymentBlockReason({
     canWrite,
-    isTourClosed: isTourClosed || (Boolean(isAuditMode) && !isCancelledBooking),
+    isTourClosed: isTourClosedForBooking,
     isBookingCancelled: isCancelledBooking,
   });
   const hasPendingBalance = (titular?.balance ?? 0) > 0;
-  const canRegisterPayment = titular !== null && !paymentBlock && hasPendingBalance;
+  const canRegisterPayment =
+    titular !== null && !paymentBlock && hasPendingBalance && paymentModal !== null;
   // Aviso de solo consulta: reserva vigente con saldo, pero el tour cerró o la cuenta no escribe.
   const readOnlyNotice =
     hasPendingBalance && paymentBlock && paymentBlock !== PAYMENT_BLOCK_REASON.BOOKING_CANCELLED
       ? PAYMENT_BLOCK_MESSAGE[paymentBlock]
       : null;
-  const canRefund = canVoidPayments && canWrite;
+  const canRefund = canVoidPayments && canWrite && paymentModal !== null;
+  const openPayment = (correctionData?: { amount: number; method: PaymentMethod }) => {
+    if (!titular) return;
+    paymentModal?.openPayment(
+      buildPaymentTarget(titular, PAYMENT_TYPE.PAYMENT, {
+        correctionData,
+        isTourClosed: isTourClosedForBooking,
+      }),
+    );
+  };
+  const openRefund = () => {
+    if (titular) paymentModal?.openPayment(buildPaymentTarget(titular, PAYMENT_TYPE.REFUND));
+  };
   const canCancelBooking = !isAuditMode && canWrite && isTitular && !isCancelledBooking;
 
   const handleVoidOnly = (): void => {
@@ -141,9 +152,8 @@ export function TravelerDetailDrawer({
       },
       {
         onSuccess: () => {
-          setCorrectionData({ amount: paymentToVoid.amount, method: paymentToVoid.method });
           setPaymentToVoid(null);
-          setOpenPaymentModal(true);
+          openPayment({ amount: paymentToVoid.amount, method: paymentToVoid.method });
         },
       },
     );
@@ -261,7 +271,7 @@ export function TravelerDetailDrawer({
                     {canRefund && (
                       <Button
                         className="h-11 w-full bg-sky-700 font-bold text-white hover:bg-sky-800"
-                        onClick={() => setOpenRefundModal(true)}
+                        onClick={openRefund}
                       >
                         <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" /> Registrar
                         devolución
@@ -273,7 +283,7 @@ export function TravelerDetailDrawer({
                 {canRegisterPayment && (
                   <Button
                     className="h-12 w-full bg-emerald-600 text-base font-bold text-white shadow-sm hover:bg-emerald-700"
-                    onClick={() => setOpenPaymentModal(true)}
+                    onClick={() => openPayment()}
                   >
                     + Registrar abono
                   </Button>
@@ -331,38 +341,6 @@ export function TravelerDetailDrawer({
       </Sheet>
 
       {titular && (
-        <RegisterPaymentModal
-          isOpen={openPaymentModal}
-          onClose={() => {
-            setOpenPaymentModal(false);
-            setCorrectionData(null);
-          }}
-          bookingId={titular.bookingId}
-          tourId={tourId}
-          tourCurrency={tourCurrency}
-          balance={titular.balance}
-          correctionData={correctionData}
-          holderName={titular.fullName}
-          canWrite={canWrite}
-          isTourClosed={isTourClosed || (Boolean(isAuditMode) && !isCancelledBooking)}
-          isBookingCancelled={isCancelledBooking}
-        />
-      )}
-
-      {titular && titularSurplus > 0 && (
-        <RegisterPaymentModal
-          isOpen={openRefundModal}
-          onClose={() => setOpenRefundModal(false)}
-          bookingId={titular.bookingId}
-          tourId={tourId}
-          tourCurrency={tourCurrency}
-          balance={titularSurplus}
-          mode={PAYMENT_TYPE.REFUND}
-          holderName={titular.fullName}
-        />
-      )}
-
-      {titular && (
         <BookingResolutionDialog
           isOpen={isCancelOpen}
           mode={RESOLUTION_MODE.CANCEL_BOOKING}
@@ -404,7 +382,7 @@ export function TravelerDetailDrawer({
         onClose={() => setPaymentToVoid(null)}
         onConfirmVoid={handleVoidOnly}
         // Una reserva cancelada ya no acepta abonos: solo se anula (sin volver a capturar).
-        onVoidAndRecapture={isCancelledBooking ? undefined : handleVoidAndCorrect}
+        onVoidAndRecapture={isCancelledBooking || !paymentModal ? undefined : handleVoidAndCorrect}
         note={
           isCancelledBooking
             ? "La reserva está cancelada: la retención se ajustará a lo que realmente se pagó."

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TravelerDetailDrawer } from "../TravelerDetailDrawer";
+import { PaymentModalProvider } from "../PaymentModalProvider";
 
 // Drawer financiero del titular: libro contable (métricas y línea de tiempo), anular cargos,
 // devolución del saldo a favor y cancelación total con el modal de resolución. Los topes y la
@@ -97,14 +98,17 @@ const titular = (overrides: Record<string, unknown> = {}) =>
 
 const renderDrawer = (props: Partial<Parameters<typeof TravelerDetailDrawer>[0]> = {}) =>
   render(
-    <TravelerDetailDrawer
-      tourId="t1"
-      tourCurrency="MXN"
-      traveler={titular()}
-      isOpen
-      onClose={vi.fn()}
-      {...props}
-    />,
+    // El Drawer abre la instancia compartida del modal de abono / devolución.
+    <PaymentModalProvider tourId="t1" tourCurrency="MXN">
+      <TravelerDetailDrawer
+        tourId="t1"
+        tourCurrency="MXN"
+        traveler={titular()}
+        isOpen
+        onClose={vi.fn()}
+        {...props}
+      />
+    </PaymentModalProvider>,
   );
 
 beforeEach(() => {
@@ -180,7 +184,9 @@ describe("Drawer financiero: libro contable de la reserva", () => {
     const { unmount } = renderDrawer();
     expect(screen.getByRole("note")).toHaveTextContent("A devolver al titular$50.00 MXN");
     await user.click(screen.getByRole("button", { name: /Registrar devolución/ }));
-    expect(await screen.findByText("Registrar Reembolso")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Registrar devolución" }),
+    ).toBeInTheDocument();
     unmount();
 
     renderDrawer({ isAuditMode: true });

@@ -102,7 +102,7 @@ describe("TravelerGroup: fila del titular", () => {
     expect(screen.getByRole("button", { name: "Copiar Magic Link del viajero" })).toHaveClass(
       "border-indigo-200",
     );
-    expect(screen.getByRole("button", { name: "Registrar abonos y pagos" })).toHaveClass(
+    expect(screen.getByRole("button", { name: "Ver estado de cuenta" })).toHaveClass(
       "border-emerald-200",
     );
   });
@@ -137,7 +137,7 @@ describe("TravelerGroup: fila del titular", () => {
     expect(screen.getByText("Sin adeudos")).toBeInTheDocument();
     expect(screen.getByText("Liquidado")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Descargar estado de cuenta PDF" }));
+    await user.click(screen.getByRole("button", { name: "Descargar estado de cuenta (PDF)" }));
     expect(h.onDownloadReceiptClick).toHaveBeenCalledWith(data);
   });
 
@@ -148,7 +148,7 @@ describe("TravelerGroup: fila del titular", () => {
     await user.click(screen.getByRole("button", { name: "Copiar Magic Link del viajero" }));
     expect(copy).toHaveBeenCalledWith(`${window.location.origin}/register?token=tok123`);
 
-    await user.click(screen.getByRole("button", { name: "Registrar abonos y pagos" }));
+    await user.click(screen.getByRole("button", { name: "Ver estado de cuenta" }));
     expect(h.onRowClick).toHaveBeenCalledWith(TITULAR_ID);
 
     const row = screen.getByText("Ana Torres").closest("tr")!;
@@ -254,7 +254,7 @@ describe("TravelerGroup: Modo Auditoría (solo lectura)", () => {
       screen.queryByRole("button", { name: /Agregar lugar al grupo/ }),
     ).not.toBeInTheDocument();
     // Consultar pagos sí se permite.
-    expect(screen.getByRole("button", { name: "Registrar abonos y pagos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver estado de cuenta" })).toBeInTheDocument();
   });
 });
 

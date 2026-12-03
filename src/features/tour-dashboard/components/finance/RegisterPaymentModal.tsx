@@ -16,7 +16,29 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useCreatePayment } from "@/features/tour-dashboard/hooks/usePayments";
-import { Calculator, Check, Lock, Pencil, RotateCcw, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Banknote,
+  Calculator,
+  Check,
+  CheckCircle2,
+  CreditCard,
+  Lock,
+  Pencil,
+  RotateCcw,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatRelativeTime } from "@/shared/utils/tour-date.util";
+import type { PaymentRecordOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
+import {
+  coversDeposit,
+  findRecentDuplicatePayment,
+  getDepositShortcutAmount,
+  type DepositInfo,
+} from "@/features/tour-dashboard/utils/payment-modal.util";
 import {
   buildPaymentFormSchema,
   type CreatePaymentInput,
@@ -53,7 +75,26 @@ interface RegisterPaymentModalProps {
   canWrite?: boolean;
   isTourClosed?: boolean;
   isBookingCancelled?: boolean;
+  /** Resumen de la cabecera: total de la reserva y pagado neto (opcional). */
+  summary?: { total: number; paid: number };
+  /** Anticipo de la reserva: atajo «Anticipo» y aviso de anticipo cubierto. */
+  deposit?: DepositInfo;
+  /** Movimientos vigentes de la reserva: aviso de posible abono duplicado (PQ-C4). */
+  recentPayments?: readonly PaymentRecordOutput[];
+  /** Acción del toast de éxito de un abono: descargar el estado de cuenta PDF. */
+  onDownloadStatement?: (bookingId: string) => void;
 }
+
+/** Métodos que se capturan en el modal (con su ícono); «Otro» solo existe en el historial. */
+const PAYMENT_METHOD_OPTIONS: ReadonlyArray<{
+  value: PaymentMethod;
+  label: string;
+  icon: LucideIcon;
+}> = [
+  { value: PAYMENT_METHOD.CASH, label: "Efectivo", icon: Banknote },
+  { value: PAYMENT_METHOD.TRANSFER, label: "SPEI / Transf.", icon: ArrowLeftRight },
+  { value: PAYMENT_METHOD.CARD, label: "Tarjeta", icon: CreditCard },
+];
 
 export function RegisterPaymentModal({ isOpen, onClose, ...formProps }: RegisterPaymentModalProps) {
   return (
@@ -77,12 +118,16 @@ function RegisterPaymentForm({
   canWrite = true,
   isTourClosed = false,
   isBookingCancelled = false,
+  summary,
+  deposit,
+  recentPayments,
+  onDownloadStatement,
 }: Omit<RegisterPaymentModalProps, "isOpen">) {
   const isRefund = mode === PAYMENT_TYPE.REFUND;
   const paymentBlock = isRefund
     ? null
     : getPaymentBlockReason({ canWrite, isTourClosed, isBookingCancelled });
-  const { mutate: createPayment, isPending } = useCreatePayment(tourId);
+  const { mutate: createPayment, isPending } = useCreatePayment(tourId, { onDownloadStatement });
   const isUSD = tourCurrency === CURRENCY.USD;
 
   // Una corrección precarga el monto y el método del abono anulado; si no, el saldo y SPEI. En USD
@@ -92,7 +137,9 @@ function RegisterPaymentForm({
     // Validación en vivo (OBS-040): un registro financiero no se guarda con datos inválidos.
     mode: "onChange",
     defaultValues: {
-      amount: correctionData ? correctionData.amount : isUSD ? 0 : balance,
+      // Un abono nuevo empieza vacío (atajos «Anticipo» / «Liquidar»); una devolución
+      // en MXN conserva el saldo a reembolsar.
+      amount: correctionData ? correctionData.amount : isRefund && !isUSD ? balance : 0,
       method: correctionData ? correctionData.method : PAYMENT_METHOD.TRANSFER,
       type: PAYMENT_TYPE.PAYMENT,
       referenceInfo: "",
@@ -127,7 +174,7 @@ function RegisterPaymentForm({
   const limitError =
     Number(amountUSD) > maxAmount + 0.005
       ? isRefund
-        ? `El reembolso no puede superar ${formatCurrency(balance, { currency: tourCurrency })}`
+        ? `La devolución no puede superar ${formatCurrency(balance, { currency: tourCurrency })}`
         : `El abono no puede superar el saldo pendiente de ${formatCurrency(maxAmount, { currency: tourCurrency })}`
       : null;
 
@@ -136,7 +183,7 @@ function RegisterPaymentForm({
     // Un reembolso nunca supera el saldo a reembolsar (la API también lo valida).
     if (isRefund && formData.amount > balance) {
       form.setError("amount", {
-        message: `El reembolso no puede superar ${formatCurrency(balance, { currency: tourCurrency })}`,
+        message: `La devolución no puede superar ${formatCurrency(balance, { currency: tourCurrency })}`,
       });
       return;
     }
@@ -182,7 +229,7 @@ function RegisterPaymentForm({
       ? "Monto a descontar del saldo (USD) *"
       : "Monto a acreditar en la reserva (USD) *"
     : isRefund
-      ? "Monto reembolsado (MXN) *"
+      ? "Monto devuelto (MXN) *"
       : "Monto a abonar (MXN) *";
 
   const amountField = (
@@ -191,7 +238,8 @@ function RegisterPaymentForm({
       control={form.control}
       render={({ field, fieldState }) => (
         <div className="space-y-1.5">
-          <Label htmlFor="amount" className={labelClassName}>
+          {/* MXN: formato de oración, igual que «Método de cobro» y «Referencia o nota». */}
+          <Label htmlFor="amount" className="block text-sm font-medium text-slate-900">
             {amountLabel}
           </Label>
           <div className="relative rounded-lg shadow-2xs">
@@ -207,6 +255,7 @@ function RegisterPaymentForm({
               onValueChange={field.onChange}
               step="0.01"
               autoFocus={!isUSD}
+              placeholder="0.00"
               onFocus={(e) => e.target.select()}
               className={inputClassName}
             />
@@ -232,6 +281,17 @@ function RegisterPaymentForm({
     />
   );
 
+  const money = (value: number) => formatCurrency(value, { currency: tourCurrency });
+  const setAmount = (value: number) =>
+    form.setValue("amount", value, { shouldDirty: true, shouldValidate: true });
+  // Atajos y aviso de duplicado: solo en un abono nuevo (no en devoluciones ni correcciones).
+  const isNewPayment = !isRefund && !correctionData;
+  const showShortcuts = isNewPayment && !isUSD && balance > 0 && !paymentBlock;
+  const depositShortcut = getDepositShortcutAmount(deposit, balance);
+  const hasValidAmount = Number(amountUSD) > 0 && !limitError;
+  const duplicatePayment = isNewPayment
+    ? findRecentDuplicatePayment(recentPayments, Number(amountUSD))
+    : null;
   const calculatedUSD = convertMxnToUsd(amountMXN, exchangeRate) ?? 0;
   const isManualUSD = amountUSD > 0 && Math.abs(amountUSD - calculatedUSD) > 0.0049;
   const resultingBalance = Math.max(0, Math.round((balance - (amountUSD || 0)) * 100) / 100);
@@ -240,21 +300,18 @@ function RegisterPaymentForm({
   return (
     <>
       <DialogHeader className="relative border-b border-slate-100 pb-3 text-left">
-        {isUSD && (
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            aria-label="Cerrar"
-            className="absolute top-0 right-0 rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        )}
-        <div className="flex items-center gap-2.5 pr-6">
-          {" "}
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isPending}
+          aria-label="Cerrar"
+          className="absolute -top-1 -right-1 flex h-11 w-11 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <div className="flex flex-wrap items-center gap-2.5 pr-10">
           <DialogTitle className="text-lg font-bold text-slate-900">
-            {isRefund ? "Registrar Reembolso" : "Registrar Abono"}
+            {isRefund ? "Registrar devolución" : "Registrar abono"}
           </DialogTitle>
           {isUSD && (
             <span className="inline-flex items-center rounded-full border border-emerald-200/60 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
@@ -262,16 +319,13 @@ function RegisterPaymentForm({
             </span>
           )}
         </div>
-        {isUSD ? (
+        {holderName || isUSD ? (
           <DialogDescription className="mt-1 text-sm font-medium text-slate-600">
-            {holderName ?? "Pago en pesos acreditado en dólares"}
+            {holderName ? `Titular: ${holderName}` : "Pago en pesos acreditado en dólares"}
           </DialogDescription>
         ) : (
-          <DialogDescription className="mt-0.5 text-xs text-slate-500">
-            {isRefund ? "Saldo a reembolsar al cliente:" : "El saldo pendiente actual es de"}{" "}
-            <span className="font-semibold text-slate-800">
-              {formatCurrency(balance, { currency: tourCurrency })}
-            </span>
+          <DialogDescription className="sr-only">
+            {isRefund ? "Devolución al cliente" : "Abono a la reserva"}
           </DialogDescription>
         )}
       </DialogHeader>
@@ -281,20 +335,117 @@ function RegisterPaymentForm({
         onSubmit={form.handleSubmit(onSubmit)}
         className="-mx-4 min-h-0 space-y-4 overflow-y-auto px-4 py-1"
       >
+        {/* Contexto financiero de la reserva (MXN y USD). */}
+        <dl
+          aria-label="Resumen de la reserva"
+          className={cn(
+            "grid gap-2 rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-center",
+            summary ? "grid-cols-3" : "grid-cols-1",
+          )}
+        >
+          {summary && (
+            <>
+              <div>
+                <dt className="text-[11px] font-semibold text-slate-500">Total</dt>
+                <dd className="text-sm font-bold text-slate-900">{money(summary.total)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold text-slate-500">Pagado</dt>
+                <dd className="text-sm font-bold text-emerald-700">{money(summary.paid)}</dd>
+              </div>
+            </>
+          )}
+          <div>
+            <dt className="text-[11px] font-semibold text-slate-500">
+              {isRefund ? "Saldo a reembolsar" : "Saldo pendiente"}
+            </dt>
+            <dd className={cn("text-sm font-bold", isRefund ? "text-sky-700" : "text-orange-600")}>
+              {money(balance)}
+            </dd>
+          </div>
+        </dl>
+
         {!isUSD && amountField}
+
+        {/* Atajos de llenado (abono nuevo en MXN). */}
+        {showShortcuts && (
+          <div
+            aria-label="Montos rápidos"
+            className={cn(
+              "-mt-2 grid grid-cols-1 gap-2",
+              depositShortcut !== null && "sm:grid-cols-2",
+            )}
+          >
+            {depositShortcut !== null && (
+              <button
+                type="button"
+                onClick={() => setAmount(depositShortcut)}
+                className="min-h-[36px] rounded-full border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold whitespace-nowrap text-indigo-700 transition-colors hover:bg-indigo-100"
+              >
+                Anticipo ({money(depositShortcut)})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setAmount(balance)}
+              className="min-h-[36px] rounded-full border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold whitespace-nowrap text-emerald-700 transition-colors hover:bg-emerald-100"
+            >
+              Liquidar ({money(balance)})
+            </button>
+          </div>
+        )}
+
+        {/* Vista previa del impacto. */}
+        {hasValidAmount && (
+          <div
+            data-testid="payment-preview"
+            aria-live="polite"
+            className="space-y-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+          >
+            {!isUSD && (
+              <p>
+                {isRefund ? "Saldo restante por devolver:" : "Saldo después del abono:"}{" "}
+                <strong className="text-slate-900">{money(resultingBalance)}</strong>
+              </p>
+            )}
+            {!isRefund && resultingBalance === 0 ? (
+              <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                La reserva quedará liquidada al 100 %.
+              </p>
+            ) : (
+              !isRefund &&
+              coversDeposit(deposit, Number(amountUSD)) && (
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Con este abono se cubre el anticipo requerido para asignar asientos.
+                </p>
+              )
+            )}
+          </div>
+        )}
+
+        {/* Posible comprobante repetido (PQ-C4): informa, no bloquea. */}
+        {duplicatePayment && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900"
+          >
+            <AlertTriangle
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+              aria-hidden="true"
+            />
+            <span>
+              Ya existe un abono por {money(Math.abs(duplicatePayment.amount))} registrado{" "}
+              {formatRelativeTime(duplicatePayment.createdAt).toLowerCase()}. Confirma que no sea un
+              comprobante repetido.
+            </span>
+          </p>
+        )}
 
         {/* Tours en USD (RB-PAG-004): pesos → tipo de cambio → dólares calculados (ajustables). */}
         {isUSD && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2">
-              <span className="text-xs font-semibold tracking-wider text-slate-600 uppercase">
-                {isRefund ? "Saldo a reembolsar:" : "Saldo pendiente actual:"}
-              </span>
-              <span className="font-mono text-base font-bold text-rose-600">
-                {formatCurrency(balance, { currency: CURRENCY.USD })}
-              </span>
-            </div>
-
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Controller
                 name="collectedAmount"
@@ -510,44 +661,41 @@ function RegisterPaymentForm({
           control={form.control}
           render={({ field, fieldState }) => (
             <div className="space-y-2 pt-2">
-              <Label>{isRefund ? "Método de devolución" : "Método de cobro"}</Label>
-              <div className="grid grid-cols-3 gap-2">
-                <label
-                  className={`cursor-pointer rounded-md border p-2.5 text-center text-sm transition-colors ${field.value === PAYMENT_METHOD.CASH ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-700 shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
-                >
-                  <input
-                    type="radio"
-                    className="hidden"
-                    {...field}
-                    value={PAYMENT_METHOD.CASH}
-                    checked={field.value === PAYMENT_METHOD.CASH}
-                  />{" "}
-                  Efectivo
-                </label>
-                <label
-                  className={`cursor-pointer rounded-md border p-2.5 text-center text-sm transition-colors ${field.value === PAYMENT_METHOD.TRANSFER ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-700 shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
-                >
-                  <input
-                    type="radio"
-                    className="hidden"
-                    {...field}
-                    value={PAYMENT_METHOD.TRANSFER}
-                    checked={field.value === PAYMENT_METHOD.TRANSFER}
-                  />{" "}
-                  SPEI / Transf.
-                </label>
-                <label
-                  className={`cursor-pointer rounded-md border p-2.5 text-center text-sm transition-colors ${field.value === PAYMENT_METHOD.CARD ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-700 shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}
-                >
-                  <input
-                    type="radio"
-                    className="hidden"
-                    {...field}
-                    value={PAYMENT_METHOD.CARD}
-                    checked={field.value === PAYMENT_METHOD.CARD}
-                  />{" "}
-                  Tarjeta
-                </label>
+              <p id="payment-method-label" className="text-sm font-medium text-slate-900">
+                {isRefund ? "Método de devolución" : "Método de cobro"}
+              </p>
+              <div
+                role="radiogroup"
+                aria-labelledby="payment-method-label"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+              >
+                {PAYMENT_METHOD_OPTIONS.map(({ value, label, icon: Icon }) => {
+                  const isSelected = field.value === value;
+                  return (
+                    <label
+                      key={value}
+                      className={cn(
+                        "flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-sm whitespace-nowrap transition-colors focus-within:ring-2 focus-within:ring-indigo-500",
+                        isSelected
+                          ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-700 shadow-sm"
+                          : "border-slate-200 text-slate-600 hover:bg-slate-50",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        value={value}
+                        checked={isSelected}
+                        onChange={() => field.onChange(value)}
+                      />
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {label}
+                    </label>
+                  );
+                })}
               </div>
               {fieldState.error && (
                 <p className="text-xs font-medium text-red-500">{fieldState.error.message}</p>
@@ -562,17 +710,17 @@ function RegisterPaymentForm({
           render={({ field }) => (
             <div className="space-y-2">
               <Label htmlFor="reference" className="text-slate-600">
-                Notas o Referencia <span className="font-normal text-slate-400">(Opcional)</span>
+                Referencia o nota <span className="font-normal text-slate-400">(opcional)</span>
               </Label>
               <Input
                 {...field}
                 id="reference"
                 placeholder={
                   isRefund
-                    ? "Ej. SPEI devolución por mal clima – Ref: 98123"
-                    : "Ej. Terminación 4599"
+                    ? "Ej. Transferencia SPEI de devolución – Ref. 98123"
+                    : "Ej. Transferencia BBVA ref. 4829 o pago en oficina"
                 }
-                className="bg-slate-50"
+                className="bg-slate-50 text-base sm:text-sm"
               />
             </div>
           )}
@@ -589,9 +737,14 @@ function RegisterPaymentForm({
         </p>
       )}
 
-      <DialogFooter className="gap-2 border-t border-slate-100 pt-3 sm:gap-0">
-        <Button variant="outline" onClick={onClose} disabled={isPending} className="text-xs">
-          Cancelar
+      <DialogFooter className="gap-2 border-t border-slate-100 pt-3 sm:gap-2">
+        <Button
+          variant="outline"
+          onClick={onClose}
+          disabled={isPending}
+          className="min-h-[44px] text-sm"
+        >
+          Cerrar
         </Button>
         <Button
           type="submit"
@@ -604,13 +757,13 @@ function RegisterPaymentForm({
             Boolean(limitError) ||
             (isUSD && !canSubmitUSD)
           }
-          className={`inline-flex min-w-[140px] items-center justify-center gap-1.5 text-xs font-semibold text-white shadow-sm transition active:scale-[0.98] ${
+          className={`inline-flex min-h-[44px] min-w-[140px] items-center justify-center gap-1.5 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] ${
             isRefund ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"
           }`}
         >
           <Check className="h-3.5 w-3.5 stroke-[2.5]" />
           <span>
-            {isPending ? "Guardando..." : isRefund ? "Guardar Reembolso" : "Guardar Abono"}
+            {isPending ? "Guardando..." : isRefund ? "Guardar devolución" : "Guardar abono"}
           </span>
         </Button>
       </DialogFooter>

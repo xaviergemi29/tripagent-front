@@ -34,9 +34,10 @@ export const ROW_TOOLTIP_CLASS = "bg-slate-900 px-2.5 py-1.5 text-xs font-medium
 
 /** Textos de las acciones del grupo: los mismos en la tabla y en la tarjeta del celular. */
 export const ROW_ACTION_LABEL = {
-  statement: "Descargar estado de cuenta PDF",
+  statement: "Descargar estado de cuenta (PDF)",
   magicLink: "Copiar Magic Link del viajero",
-  payments: "Registrar abonos y pagos",
+  registerPayment: "Registrar abono",
+  payments: "Ver estado de cuenta",
   bookingMenu: "Más opciones de la reserva",
   companionMenu: "Más opciones del acompañante",
   removeCompanion: "Dar de baja pasajero",
@@ -177,7 +178,8 @@ export function SeatCell({ hasSeatRight, seatLabel, isAuditMode, onAssign }: Sea
  * - receipt (Comprobante PDF): azul cielo, un documento.
  * - magicLink (Copiar Magic Link): índigo, el color de la marca para compartir.
  * - whatsapp (Enviar Magic Link y cobro por WhatsApp): verde WhatsApp.
- * - payments (Registrar abonos): esmeralda, dinero.
+ * - payments (Ver estado de cuenta): esmeralda suave, dinero.
+ * - registerPayment (Registrar abono en 1 clic): esmeralda sólido, la acción principal de cobro.
  * - remove (Dar de baja): rojo suave; es destructiva, así que en reposo no compite con las demás.
  */
 export const ROW_ACTION_TONE = {
@@ -189,6 +191,8 @@ export const ROW_ACTION_TONE = {
     "border-green-200 bg-green-50/60 text-green-700 shadow-xs shadow-green-100 hover:border-green-300 hover:bg-green-100 hover:text-green-800",
   payments:
     "border-emerald-200 bg-emerald-50/60 text-emerald-700 shadow-xs shadow-emerald-100 hover:border-emerald-300 hover:bg-emerald-100 hover:text-emerald-800",
+  registerPayment:
+    "border-emerald-600 bg-emerald-600 text-white shadow-xs shadow-emerald-200 hover:border-emerald-700 hover:bg-emerald-700 hover:text-white",
   remove:
     "border-red-100 bg-white text-red-400 shadow-xs shadow-red-50 hover:border-red-200 hover:bg-red-50 hover:text-red-600",
 } as const;

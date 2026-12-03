@@ -59,13 +59,7 @@ describe("Drawers como diálogos accesibles", () => {
     [
       "Reembolso",
       (onClose: () => void) => (
-        <RefundDrawer
-          tourId="t1"
-          currency="MXN"
-          refund={refund}
-          canRegisterRefunds
-          onClose={onClose}
-        />
+        <RefundDrawer currency="MXN" refund={refund} canRegisterRefunds onClose={onClose} />
       ),
       "Beto Ruiz",
     ],

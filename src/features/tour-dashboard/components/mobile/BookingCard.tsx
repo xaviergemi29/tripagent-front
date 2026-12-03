@@ -1,5 +1,11 @@
 import { TitularRowOutput } from "@/features/tour-dashboard/schemas/tour-dashboard.schema";
+import { usePaymentModal } from "@/features/tour-dashboard/components/finance/PaymentModalProvider";
 import {
+  buildPaymentTarget,
+  canOfferDirectPayment,
+} from "@/features/tour-dashboard/utils/payment-modal.util";
+import {
+  BadgeDollarSign,
   MapPin,
   Phone,
   PhoneCall,
@@ -116,6 +122,9 @@ export function BookingCard({
   const isPaid =
     titular.paymentStatus === PAYMENT_STATUS.PAID ||
     (titular.paidAmount > 0 && titular.balance <= 0);
+  // «Registrar abono» en 1 toque: misma regla y mismo modal que la fila de escritorio.
+  const paymentModal = usePaymentModal();
+  const canRegisterPayment = paymentModal !== null && canOfferDirectPayment(titular, isAuditMode);
   const registeredCount = 1 + (titular.companions?.length || 0);
   const missingCount = Math.max(0, titular.groupSize - registeredCount);
 
@@ -393,7 +402,20 @@ export function BookingCard({
         </button>
       )}
 
-      {/* 6. Botonera inferior: mismas acciones, íconos y textos que la fila de escritorio. */}
+      {/* 6. Acción principal de cobro: fila completa para que el texto no se trunque a 360 px. */}
+      {canRegisterPayment && (
+        <button
+          type="button"
+          onClick={() => paymentModal.openPayment(buildPaymentTarget(titular))}
+          data-tour={TOUR_TARGET.DASHBOARD_ACTION_REGISTER_PAYMENT}
+          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.98] sm:text-sm"
+        >
+          <BadgeDollarSign className="h-5 w-5" aria-hidden="true" />
+          {ROW_ACTION_LABEL.registerPayment}
+        </button>
+      )}
+
+      {/* 7. Botonera inferior: mismas acciones, íconos y textos que la fila de escritorio. */}
       <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-3">
         <TooltipProvider delayDuration={150}>
           <div className="flex gap-2">

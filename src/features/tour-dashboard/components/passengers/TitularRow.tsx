@@ -1,4 +1,9 @@
-import { ChevronDown, FileDown, Link2, User, Users, Wallet } from "lucide-react";
+import { BadgeDollarSign, ChevronDown, FileDown, Link2, User, Users, Wallet } from "lucide-react";
+import { usePaymentModal } from "@/features/tour-dashboard/components/finance/PaymentModalProvider";
+import {
+  buildPaymentTarget,
+  canOfferDirectPayment,
+} from "@/features/tour-dashboard/utils/payment-modal.util";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { UnpaidHoldAge } from "@/features/tour-dashboard/components/passengers/UnpaidHoldAge";
 import { RefundableSurplusBadge } from "@/features/tour-dashboard/components/passengers/RefundableSurplusBadge";
@@ -68,6 +73,9 @@ export function TitularRow({
 }: TitularRowProps) {
   const isGroup = titular.groupSize > 1;
   const hasPaid = hasRegisteredPayments(titular);
+  // «Registrar abono» en 1 clic: reserva operable con saldo (modal compartido del Centro de Control).
+  const paymentModal = usePaymentModal();
+  const canRegisterPayment = paymentModal !== null && canOfferDirectPayment(titular, isAuditMode);
 
   return (
     <tr
@@ -230,6 +238,20 @@ export function TitularRow({
                 onClick={(event) => copyMagicLink(event, titular.magicToken)}
               >
                 <Link2 className="h-4 w-4" aria-hidden="true" />
+              </RowActionButton>
+            )}
+
+            {canRegisterPayment && (
+              <RowActionButton
+                tooltip={ROW_ACTION_LABEL.registerPayment}
+                guideTarget={TOUR_TARGET.DASHBOARD_ACTION_REGISTER_PAYMENT}
+                className={`h-9 w-9 rounded-lg border transition-colors ${ROW_ACTION_TONE.registerPayment}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  paymentModal.openPayment(buildPaymentTarget(titular));
+                }}
+              >
+                <BadgeDollarSign className="h-4 w-4" aria-hidden="true" />
               </RowActionButton>
             )}
 

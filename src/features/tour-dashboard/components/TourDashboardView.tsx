@@ -30,7 +30,14 @@ import {
   findDashboardTraveler,
   getSeatEligiblePassengers,
 } from "../utils/dashboard-travelers.util";
-import { buildOperatorStatementAgency } from "../utils/statement-agency.util";
+import {
+  buildOperatorStatementAgency,
+  downloadOperatorStatement,
+} from "../utils/statement-agency.util";
+import { useQueryClient } from "@tanstack/react-query";
+import { TOUR_DASHBOARD_KEYS } from "@/shared/api/query-keys";
+import type { TourDashboardOutput } from "../schemas/tour-dashboard.schema";
+import { PaymentModalProvider } from "./finance/PaymentModalProvider";
 import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { isNotFoundError } from "@/lib/api-error";
 
@@ -144,6 +151,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   // sin filtros (un filtro podría ocultar el grupo). Se ajusta durante el render (patrón de React
   // para derivar estado de una prop), no en un efecto.
   const router = useRouter();
+  const queryClient = useQueryClient();
   const pathname = usePathname();
   const [appliedFocusId, setAppliedFocusId] = useState<string | null>(null);
   const [dismissedFocusId, setDismissedFocusId] = useState<string | null>(null);
@@ -310,7 +318,6 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     <>
       <CashSummaryCard cashSummary={tour.metrics.cashSummary} currency={tour.currency} />
       <RefundsPanel
-        tourId={tourId}
         currency={tour.currency}
         refunds={tour.refunds}
         canRegisterRefunds={canRegisterRefunds}
@@ -318,283 +325,301 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     </>
   );
 
+  // Acción del toast «Abono de $X registrado»: el PDF sale con el dashboard más reciente de la caché
+  // (ya recargado tras el abono), no con la copia de este render.
+  const downloadStatementFor = (bookingId: string): void => {
+    const latest = queryClient.getQueryData<TourDashboardOutput>(
+      TOUR_DASHBOARD_KEYS.detail(tourId),
+    );
+    const holder = (latest ?? tour).travelers.find((t) => t.bookingId === bookingId);
+    if (holder) void downloadOperatorStatement(holder, statementContext);
+  };
+
   // KPI de cobranza: caja neta, deuda de las reservas activas y proyección al 100 %.
   const finance = getFinanceKpis(tour.metrics, tour.travelers);
 
   return (
-    <div className="flex h-full min-h-screen flex-col bg-slate-50">
-      {/* VISTA DESKTOP */}
-      <div className="hidden h-full w-full flex-col md:flex">
-        <TourDashboardHeader
-          title={tour.title}
-          departureDateTime={tour.departureDateTime}
-          returnDate={tour.returnDate ?? null}
-          currency={tour.currency}
-          metrics={tour.metrics}
-          finance={finance}
-          logistics={tour.metrics.logistics}
-          requiresSeats={requiresSeats}
-          onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
-          isEnrollmentFull={freeSeatsCount <= 0}
-          onCancelTour={openCancelTour}
-          onShareWithStaff={openStaffShare}
-          hasActiveStaffShare={hasActiveStaffShare}
-          onStartGuide={handleStartGuide}
-        />
-        <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+    <PaymentModalProvider
+      tourId={tourId}
+      tourCurrency={tour.currency}
+      canWrite={canWrite}
+      isTourClosed={isTourClosed}
+      onDownloadStatement={downloadStatementFor}
+    >
+      <div className="flex h-full min-h-screen flex-col bg-slate-50">
+        {/* VISTA DESKTOP */}
+        <div className="hidden h-full w-full flex-col md:flex">
+          <TourDashboardHeader
+            title={tour.title}
+            departureDateTime={tour.departureDateTime}
+            returnDate={tour.returnDate ?? null}
+            currency={tour.currency}
+            metrics={tour.metrics}
+            finance={finance}
+            logistics={tour.metrics.logistics}
+            requiresSeats={requiresSeats}
+            onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
+            isEnrollmentFull={freeSeatsCount <= 0}
+            onCancelTour={openCancelTour}
+            onShareWithStaff={openStaffShare}
+            hasActiveStaffShare={hasActiveStaffShare}
+            onStartGuide={handleStartGuide}
+          />
+          <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+            {tour.cancellation && <CancelledTourBanner cancellation={tour.cancellation} />}
+            <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
+              <TourTabsNav
+                requiresSeats={requiresSeats}
+                showLodging={showLodging}
+                lodgingPendingCount={lodgingBadgeCount}
+                activeTab={currentTab}
+                onTabChange={setActiveTab}
+                totalPassengers={totalEligiblePassengers}
+                assignedSeatsCount={assignedSeatsCount}
+                vehicle={tour.vehicle}
+              />
+            </div>
+
+            <div className="flex-1">
+              {currentTab === "passengers" && (
+                <div className="animate-in fade-in space-y-4 duration-300">
+                  {refundsPanel}
+                  <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
+                    <TravelersTableToolbar
+                      searchQuery={filters.searchQuery}
+                      onSearchChange={setSearchQuery}
+                      paymentFilter={filters.paymentFilter}
+                      onPaymentFilterChange={setPaymentFilter}
+                      formFilter={filters.formFilter}
+                      onFormFilterChange={setFormFilter}
+                      seatFilter={filters.seatFilter}
+                      onSeatFilterChange={setSeatFilter}
+                      requiresSeats={requiresSeats}
+                    />
+                  </div>
+
+                  <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
+                    <DashboardTravelerTable
+                      tourId={tourId}
+                      tourTitle={tour.title}
+                      tourDepartureDate={tour.departureDateTime}
+                      tourReturnDate={tour.returnDate ?? null}
+                      tourPostPaymentInstructions={tour.postPaymentInstructions ?? null}
+                      statementAgency={statementAgency}
+                      bankAccounts={agency?.bankAccounts}
+                      onStatementAgencyMissing={retryStatementAgency}
+                      travelers={tour.travelers}
+                      cancelledTravelers={tour.cancelledTravelers}
+                      searchQuery={filters.searchQuery}
+                      tourCurrency={tour.currency}
+                      paymentFilter={filters.paymentFilter}
+                      formFilter={filters.formFilter}
+                      seatFilter={filters.seatFilter}
+                      isAuditMode={isListReadOnly}
+                      freeSeatsCount={freeSeatsCount}
+                      onRowClick={(id) => setSelectedTravelerId(id)}
+                      onAssignSeatClick={handleAssignSeatIntent}
+                      onClearFilters={clearFilters}
+                      requiresSeats={requiresSeats}
+                      highlightedBookingId={highlightedBookingId}
+                      syncingBookingIds={syncingBookingIds}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {currentTab === "lodging" && (
+                <LodgingTabContent
+                  tourId={tourId}
+                  tourTitle={tour.title}
+                  departureDateTime={tour.departureDateTime}
+                  returnDate={tour.returnDate}
+                  unassignedPassengersCount={lodgingPendingCount}
+                  readOnly={isAuditMode}
+                />
+              )}
+
+              {currentTab === "seatmap" && (
+                <DesktopSeatingTab
+                  tourId={tourId}
+                  vehicle={tour.vehicle}
+                  staffCapacity={tour.staffCapacity}
+                  eligiblePassengers={flattenedPassengers}
+                  pendingSeatPassengerId={pendingSeatPassengerId}
+                  onSelectPassenger={selectSeatPassenger}
+                  isPickingStaffSeat={isPickingStaffSeat}
+                  onPickingStaffSeatChange={changeStaffSeatPicking}
+                  onChangeVehicleClick={
+                    canChangeVehicle ? () => setIsVehicleModalOpen(true) : undefined
+                  }
+                  isAuditMode={isAuditMode}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* VISTA MOBILE */}
+        <div className="mx-auto block w-full max-w-lg space-y-5 px-4 py-5 pb-24 md:hidden">
+          <MobileHeader
+            tourTitle={tour.title}
+            departureDateTime={tour.departureDateTime}
+            returnDate={tour.returnDate ?? null}
+            onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
+            isEnrollmentFull={freeSeatsCount <= 0}
+            onCancelTour={openCancelTour}
+            onShareWithStaff={openStaffShare}
+            hasActiveStaffShare={hasActiveStaffShare}
+            onStartGuide={handleStartGuide}
+          />
+
           {tour.cancellation && <CancelledTourBanner cancellation={tour.cancellation} />}
-          <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
-            <TourTabsNav
+
+          <div data-tour={TOUR_TARGET.DASHBOARD_KPIS}>
+            <MobileKpiCards
+              metrics={tour.metrics}
+              finance={finance}
+              currency={tour.currency}
               requiresSeats={requiresSeats}
+            />
+          </div>
+
+          <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
+            <MobileTabsNav
               showLodging={showLodging}
               lodgingPendingCount={lodgingBadgeCount}
               activeTab={currentTab}
               onTabChange={setActiveTab}
               totalPassengers={totalEligiblePassengers}
-              assignedSeatsCount={assignedSeatsCount}
-              vehicle={tour.vehicle}
+              assignedCount={assignedSeatsCount}
+              totalBookedPax={totalEligiblePassengers}
+              requiresSeats={requiresSeats}
             />
           </div>
 
-          <div className="flex-1">
-            {currentTab === "passengers" && (
-              <div className="animate-in fade-in space-y-4 duration-300">
-                {refundsPanel}
-                <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
-                  <TravelersTableToolbar
-                    searchQuery={filters.searchQuery}
-                    onSearchChange={setSearchQuery}
-                    paymentFilter={filters.paymentFilter}
-                    onPaymentFilterChange={setPaymentFilter}
-                    formFilter={filters.formFilter}
-                    onFormFilterChange={setFormFilter}
-                    seatFilter={filters.seatFilter}
-                    onSeatFilterChange={setSeatFilter}
-                    requiresSeats={requiresSeats}
-                  />
-                </div>
-
-                <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
-                  <DashboardTravelerTable
-                    tourId={tourId}
-                    tourTitle={tour.title}
-                    tourDepartureDate={tour.departureDateTime}
-                    tourReturnDate={tour.returnDate ?? null}
-                    tourPostPaymentInstructions={tour.postPaymentInstructions ?? null}
-                    statementAgency={statementAgency}
-                    bankAccounts={agency?.bankAccounts}
-                    onStatementAgencyMissing={retryStatementAgency}
-                    travelers={tour.travelers}
-                    cancelledTravelers={tour.cancelledTravelers}
-                    searchQuery={filters.searchQuery}
-                    tourCurrency={tour.currency}
-                    paymentFilter={filters.paymentFilter}
-                    formFilter={filters.formFilter}
-                    seatFilter={filters.seatFilter}
-                    isAuditMode={isListReadOnly}
-                    freeSeatsCount={freeSeatsCount}
-                    onRowClick={(id) => setSelectedTravelerId(id)}
-                    onAssignSeatClick={handleAssignSeatIntent}
-                    onClearFilters={clearFilters}
-                    requiresSeats={requiresSeats}
-                    highlightedBookingId={highlightedBookingId}
-                    syncingBookingIds={syncingBookingIds}
-                  />
-                </div>
+          {currentTab === "lodging" ? (
+            <LodgingTabContent
+              tourId={tourId}
+              tourTitle={tour.title}
+              departureDateTime={tour.departureDateTime}
+              returnDate={tour.returnDate}
+              unassignedPassengersCount={lodgingPendingCount}
+              readOnly={isAuditMode}
+            />
+          ) : currentTab === "passengers" ? (
+            <div className="animate-in fade-in space-y-4 duration-300">
+              {refundsPanel}
+              <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
+                <MobileFilters
+                  searchQuery={filters.searchQuery}
+                  onSearchChange={setSearchQuery}
+                  paymentFilter={filters.paymentFilter}
+                  onPaymentFilterChange={setPaymentFilter}
+                  formFilter={filters.formFilter}
+                  onFormFilterChange={setFormFilter}
+                  seatFilter={filters.seatFilter}
+                  onSeatFilterChange={setSeatFilter}
+                  requiresSeats={requiresSeats}
+                />
               </div>
-            )}
 
-            {currentTab === "lodging" && (
-              <LodgingTabContent
-                tourId={tourId}
-                tourTitle={tour.title}
-                departureDateTime={tour.departureDateTime}
-                returnDate={tour.returnDate}
-                unassignedPassengersCount={lodgingPendingCount}
-                readOnly={isAuditMode}
-              />
-            )}
-
-            {currentTab === "seatmap" && (
-              <DesktopSeatingTab
-                tourId={tourId}
-                vehicle={tour.vehicle}
-                staffCapacity={tour.staffCapacity}
-                eligiblePassengers={flattenedPassengers}
-                pendingSeatPassengerId={pendingSeatPassengerId}
-                onSelectPassenger={selectSeatPassenger}
-                isPickingStaffSeat={isPickingStaffSeat}
-                onPickingStaffSeatChange={changeStaffSeatPicking}
-                onChangeVehicleClick={
-                  canChangeVehicle ? () => setIsVehicleModalOpen(true) : undefined
-                }
-                isAuditMode={isAuditMode}
-              />
-            )}
-          </div>
+              <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
+                <MobilePassengersList
+                  tourId={tourId}
+                  requiresSeats={requiresSeats}
+                  freeSeatsCount={freeSeatsCount}
+                  travelers={filteredTravelers}
+                  tourCurrency={tour.currency}
+                  isAuditMode={isListReadOnly}
+                  statementContext={statementContext}
+                  bankAccounts={agency?.bankAccounts}
+                  onAssignSeatClick={handleAssignSeatIntent}
+                  onRowClick={(id) => setSelectedTravelerId(id)}
+                  highlightedBookingId={highlightedBookingId}
+                  syncingBookingIds={syncingBookingIds}
+                  isCancelledView={isCancelledView}
+                  activeCount={tour.travelers.length}
+                  cancelledCount={tour.cancelledTravelers?.length ?? 0}
+                  onClearFilters={clearFilters}
+                />
+              </div>
+            </div>
+          ) : (
+            <MobileSeatsTab
+              tourId={tourId}
+              vehicle={tour.vehicle}
+              assignedSeatsCount={assignedSeatsCount}
+              staffCapacity={tour.staffCapacity}
+              unassignedEligibles={unassignedPassengers}
+              allEligiblePassengers={flattenedPassengers}
+              onOpenVehicleSelection={isAuditMode ? undefined : () => setIsVehicleModalOpen(true)}
+              isAuditMode={isAuditMode}
+              canChangeVehicle={canChangeVehicle}
+              pendingSeatPassengerId={pendingSeatPassengerId}
+              setPendingSeatPassengerId={selectSeatPassenger}
+              isPickingStaffSeat={isPickingStaffSeat}
+              onPickingStaffSeatChange={changeStaffSeatPicking}
+            />
+          )}
         </div>
-      </div>
 
-      {/* VISTA MOBILE */}
-      <div className="mx-auto block w-full max-w-lg space-y-5 px-4 py-5 pb-24 md:hidden">
-        <MobileHeader
-          tourTitle={tour.title}
-          departureDateTime={tour.departureDateTime}
-          returnDate={tour.returnDate ?? null}
-          onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
-          isEnrollmentFull={freeSeatsCount <= 0}
-          onCancelTour={openCancelTour}
-          onShareWithStaff={openStaffShare}
-          hasActiveStaffShare={hasActiveStaffShare}
-          onStartGuide={handleStartGuide}
+        <TravelerDetailDrawer
+          tourId={tourId}
+          traveler={foundTraveler}
+          tourCurrency={tour.currency}
+          isOpen={!!selectedTravelerId}
+          onClose={() => setSelectedTravelerId(null)}
+          // Reserva cancelada por el cliente: solo lectura, pero se puede anular un abono mal
+          // capturado (corte de caja). En Modo Auditoría (tour finalizado o cancelado), nada.
+          isAuditMode={isListReadOnly}
+          canVoidPayments={!isAuditMode}
+          canWrite={canWrite}
+          isTourClosed={isTourClosedForPayments}
         />
 
-        {tour.cancellation && <CancelledTourBanner cancellation={tour.cancellation} />}
+        <DirectEnrollmentModal
+          tourId={tourId}
+          isOpen={isDirectEnrollmentOpen}
+          onClose={() => setIsDirectEnrollmentOpen(false)}
+          freeSeatsCount={freeSeatsCount}
+        />
 
-        <div data-tour={TOUR_TARGET.DASHBOARD_KPIS}>
-          <MobileKpiCards
-            metrics={tour.metrics}
-            finance={finance}
-            currency={tour.currency}
-            requiresSeats={requiresSeats}
-          />
-        </div>
+        <VehicleSelectionModal
+          tourId={tourId}
+          isOpen={isVehicleModalOpen}
+          onClose={() => setIsVehicleModalOpen(false)}
+          occupiedSeats={tour.metrics.occupancy.current}
+          staffCapacity={tour.staffCapacity}
+          maxCapacity={resolveTourMaxCapacity({
+            maxCapacity: tour.maxCapacity,
+            sellableCapacity: tour.metrics.occupancy.max,
+            staffCapacity: tour.staffCapacity,
+          })}
+          assignedSeatsCount={assignedSeatsCount}
+          currentVehicle={tour.vehicle}
+          onSuccess={() => setActiveTab("seatmap")}
+        />
 
-        <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
-          <MobileTabsNav
-            showLodging={showLodging}
-            lodgingPendingCount={lodgingBadgeCount}
-            activeTab={currentTab}
-            onTabChange={setActiveTab}
-            totalPassengers={totalEligiblePassengers}
-            assignedCount={assignedSeatsCount}
-            totalBookedPax={totalEligiblePassengers}
-            requiresSeats={requiresSeats}
-          />
-        </div>
+        <StaffShareDialog
+          tourId={tourId}
+          tourTitle={tour.title}
+          departureDate={tour.departureDateTime}
+          staffShare={staffShare}
+          canManage={canWrite}
+          open={isStaffShareOpen}
+          onOpenChange={setIsStaffShareOpen}
+        />
 
-        {currentTab === "lodging" ? (
-          <LodgingTabContent
-            tourId={tourId}
-            tourTitle={tour.title}
-            departureDateTime={tour.departureDateTime}
-            returnDate={tour.returnDate}
-            unassignedPassengersCount={lodgingPendingCount}
-            readOnly={isAuditMode}
-          />
-        ) : currentTab === "passengers" ? (
-          <div className="animate-in fade-in space-y-4 duration-300">
-            {refundsPanel}
-            <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
-              <MobileFilters
-                searchQuery={filters.searchQuery}
-                onSearchChange={setSearchQuery}
-                paymentFilter={filters.paymentFilter}
-                onPaymentFilterChange={setPaymentFilter}
-                formFilter={filters.formFilter}
-                onFormFilterChange={setFormFilter}
-                seatFilter={filters.seatFilter}
-                onSeatFilterChange={setSeatFilter}
-                requiresSeats={requiresSeats}
-              />
-            </div>
-
-            <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
-              <MobilePassengersList
-                tourId={tourId}
-                requiresSeats={requiresSeats}
-                freeSeatsCount={freeSeatsCount}
-                travelers={filteredTravelers}
-                tourCurrency={tour.currency}
-                isAuditMode={isListReadOnly}
-                statementContext={statementContext}
-                bankAccounts={agency?.bankAccounts}
-                onAssignSeatClick={handleAssignSeatIntent}
-                onRowClick={(id) => setSelectedTravelerId(id)}
-                highlightedBookingId={highlightedBookingId}
-                syncingBookingIds={syncingBookingIds}
-                isCancelledView={isCancelledView}
-                activeCount={tour.travelers.length}
-                cancelledCount={tour.cancelledTravelers?.length ?? 0}
-                onClearFilters={clearFilters}
-              />
-            </div>
-          </div>
-        ) : (
-          <MobileSeatsTab
-            tourId={tourId}
-            vehicle={tour.vehicle}
-            assignedSeatsCount={assignedSeatsCount}
-            staffCapacity={tour.staffCapacity}
-            unassignedEligibles={unassignedPassengers}
-            allEligiblePassengers={flattenedPassengers}
-            onOpenVehicleSelection={isAuditMode ? undefined : () => setIsVehicleModalOpen(true)}
-            isAuditMode={isAuditMode}
-            canChangeVehicle={canChangeVehicle}
-            pendingSeatPassengerId={pendingSeatPassengerId}
-            setPendingSeatPassengerId={selectSeatPassenger}
-            isPickingStaffSeat={isPickingStaffSeat}
-            onPickingStaffSeatChange={changeStaffSeatPicking}
-          />
-        )}
+        <CancelTourDialog
+          tourId={tourId}
+          tourTitle={tour.title}
+          activeBookings={tour.travelers.length}
+          collectedAmount={tour.metrics.revenue.collected}
+          currency={tour.currency}
+          open={isCancelTourOpen}
+          onOpenChange={setIsCancelTourOpen}
+        />
       </div>
-
-      <TravelerDetailDrawer
-        tourId={tourId}
-        traveler={foundTraveler}
-        tourCurrency={tour.currency}
-        isOpen={!!selectedTravelerId}
-        onClose={() => setSelectedTravelerId(null)}
-        // Reserva cancelada por el cliente: solo lectura, pero se puede anular un abono mal
-        // capturado (corte de caja). En Modo Auditoría (tour finalizado o cancelado), nada.
-        isAuditMode={isListReadOnly}
-        canVoidPayments={!isAuditMode}
-        canWrite={canWrite}
-        isTourClosed={isTourClosedForPayments}
-      />
-
-      <DirectEnrollmentModal
-        tourId={tourId}
-        isOpen={isDirectEnrollmentOpen}
-        onClose={() => setIsDirectEnrollmentOpen(false)}
-        freeSeatsCount={freeSeatsCount}
-      />
-
-      <VehicleSelectionModal
-        tourId={tourId}
-        isOpen={isVehicleModalOpen}
-        onClose={() => setIsVehicleModalOpen(false)}
-        occupiedSeats={tour.metrics.occupancy.current}
-        staffCapacity={tour.staffCapacity}
-        maxCapacity={resolveTourMaxCapacity({
-          maxCapacity: tour.maxCapacity,
-          sellableCapacity: tour.metrics.occupancy.max,
-          staffCapacity: tour.staffCapacity,
-        })}
-        assignedSeatsCount={assignedSeatsCount}
-        currentVehicle={tour.vehicle}
-        onSuccess={() => setActiveTab("seatmap")}
-      />
-
-      <StaffShareDialog
-        tourId={tourId}
-        tourTitle={tour.title}
-        departureDate={tour.departureDateTime}
-        staffShare={staffShare}
-        canManage={canWrite}
-        open={isStaffShareOpen}
-        onOpenChange={setIsStaffShareOpen}
-      />
-
-      <CancelTourDialog
-        tourId={tourId}
-        tourTitle={tour.title}
-        activeBookings={tour.travelers.length}
-        collectedAmount={tour.metrics.revenue.collected}
-        currency={tour.currency}
-        open={isCancelTourOpen}
-        onOpenChange={setIsCancelTourOpen}
-      />
-    </div>
+    </PaymentModalProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterPaymentModal } from "../RegisterPaymentModal";
@@ -32,7 +32,7 @@ describe("RegisterPaymentModal", () => {
     const amount = await screen.findByLabelText(/Monto a abonar/);
     await user.clear(amount);
     await user.type(amount, "500");
-    await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+    await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
 
     expect(createPayment.mock.calls[0]![0]).toMatchObject({
       bookingId: "b1",
@@ -40,7 +40,7 @@ describe("RegisterPaymentModal", () => {
     });
   });
 
-  it("al reabrir empieza de nuevo con el saldo, aunque se haya editado antes", async () => {
+  it("al reabrir empieza de nuevo vacío, aunque se haya editado antes", async () => {
     const user = userEvent.setup();
     const props = {
       onClose: vi.fn(),
@@ -57,7 +57,7 @@ describe("RegisterPaymentModal", () => {
     rerender(<RegisterPaymentModal isOpen={false} {...props} />);
     rerender(<RegisterPaymentModal isOpen {...props} balance={2500} />);
 
-    expect(await screen.findByLabelText(/Monto a abonar/)).toHaveValue(2500);
+    expect(await screen.findByLabelText(/Monto a abonar/)).toHaveValue(null);
   });
 
   it("una corrección precarga el monto y el método del abono anulado", async () => {
@@ -90,8 +90,9 @@ describe("RegisterPaymentModal", () => {
     const user = userEvent.setup();
     open("MXN"); // saldo pendiente $3,000
     const amount = await screen.findByLabelText(/Monto a abonar/);
-    const save = screen.getByRole("button", { name: /Guardar Abono/ });
-    await waitFor(() => expect(save).toBeEnabled());
+    const save = screen.getByRole("button", { name: /Guardar abono/ });
+    // Un abono nuevo empieza vacío: no se guarda hasta capturar un monto.
+    expect(save).toBeDisabled();
 
     await user.clear(amount);
     await user.type(amount, "5000");
@@ -124,7 +125,7 @@ describe("RegisterPaymentModal", () => {
       />,
     );
     await screen.findByLabelText(/Monto a abonar/);
-    await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+    await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
 
     expect(createPayment.mock.calls[0]![0].payload).toMatchObject({ amount: 800 });
   });
@@ -155,8 +156,10 @@ describe("RegisterPaymentModal", () => {
 
     it("muestra al titular, el saldo y los campos en orden: pesos → tipo de cambio → tarjeta USD", async () => {
       openUsd();
-      expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
-      expect(screen.getByText("Saldo pendiente actual:")).toBeInTheDocument();
+      expect(await screen.findByText("Titular: Ana Torres")).toBeInTheDocument();
+      expect(
+        within(screen.getByLabelText("Resumen de la reserva")).getByText("Saldo pendiente"),
+      ).toBeInTheDocument();
       const mxn = screen.getByLabelText(/1\. Monto recibido/);
       const rate = screen.getByLabelText(/2\. Tipo de cambio aplicado/);
       const usd = screen.getByLabelText(/3\. Monto a acreditar/);
@@ -166,7 +169,7 @@ describe("RegisterPaymentModal", () => {
       expect((mxn as HTMLInputElement).value).toBe("");
       expect((rate as HTMLInputElement).value).toBe("");
       expect(usd).toHaveTextContent("$0.00 USD");
-      expect(screen.getByRole("button", { name: /Guardar Abono/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Guardar abono/ })).toBeDisabled();
     });
 
     it("calcula en vivo los USD y el desglose de saldos, y envía lo capturado", async () => {
@@ -180,7 +183,7 @@ describe("RegisterPaymentModal", () => {
       expect(screen.getByText("-$1,111.11 USD")).toBeInTheDocument();
       expect(screen.getByText("$888.89 USD")).toBeInTheDocument(); // nuevo saldo
 
-      await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+      await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
       expect(createPayment.mock.calls[0]![0].payload).toEqual({
         amount: 1111.11,
         currency: "USD",
@@ -207,7 +210,7 @@ describe("RegisterPaymentModal", () => {
         "$259.07 USD",
       );
 
-      await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+      await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
       expect(createPayment.mock.calls[0]![0].payload).toMatchObject({
         amount: 260,
         collectedAmount: 5000,
@@ -235,7 +238,7 @@ describe("RegisterPaymentModal", () => {
     it("acepta 4 decimales en el tipo de cambio y rechaza 5", async () => {
       openUsd();
       const user = await fillUsd("1000", "19.35401");
-      await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+      await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
       expect(await screen.findByText("Máximo 4 decimales")).toBeInTheDocument();
       expect(createPayment).not.toHaveBeenCalled();
     });
@@ -243,7 +246,7 @@ describe("RegisterPaymentModal", () => {
     it("los USD finales no pueden superar el saldo pendiente en USD", async () => {
       openUsd();
       const user = await fillUsd("60000", "19");
-      await user.click(screen.getByRole("button", { name: /Guardar Abono/ }));
+      await user.click(screen.getByRole("button", { name: /Guardar abono/ }));
       expect(
         await screen.findByText("El abono no puede superar el saldo pendiente de $2,000.00 USD"),
       ).toBeInTheDocument();
@@ -253,12 +256,14 @@ describe("RegisterPaymentModal", () => {
     it("reembolso: pesos devueltos → se descuentan dólares", async () => {
       openUsd({ balance: 500, mode: "REFUND" });
       const user = await fillUsd("1950", "19.5", true);
-      expect(screen.getByText("Saldo a reembolsar:")).toBeInTheDocument();
+      expect(
+        within(screen.getByLabelText("Resumen de la reserva")).getByText("Saldo a reembolsar"),
+      ).toBeInTheDocument();
       expect(screen.getByLabelText(/3\. Monto a descontar/)).toHaveTextContent("$100.00 USD");
       expect(screen.getByTestId("usd-summary")).toHaveTextContent(
         "Devuelves $1,950.00 MXN a T.C. $19.50 → Se descuentan $100.00 USD.",
       );
-      await user.click(screen.getByRole("button", { name: /Guardar Reembolso/ }));
+      await user.click(screen.getByRole("button", { name: /Guardar devolución/ }));
       expect(createPayment.mock.calls[0]![0].payload).toMatchObject({
         amount: 100,
         type: "REFUND",

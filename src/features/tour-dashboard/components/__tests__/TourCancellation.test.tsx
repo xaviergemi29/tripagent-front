@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CancelTourDialog } from "@/features/tour-dashboard/components/header/CancelTourDialog";
 import { RefundsPanel } from "@/features/tour-dashboard/components/finance/RefundsPanel";
+import { PaymentModalProvider } from "@/features/tour-dashboard/components/finance/PaymentModalProvider";
 import { CancelledBookingView } from "@/features/external-registration/components/CancelledBookingView";
 import { TourDesktopTable } from "@/features/tours/components/TourDesktopTable";
 import type { RefundRowOutput } from "../../schemas/tour-dashboard.schema";
@@ -69,18 +70,26 @@ const refundRow = (overrides: Partial<RefundRowOutput> = {}): RefundRowOutput =>
   ...overrides,
 });
 
+// El modal de devolución es la instancia compartida del Centro de Control (`PaymentModalProvider`).
+const renderPanel = (refunds: RefundRowOutput[] = [refundRow()]) =>
+  render(
+    <PaymentModalProvider tourId="t1" tourCurrency="MXN">
+      <RefundsPanel currency="MXN" refunds={refunds} canRegisterRefunds />
+    </PaymentModalProvider>,
+  );
+
 describe("Reembolsos en el Centro de Control", () => {
   it("el Drawer abre en modo reembolso y registra un REFUND con referencia", async () => {
     const user = userEvent.setup();
-    render(<RefundsPanel tourId="t1" currency="MXN" refunds={[refundRow()]} canRegisterRefunds />);
+    renderPanel();
 
     expect(screen.getByText("Por reembolsar")).toBeInTheDocument();
     await user.click(screen.getByText("Ana Torres"));
-    await user.click(screen.getByRole("button", { name: /Registrar reembolso/ }));
+    await user.click(screen.getByRole("button", { name: /Registrar devolución/ }));
 
-    expect(screen.getByText("Registrar Reembolso")).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/Notas o Referencia/), "SPEI Ref: 98123");
-    await user.click(screen.getByRole("button", { name: /Guardar Reembolso/ }));
+    expect(screen.getByRole("heading", { name: "Registrar devolución" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Referencia o nota/), "SPEI Ref: 98123");
+    await user.click(screen.getByRole("button", { name: /Guardar devolución/ }));
 
     await waitFor(() => expect(createPayment).toHaveBeenCalledTimes(1));
     expect(createPayment.mock.calls[0]![0]).toMatchObject({
@@ -91,14 +100,14 @@ describe("Reembolsos en el Centro de Control", () => {
 
   it("no permite reembolsar más que el saldo", async () => {
     const user = userEvent.setup();
-    render(<RefundsPanel tourId="t1" currency="MXN" refunds={[refundRow()]} canRegisterRefunds />);
+    renderPanel();
 
     await user.click(screen.getByText("Ana Torres"));
-    await user.click(screen.getByRole("button", { name: /Registrar reembolso/ }));
-    const amount = screen.getByLabelText(/Monto reembolsado/);
+    await user.click(screen.getByRole("button", { name: /Registrar devolución/ }));
+    const amount = screen.getByLabelText(/Monto devuelto/);
     await user.clear(amount);
     await user.type(amount, "2500");
-    await user.click(screen.getByRole("button", { name: /Guardar Reembolso/ }));
+    await user.click(screen.getByRole("button", { name: /Guardar devolución/ }));
 
     expect(await screen.findByText(/no puede superar/)).toBeInTheDocument();
     expect(createPayment).not.toHaveBeenCalled();
@@ -106,20 +115,13 @@ describe("Reembolsos en el Centro de Control", () => {
 
   it("reembolso completo: sin botón y con el aviso de neto $0.00", async () => {
     const user = userEvent.setup();
-    render(
-      <RefundsPanel
-        tourId="t1"
-        currency="MXN"
-        refunds={[
-          refundRow({ refundedAmount: 2000, refundableAmount: 0, refundStatus: "COMPLETED" }),
-        ]}
-        canRegisterRefunds
-      />,
-    );
+    renderPanel([
+      refundRow({ refundedAmount: 2000, refundableAmount: 0, refundStatus: "COMPLETED" }),
+    ]);
 
     expect(screen.getByText("Reembolsado")).toBeInTheDocument();
     await user.click(screen.getByText("Ana Torres"));
-    expect(screen.queryByRole("button", { name: /Registrar reembolso/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Registrar devolución/ })).not.toBeInTheDocument();
     expect(screen.getByText(/neto de esta reserva es \$0\.00/)).toBeInTheDocument();
   });
 });

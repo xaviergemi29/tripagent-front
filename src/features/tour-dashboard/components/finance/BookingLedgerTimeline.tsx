@@ -1,6 +1,8 @@
 "use client";
 
-import { Ban, Trash2 } from "lucide-react";
+import { Ban } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ROW_TOOLTIP_CLASS } from "@/features/tour-dashboard/components/passengers/traveler-row-cells";
 import { Button } from "@/components/ui/button";
 import type {
   BookingChargeOutput,
@@ -75,134 +77,146 @@ export function BookingLedgerTimeline({
   }
 
   return (
-    <ol aria-label="Movimientos de la reserva" className="space-y-2">
-      {entries.map((entry) => {
-        if (entry.kind === "charge") {
-          const { charge } = entry;
-          const isVoided = Boolean(charge.voidedAt);
-          const tone = ENTRY_TONE.CHARGE;
+    <TooltipProvider delayDuration={150}>
+      <ol aria-label="Movimientos de la reserva" className="space-y-2">
+        {entries.map((entry) => {
+          if (entry.kind === "charge") {
+            const { charge } = entry;
+            const isVoided = Boolean(charge.voidedAt);
+            const tone = ENTRY_TONE.CHARGE;
+            return (
+              <li
+                key={`charge-${charge.id}`}
+                className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
+                  isVoided ? "bg-slate-50 opacity-60" : "border-amber-200 bg-amber-50/40"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
+                    <p className={`font-semibold text-slate-800 ${isVoided ? "line-through" : ""}`}>
+                      {getBookingChargeText(charge.type)}
+                    </p>
+                    {isVoided && <VoidedTag />}
+                  </div>
+                  {charge.passengerName && (
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Pasajero: {charge.passengerName}
+                    </p>
+                  )}
+                  {charge.reason?.trim() && (
+                    <p className="mt-0.5 text-xs break-words text-slate-500">
+                      {charge.reason.trim()}
+                    </p>
+                  )}
+                  {charge.mxnEquivalent ? (
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Equivalente:{" "}
+                      {formatCurrency(charge.mxnEquivalent, { currency: CURRENCY.MXN })}
+                    </p>
+                  ) : null}
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {formatShortDateTime(charge.createdAt)}
+                    {charge.createdBy ? ` • ${charge.createdBy}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`font-bold whitespace-nowrap ${tone.amount} ${isVoided ? "line-through" : ""}`}
+                  >
+                    {tone.sign}
+                    {formatCurrency(charge.amount, { currency: tourCurrency })}
+                  </span>
+                  {!isVoided && canVoid && (
+                    <Button
+                      aria-label="Anular cargo"
+                      title="Anular cargo"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-lg border border-slate-200/80 bg-white text-slate-400 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
+                      onClick={() => onVoidCharge(charge)}
+                    >
+                      <Ban className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          }
+
+          const { payment } = entry;
+          const isVoidEntry = payment.type === PAYMENT_TYPE.VOID;
+          const isVoided = voidedPaymentIds.has(payment.id);
+          const isStruck = isVoided || isVoidEntry;
+          const tone = ENTRY_TONE[payment.type];
+          const reference = payment.referenceInfo?.trim();
           return (
             <li
-              key={`charge-${charge.id}`}
+              key={`payment-${payment.id}`}
               className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
-                isVoided ? "bg-slate-50 opacity-60" : "border-amber-200 bg-amber-50/40"
+                isStruck ? "bg-slate-50 opacity-60" : "bg-white"
               }`}
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
-                  <p className={`font-semibold text-slate-800 ${isVoided ? "line-through" : ""}`}>
-                    {getBookingChargeText(charge.type)}
+                  <p className={`font-semibold text-slate-800 ${isStruck ? "line-through" : ""}`}>
+                    {PAYMENT_CONCEPT[payment.type]}
                   </p>
                   {isVoided && <VoidedTag />}
                 </div>
-                {charge.passengerName && (
-                  <p className="mt-0.5 text-xs text-slate-600">Pasajero: {charge.passengerName}</p>
-                )}
-                {charge.reason?.trim() && (
-                  <p className="mt-0.5 text-xs break-words text-slate-500">
-                    {charge.reason.trim()}
-                  </p>
-                )}
-                {charge.mxnEquivalent ? (
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Equivalente: {formatCurrency(charge.mxnEquivalent, { currency: CURRENCY.MXN })}
+                {payment.amountMXN && tourCurrency === CURRENCY.USD && !isStruck ? (
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Equivalente:{" "}
+                    {formatCurrency(Math.abs(payment.amountMXN), { currency: CURRENCY.MXN })}
+                    {payment.exchangeRate
+                      ? ` • TC ${formatExchangeRate(payment.exchangeRate)} MXN/USD`
+                      : ""}
                   </p>
                 ) : null}
+                {reference && (
+                  <p className="mt-0.5 text-xs break-words text-slate-500">
+                    {isVoidEntry ? reference : `Ref.: ${reference}`}
+                  </p>
+                )}
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {formatShortDateTime(charge.createdAt)}
-                  {charge.createdBy ? ` • ${charge.createdBy}` : ""}
+                  {PAYMENT_METHOD_DICT[payment.method] || payment.method} •{" "}
+                  {formatShortDateTime(payment.createdAt)}
+                  {payment.registeredBy ? ` • ${payment.registeredBy}` : ""}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span
-                  className={`font-bold whitespace-nowrap ${tone.amount} ${isVoided ? "line-through" : ""}`}
+                  className={`font-bold whitespace-nowrap ${tone.amount} ${isStruck ? "line-through" : ""}`}
                 >
                   {tone.sign}
-                  {formatCurrency(charge.amount, { currency: tourCurrency })}
+                  {formatCurrency(Math.abs(payment.amount), { currency: tourCurrency })}
                 </span>
-                {!isVoided && canVoid && (
-                  <Button
-                    aria-label="Anular cargo"
-                    title="Anular cargo"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-lg border border-slate-200/80 bg-white text-slate-400 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
-                    onClick={() => onVoidCharge(charge)}
-                  >
-                    <Ban className="h-4 w-4" />
-                  </Button>
+                {!isVoided && canVoid && payment.type === PAYMENT_TYPE.PAYMENT && (
+                  // Anular deja un contra-asiento (no borra): ícono «Ban», no papelera.
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        aria-label="Anular abono"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 rounded-lg border border-rose-200 bg-white text-rose-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                        onClick={() => onVoidPayment(payment)}
+                      >
+                        <Ban className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className={ROW_TOOLTIP_CLASS}>
+                      Anular abono
+                    </TooltipContent>
+                  </Tooltip>
                 )}
               </div>
             </li>
           );
-        }
-
-        const { payment } = entry;
-        const isVoidEntry = payment.type === PAYMENT_TYPE.VOID;
-        const isVoided = voidedPaymentIds.has(payment.id);
-        const isStruck = isVoided || isVoidEntry;
-        const tone = ENTRY_TONE[payment.type];
-        const reference = payment.referenceInfo?.trim();
-        return (
-          <li
-            key={`payment-${payment.id}`}
-            className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
-              isStruck ? "bg-slate-50 opacity-60" : "bg-white"
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
-                <p className={`font-semibold text-slate-800 ${isStruck ? "line-through" : ""}`}>
-                  {PAYMENT_CONCEPT[payment.type]}
-                </p>
-                {isVoided && <VoidedTag />}
-              </div>
-              {payment.amountMXN && tourCurrency === CURRENCY.USD && !isStruck ? (
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Equivalente:{" "}
-                  {formatCurrency(Math.abs(payment.amountMXN), { currency: CURRENCY.MXN })}
-                  {payment.exchangeRate
-                    ? ` • TC ${formatExchangeRate(payment.exchangeRate)} MXN/USD`
-                    : ""}
-                </p>
-              ) : null}
-              {reference && (
-                <p className="mt-0.5 text-xs break-words text-slate-500">
-                  {isVoidEntry ? reference : `Ref.: ${reference}`}
-                </p>
-              )}
-              <p className="mt-0.5 text-xs text-slate-500">
-                {PAYMENT_METHOD_DICT[payment.method] || payment.method} •{" "}
-                {formatShortDateTime(payment.createdAt)}
-                {payment.registeredBy ? ` • ${payment.registeredBy}` : ""}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span
-                className={`font-bold whitespace-nowrap ${tone.amount} ${isStruck ? "line-through" : ""}`}
-              >
-                {tone.sign}
-                {formatCurrency(Math.abs(payment.amount), { currency: tourCurrency })}
-              </span>
-              {!isVoided && canVoid && payment.type === PAYMENT_TYPE.PAYMENT && (
-                <Button
-                  aria-label="Anular abono"
-                  title="Anular este abono"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg border border-slate-200/80 bg-white text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                  onClick={() => onVoidPayment(payment)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+        })}
+      </ol>
+    </TooltipProvider>
   );
 }
 

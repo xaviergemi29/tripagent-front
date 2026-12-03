@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { TravelerDetailDrawer } from "../TravelerDetailDrawer";
+import { PaymentModalProvider } from "../PaymentModalProvider";
 import { RegisterPaymentModal } from "../RegisterPaymentModal";
 import {
   getPaymentBlockReason,
@@ -65,14 +66,17 @@ const titular = (overrides: Record<string, unknown> = {}) =>
 
 const renderDrawer = (props: Partial<Parameters<typeof TravelerDetailDrawer>[0]> = {}) =>
   render(
-    <TravelerDetailDrawer
-      tourId="t1"
-      tourCurrency="MXN"
-      traveler={titular()}
-      isOpen
-      onClose={vi.fn()}
-      {...props}
-    />,
+    // El Drawer abre la instancia compartida del modal de abono / devolución.
+    <PaymentModalProvider tourId="t1" tourCurrency="MXN">
+      <TravelerDetailDrawer
+        tourId="t1"
+        tourCurrency="MXN"
+        traveler={titular()}
+        isOpen
+        onClose={vi.fn()}
+        {...props}
+      />
+    </PaymentModalProvider>,
   );
 
 const REGISTER_PAYMENT = { name: "+ Registrar abono" } as const;
@@ -98,7 +102,7 @@ describe("Drawer financiero: «+ Registrar abono»", () => {
     expect(screen.getByRole("button", { name: "Cancelar reserva completa" })).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", REGISTER_PAYMENT));
-    expect(await screen.findByText("Registrar Abono")).toBeInTheDocument();
+    expect(await screen.findByText("Registrar abono")).toBeInTheDocument();
   });
 
   it("sin saldo pendiente no se ofrece", () => {
@@ -197,14 +201,14 @@ describe("RegisterPaymentModal: guardia defensiva", () => {
   ])("abono bloqueado (%o): explica el motivo y no guarda", (props, message) => {
     renderModal(props);
     expect(screen.getByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("button", { name: /Guardar Abono/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Guardar abono/ })).toBeDisabled();
   });
 
   it("un reembolso no pasa por la guardia de abonos", async () => {
     renderModal({ mode: "REFUND", isBookingCancelled: true, balance: 200 });
     expect(screen.queryByText(PAYMENT_BLOCK_MESSAGE.BOOKING_CANCELLED)).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Guardar Reembolso/ })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: /Guardar devolución/ })).toBeEnabled(),
     );
   });
 });

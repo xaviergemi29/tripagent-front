@@ -9,6 +9,7 @@ import {
 } from "../schemas/payment.schema";
 import { invalidateBookingChange } from "@/shared/api/invalidate-booking-change";
 import { PAYMENT_TYPE } from "@/shared/constants/domain.constants";
+import { formatCurrency } from "@/shared/utils/currency.util";
 
 const createPaymentApi = ({ bookingId, payload: data }: PaymentInput): Promise<PaymentOutput> => {
   return apiClient.post<PaymentOutput, never>(`/payments/${bookingId}/payments`, data);
@@ -21,24 +22,35 @@ const voidPaymentApi = ({ bookingId, paymentId, data }: VoidPaymentInput): Promi
   );
 };
 
-export const useCreatePayment = (tourId: string) => {
+interface CreatePaymentOptions {
+  /** Acción del toast de un abono: descargar el estado de cuenta PDF de esa reserva. */
+  onDownloadStatement?: (bookingId: string) => void;
+}
+
+export const useCreatePayment = (tourId: string, options: CreatePaymentOptions = {}) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: createPaymentApi,
-    onSuccess: (_data, { payload }) => {
+    onSuccess: (_data, { bookingId, payload }) => {
       invalidateBookingChange(queryClient, tourId);
-      toast.success(
-        payload.type === PAYMENT_TYPE.REFUND
-          ? "Reembolso registrado correctamente"
-          : "Abono registrado correctamente",
-      );
+      const amount = formatCurrency(payload.amount, { currency: payload.currency });
+      if (payload.type === PAYMENT_TYPE.REFUND) {
+        toast.success(`Devolución de ${amount} registrada`);
+        return;
+      }
+      const { onDownloadStatement } = options;
+      toast.success(`Abono de ${amount} registrado`, {
+        action: onDownloadStatement
+          ? { label: "Descargar estado de cuenta", onClick: () => onDownloadStatement(bookingId) }
+          : undefined,
+      });
     },
     onError: (error: ApiError, { payload }) => {
       toast.error(
         payload.type === PAYMENT_TYPE.REFUND
-          ? "Error al registrar el reembolso"
-          : "Error al registrar el abono",
+          ? "No se pudo registrar la devolución"
+          : "No se pudo registrar el abono",
         {
           description: error.message || "Revisa los datos e intenta de nuevo.",
         },

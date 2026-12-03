@@ -387,7 +387,7 @@ describe("TourDashboardView", () => {
     expect(screen.queryByText("Ana Torres")).not.toBeInTheDocument();
     expect(screen.getAllByText(/Retenido: \$1,500\.00 MXN/).length).toBeGreaterThan(0);
 
-    await user.click(screen.getAllByRole("button", { name: "Registrar abonos y pagos" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Ver estado de cuenta" })[0]!);
     // Solo lectura: sin registrar abonos ni cancelar; "Anular" sí.
     expect(screen.queryByText(/Registrar abono/)).not.toBeInTheDocument();
     expect(screen.queryByText("Cancelar reserva completa")).not.toBeInTheDocument();

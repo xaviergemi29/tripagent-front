@@ -10,7 +10,6 @@ import { RefundDrawer } from "@/features/tour-dashboard/components/finance/Refun
 import { REFUND_STATUS } from "@/shared/constants/domain.constants";
 
 interface RefundsPanelProps {
-  tourId: string;
   currency: Currency;
   refunds: RefundRowOutput[];
   /** Si se pueden registrar reembolsos (no en un tour FINALIZADO). */
@@ -30,7 +29,7 @@ export const REFUND_STATUS_BADGE: Record<RefundStatus, { label: string; classNam
  * Reservas canceladas con dinero abonado (decisión del PM, 2026-11-14). Cada fila abre el Drawer en
  * modo "Egreso / Reembolso" para registrar la devolución conforme se transfiere por SPEI.
  */
-export function RefundsPanel({ tourId, currency, refunds, canRegisterRefunds }: RefundsPanelProps) {
+export function RefundsPanel({ currency, refunds, canRegisterRefunds }: RefundsPanelProps) {
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const selected = refunds.find((row) => row.bookingId === selectedBookingId) ?? null;
   const pendingRows = refunds.filter((row) => row.refundStatus === REFUND_STATUS.PENDING);
@@ -104,7 +103,6 @@ export function RefundsPanel({ tourId, currency, refunds, canRegisterRefunds }: 
       </ul>
 
       <RefundDrawer
-        tourId={tourId}
         currency={currency}
         refund={selected}
         canRegisterRefunds={canRegisterRefunds}

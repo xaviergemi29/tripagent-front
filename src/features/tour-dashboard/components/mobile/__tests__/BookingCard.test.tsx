@@ -61,7 +61,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("BookingCard (celular): acciones", () => {
   it("descarga el estado de cuenta de la reserva", async () => {
     const h = renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Descargar estado de cuenta PDF" }));
+    await userEvent.click(screen.getByRole("button", { name: "Descargar estado de cuenta (PDF)" }));
     expect(h.onDownloadReceiptClick).toHaveBeenCalledWith(
       expect.objectContaining({ fullName: "Ana Torres" }),
     );
@@ -69,7 +69,7 @@ describe("BookingCard (celular): acciones", () => {
 
   it("sin abonos no ofrece el PDF (misma regla que escritorio)", () => {
     renderCard({}, titular({ paymentStatus: "PENDING", paidAmount: 0, balance: 1500 }));
-    expect(screen.queryByRole("button", { name: "Descargar estado de cuenta PDF" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Descargar estado de cuenta (PDF)" })).toBeNull();
   });
 
   it("copia el Magic Link del titular", async () => {
@@ -93,7 +93,7 @@ describe("BookingCard (celular): acciones", () => {
 
   it("registrar abonos abre el detalle de la reserva", async () => {
     const h = renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Registrar abonos y pagos" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ver estado de cuenta" }));
     expect(h.onRowClick).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
   });
 
@@ -349,9 +349,9 @@ describe("BookingCard (celular): homologación con escritorio", () => {
   it("las acciones del titular tienen nombre accesible y área táctil de 44 px", () => {
     renderCard({}, titular({ paymentStatus: "PAID", paidAmount: 1500, balance: 0 }));
     for (const name of [
-      "Descargar estado de cuenta PDF",
+      "Descargar estado de cuenta (PDF)",
       "Copiar Magic Link del viajero",
-      "Registrar abonos y pagos",
+      "Ver estado de cuenta",
       "Más opciones de la reserva",
     ]) {
       expect(screen.getByRole("button", { name })).toHaveClass("h-11", "w-11");

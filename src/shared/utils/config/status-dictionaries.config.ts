@@ -50,10 +50,10 @@ export const FORM_STATUS_DICT: Record<FormStatus, UIStateConfig> = {
 // 3. Diccionario de Métodos de Pago
 // Alineado con PAYMENT_METHOD: "CASH", "TRANSFER", "CARD", "OTHER"
 export const PAYMENT_METHOD_DICT: Record<PaymentMethod, string> = {
-  CASH: "EFECTIVO",
-  TRANSFER: "SPEI",
-  CARD: "TARJETA",
-  OTHER: "OTRO",
+  CASH: "Efectivo",
+  TRANSFER: "Transferencia / SPEI",
+  CARD: "Tarjeta",
+  OTHER: "Otro",
 };
 
 // Método de pago con texto para el cliente (comprobante PDF y estado de cuenta del Magic Link)
