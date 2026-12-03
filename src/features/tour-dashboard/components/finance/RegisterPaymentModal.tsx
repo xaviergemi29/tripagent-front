@@ -310,6 +310,14 @@ function RegisterPaymentForm({
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="flex flex-wrap items-center gap-2.5 pr-10">
+          {isRefund && (
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </span>
+          )}
           <DialogTitle className="text-lg font-bold text-slate-900">
             {isRefund ? "Registrar devolución" : "Registrar abono"}
           </DialogTitle>
@@ -339,7 +347,7 @@ function RegisterPaymentForm({
         <dl
           aria-label="Resumen de la reserva"
           className={cn(
-            "grid gap-2 rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-center",
+            "grid gap-2 rounded-xl border border-slate-100 bg-slate-50 p-2.5 text-center tabular-nums",
             summary ? "grid-cols-3" : "grid-cols-1",
           )}
         >
@@ -400,12 +408,18 @@ function RegisterPaymentForm({
           <div
             data-testid="payment-preview"
             aria-live="polite"
-            className="space-y-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600"
+            className="space-y-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 tabular-nums"
           >
             {!isUSD && (
               <p>
                 {isRefund ? "Saldo restante por devolver:" : "Saldo después del abono:"}{" "}
                 <strong className="text-slate-900">{money(resultingBalance)}</strong>
+              </p>
+            )}
+            {isRefund && resultingBalance === 0 && (
+              <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Con esta devolución se cubre el 100 % del saldo a favor del viajero.
               </p>
             )}
             {!isRefund && resultingBalance === 0 ? (
@@ -605,7 +619,7 @@ function RegisterPaymentForm({
 
                   {canSubmitUSD && (
                     <p
-                      className="rounded-lg border border-indigo-100 bg-white/90 px-2.5 py-1.5 text-xs leading-snug text-slate-600"
+                      className="rounded-lg border border-indigo-100 bg-white/90 px-2.5 py-1.5 text-xs leading-snug text-slate-600 tabular-nums"
                       data-testid="usd-summary"
                     >
                       {isRefund ? "Devuelves" : "Recibes"}{" "}
@@ -624,7 +638,7 @@ function RegisterPaymentForm({
                     </p>
                   )}
 
-                  <dl className="grid grid-cols-3 gap-2 text-center">
+                  <dl className="grid grid-cols-3 gap-2 text-center tabular-nums">
                     <div className="rounded-lg border border-indigo-50 bg-white/60 px-2 py-1.5">
                       <dt className="text-[10px] font-bold text-slate-600 uppercase">
                         {isRefund ? "Por reembolsar" : "Saldo anterior"}
@@ -737,7 +751,7 @@ function RegisterPaymentForm({
         </p>
       )}
 
-      <DialogFooter className="gap-2 border-t border-slate-100 pt-3 sm:gap-2">
+      <DialogFooter className="flex-col-reverse gap-2.5 border-t border-slate-100 pt-3 sm:flex-row sm:gap-3">
         <Button
           variant="outline"
           onClick={onClose}

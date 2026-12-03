@@ -20,8 +20,9 @@ export function CancelledTourBanner({ cancellation }: CancelledTourBannerProps) 
           Tour cancelado · {TOUR_CANCELLATION_REASON_DICT[cancellation.reason]}
         </p>
         <p className="text-xs text-red-800">
-          Cancelado el {formatShortDateTime(cancellation.cancelledAt)}. Solo se pueden registrar
-          reembolsos.
+          Cancelado el {formatShortDateTime(cancellation.cancelledAt)}. Las reservas quedaron
+          canceladas sin penalización; usa el panel «Reembolsos» de abajo para registrar las
+          devoluciones.
         </p>
         {cancellation.note && (
           <p className="text-xs text-red-800">

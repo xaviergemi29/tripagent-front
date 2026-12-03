@@ -214,6 +214,9 @@ export interface TravelerListEmptyState {
 
 /**
  * Estado vacío de la lista de reservas (escritorio y celular), o `null` si hay grupos visibles:
+ * - tour cancelado por la agencia: la API ya no manda sus reservas (`travelers` y
+ *   `cancelledTravelers` vacíos; las que tenían abonos llegan en `refunds`), así que no se dice
+ *   "aún no hay viajeros" sino dónde están;
  * - sin reservas activas (y sin el filtro "Canceladas"): aún no hay viajeros;
  * - "Canceladas" sin reservas canceladas por el cliente;
  * - los filtros no dejan ninguna.
@@ -223,13 +226,23 @@ export function getTravelerListEmptyState({
   activeCount,
   cancelledCount,
   visibleCount,
+  isTourCancelled = false,
 }: {
   isCancelledView: boolean;
   activeCount: number;
   cancelledCount: number;
   visibleCount: number;
+  /** Tour CANCELADO por la agencia. */
+  isTourCancelled?: boolean;
 }): TravelerListEmptyState | null {
   if (visibleCount > 0) return null;
+  if (isTourCancelled) {
+    return {
+      message:
+        "Este tour fue cancelado y sus reservas ya no están activas. Las que tenían abonos aparecen en «Reembolsos».",
+      canClearFilters: false,
+    };
+  }
   if (!isCancelledView && activeCount === 0) {
     return { message: "Aún no hay viajeros registrados en este tour.", canClearFilters: false };
   }

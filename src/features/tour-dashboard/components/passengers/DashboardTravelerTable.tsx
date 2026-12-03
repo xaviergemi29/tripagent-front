@@ -53,6 +53,8 @@ interface DashboardTravelerTableProps {
   highlightedBookingId?: string | null;
   /** Reservas que se están actualizando (baja o cancelación): se dibujan como skeleton. */
   syncingBookingIds?: ReadonlySet<string>;
+  /** Tour CANCELADO por la agencia (estado vacío que remite a «Reembolsos»). */
+  isTourCancelled?: boolean;
 }
 
 export function DashboardTravelerTable({
@@ -79,6 +81,7 @@ export function DashboardTravelerTable({
   onClearFilters,
   highlightedBookingId = null,
   syncingBookingIds,
+  isTourCancelled = false,
 }: DashboardTravelerTableProps) {
   // Agregar lugar, dar de baja, liberar y transferir: compartido con el celular.
   const groupActions = useTravelerGroupActions(tourId);
@@ -93,6 +96,7 @@ export function DashboardTravelerTable({
     activeCount: travelers?.length ?? 0,
     cancelledCount: cancelledTravelers.length,
     visibleCount: filteredTravelers.length,
+    isTourCancelled,
   });
 
   // Misma generación que la tarjeta del celular (`downloadOperatorStatement`).

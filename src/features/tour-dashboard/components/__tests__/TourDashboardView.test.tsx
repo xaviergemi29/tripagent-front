@@ -422,6 +422,37 @@ describe("TourDashboardView", () => {
     expect(screen.queryByRole("button", { name: /Cancelar tour/ })).not.toBeInTheDocument();
   });
 
+  it("tour CANCELADO: sin buscador ni filtros, con el aviso que remite a «Reembolsos»", () => {
+    dashboardQuery.mockReturnValue({
+      data: dashboard({
+        temporalStatus: TOUR_TEMPORAL_STATUS.CANCELLED,
+        travelers: [],
+        cancellation: {
+          cancelledAt: "2026-12-03T10:00:00.000Z",
+          reason: "WEATHER",
+          note: null,
+        },
+      }),
+      isLoading: false,
+      isError: false,
+    });
+    renderView();
+    // Escritorio y celular: ningún buscador ni filtro de Pagos / Registro / Asientos.
+    expect(screen.queryByPlaceholderText("Buscar viajero o teléfono...")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Filtrar por pago")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Filtrar por registro")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Este tour fue cancelado y sus reservas ya no están activas/),
+    ).toHaveLength(2);
+  });
+
+  it("tour operable: buscador visible en escritorio y celular", () => {
+    renderView();
+    expect(screen.getAllByPlaceholderText("Buscar viajero o teléfono...")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Filtrar por pago")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Filtrar por registro")).toHaveLength(2);
+  });
+
   describe("pestaña Hospedaje", () => {
     const multiDay = (overrides: Partial<TourDashboardOutput> = {}) =>
       dashboard({ returnDate: "2026-12-22", ...overrides });

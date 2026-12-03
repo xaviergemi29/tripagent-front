@@ -14,6 +14,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrochureDescription } from "@/features/public-tours/components/BrochureDescription";
+import { BrochureUnavailable } from "@/features/public-tours/components/BrochureUnavailable";
 import { BrochureAvailability } from "@/features/public-tours/components/BrochureAvailability";
 import { BrochureCallToAction } from "@/features/public-tours/components/BrochureCallToAction";
 import { DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
@@ -76,11 +77,7 @@ export default async function PublicTourLanding({ params }: PublicTourLanding) {
   const tour = await getPublicTour(tourId);
 
   if (!tour) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-8 text-center text-slate-500">
-        La excursión no fue encontrada o ya no está disponible.
-      </div>
-    );
+    return <BrochureUnavailable />;
   }
 
   const currency = tour.currency || DEFAULT_CURRENCY;

@@ -7,6 +7,7 @@ import {
   filterDashboardTravelers,
   findDashboardTraveler,
   getSeatEligiblePassengers,
+  getTravelerListEmptyState,
   resolveGroupPaymentStatus,
   selectDashboardGroups,
 } from "../dashboard-travelers.util";
@@ -197,5 +198,27 @@ describe("selectDashboardGroups (filtro «Canceladas», 2026-11-17)", () => {
       seatFilter: "ASSIGNED",
     };
     expect(selectDashboardGroups(dashboard, filters)).toHaveLength(2);
+  });
+});
+
+describe("getTravelerListEmptyState", () => {
+  const base = { isCancelledView: false, activeCount: 0, cancelledCount: 0, visibleCount: 0 };
+
+  it("tour sin reservas: aún no hay viajeros", () => {
+    expect(getTravelerListEmptyState(base)?.message).toBe(
+      "Aún no hay viajeros registrados en este tour.",
+    );
+  });
+
+  it("tour cancelado por la agencia: remite a «Reembolsos», no dice «aún no hay viajeros»", () => {
+    const state = getTravelerListEmptyState({ ...base, isTourCancelled: true });
+    expect(state?.message).toMatch(/Este tour fue cancelado.*«Reembolsos»/);
+    expect(state?.canClearFilters).toBe(false);
+  });
+
+  it("con grupos visibles no hay estado vacío", () => {
+    expect(getTravelerListEmptyState({ ...base, visibleCount: 1, isTourCancelled: true })).toBe(
+      null,
+    );
   });
 });

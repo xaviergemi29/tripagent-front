@@ -33,6 +33,8 @@ describe("Cancelar tour", () => {
         tourTitle="Huasteca Potosina"
         activeBookings={3}
         collectedAmount={6000}
+        refundableAmount={6000}
+        retainedAmount={0}
         currency="MXN"
         open
         onOpenChange={() => {}}
@@ -122,7 +124,9 @@ describe("Reembolsos en el Centro de Control", () => {
     expect(screen.getByText("Reembolsado")).toBeInTheDocument();
     await user.click(screen.getByText("Ana Torres"));
     expect(screen.queryByRole("button", { name: /Registrar devolución/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/neto de esta reserva es \$0\.00/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/ya se devolvió todo el saldo disponible de esta reserva/),
+    ).toBeInTheDocument();
   });
 });
 

@@ -323,7 +323,7 @@ Componentes en `components/lodging/` (`LodgingTabContent`, `HotelEmptyState`, `L
 - Lista roja:
   - «• Se cancelarán **{n}** reserva(s) sin penalización y se liberarán sus asientos.»
   - «• El folleto deja de publicarse y el tour pasa a solo lectura, salvo para registrar reembolsos.»
-  - «• Dinero cobrado por reembolsar: **{monto}**. Regístralo en "Reembolsos" conforme lo transfieras.»
+  - «• Dinero cobrado por reembolsar: **{monto}**. Regístralo en "Reembolsos" conforme lo transfieras.» El monto es lo pagado neto de las reservas activas y puede ser mayor que lo que la API dejará por reembolsar si hay retenciones previas (ver 4.4).
 - «Motivo de la cancelación *»: cuatro opciones (las de 1.4). Ayuda: «El viajero verá este motivo en su enlace de reserva.»
 - «Nota interna (opcional)», placeholder «Ej. Protección Civil cerró el acceso a la sierra», con «Solo la ve tu equipo.» y un contador «{n} / 200».
 - Botones: «Volver» y «Cancelar tour definitivamente» (deshabilitado sin motivo).
@@ -785,8 +785,45 @@ Son hallazgos del análisis, **no cambios**. Algunos pueden ser decisiones inten
 9. **La acción más usada queda escondida:** registrar un abono exige abrir el Drawer (cartera) y después pulsar «+ Registrar Abono» (dos pasos).
 10. **«Cancelar Reserva Completa» existe en dos lugares** (Drawer y `⋮` → «Dar de baja» sin acompañantes) con textos distintos.
 11. **El filtro «Canceladas» está dentro de Pagos**, aunque cambia toda la lista (otro conjunto de reservas, en solo consulta).
-12. **«Dinero cobrado por reembolsar»** del diálogo «Cancelar tour» muestra `metrics.revenue.collected` (lo cobrado del tour), no el total que la API calculará como reembolsable (`refundableTotal`). Conviene confirmar con la API si ambos coinciden cuando ya hay reservas canceladas con retención.
+12. **«Dinero cobrado por reembolsar» puede anunciar más de lo que se va a devolver** (verificado en la API el 2026-12-03; OBS-049 y PQ-C6 de `../reporte-mvp.md`). Detalle y ejemplo en [4.4](#44-hallazgo-verificado-el-monto-de-cancelar-tour).
 13. **No hay una columna de estado de la reserva** (`AWAITING_REGISTRATION`, `PENDING`, `CONFIRMED`): el operador lo deduce de Registro, Estado Financiero y los botones visibles.
+
+### 4.4 Hallazgo verificado: el monto de «Cancelar tour»
+
+**Qué calcula cada parte**
+
+| Dónde                                        | Número                          | Cómo se calcula                                                                                                                                                                                     |
+| -------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Diálogo «Cancelar tour» (`CancelTourDialog`) | «Dinero cobrado por reembolsar» | `metrics.revenue.collected`: suma de lo **pagado neto** de las reservas activas (`api:dashboard.service.ts`, `collectedRevenue += amountPaid` de las reservas no canceladas)                        |
+| API al confirmar (`POST /tours/:id/cancel`)  | `refundableTotal`               | Cancela cada reserva activa sin penalización nueva y suma su **saldo a favor**: pagado neto **menos** las retenciones que ya tenía (`api:tours.service.ts`, `cancelTour` → `applyFullCancellation`) |
+
+La cancelación del tour no anula las retenciones previas (cargos `CANCELLATION_RETENTION` por la baja de un acompañante), así que siguen restando. Las reservas que el cliente canceló antes no entran en ninguno de los dos números.
+
+**Ejemplo paso a paso** (tour «Huasteca», $1,500 por lugar)
+
+1. **Ana** aparta 2 lugares (ella y Leo), $3,000, y abona $1,500.
+2. Leo se da de baja y el operador retiene $500. La reserva de Ana queda en 1 lugar ($1,500) + retención ($500) = $2,000; pagado $1,500; por cobrar $500.
+3. **Beto** aparta 1 lugar ($1,500) y abona $1,000.
+4. Llueve y el operador abre «Cancelar tour». El diálogo dice «• Dinero cobrado por reembolsar: **$2,500.00 MXN**» ($1,500 + $1,000).
+5. El operador confirma. La API cancela las dos reservas:
+
+   | Reserva   | Pagado | Retención anterior | Por reembolsar |
+   | --------- | ------ | ------------------ | -------------- |
+   | Ana       | $1,500 | $500               | **$1,000**     |
+   | Beto      | $1,000 | —                  | **$1,000**     |
+   | **Total** |        |                    | **$2,000**     |
+
+6. El toast solo dice «Se cancelaron 2 reserva(s). Registra los reembolsos conforme los transfieras.» (sin monto).
+7. El panel «Reembolsos» muestra «2 pendiente(s): **$2,000.00**» y en la fila de Ana «Abonó $1,500 · Retención $500».
+
+**Efecto:** el diálogo anunció $500 más de lo que la agencia va a devolver, justo antes de una acción irreversible. Sin retenciones anteriores (si Leo se hubiera ido sin penalización), ambos montos coinciden.
+
+**Decisión pendiente (PQ-C6).** La regla 18 dice que cuando la agencia cancela el tour «se reembolsa todo», pero la API conserva las retenciones previas:
+
+- **A. Conservar la retención** (comportamiento actual): basta con que el diálogo muestre la cifra de la API, Σ máx(0, `ledger.netPaid` − `ledger.chargesTotal`) de las reservas activas, de preferencia con el desglose «$2,500 cobrados − $500 de retenciones = $2,000 por reembolsar». Solo cambia el front.
+- **B. Devolver todo:** la API anularía las retenciones al cancelar el tour (Ana recibiría $1,500). Cambia `tripagent-api` y la regla 18.
+
+**Recomendación:** A. Corrige el monto engañoso sin tocar reglas de dinero, y si el PM elige B, el diálogo seguirá cuadrando porque usaría la misma fórmula que la API.
 
 ---
 

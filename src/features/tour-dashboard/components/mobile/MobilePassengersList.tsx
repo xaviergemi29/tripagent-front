@@ -40,6 +40,8 @@ interface MobilePassengersListProps {
   cancelledCount?: number;
   /** "Limpiar filtros" del estado vacío (mismo comportamiento que en escritorio). */
   onClearFilters?: () => void;
+  /** Tour CANCELADO por la agencia (estado vacío que remite a «Reembolsos»). */
+  isTourCancelled?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function MobilePassengersList({
   activeCount = travelers.length,
   cancelledCount = 0,
   onClearFilters,
+  isTourCancelled = false,
 }: MobilePassengersListProps) {
   const groupActions = useTravelerGroupActions(tourId);
   const emptyState = getTravelerListEmptyState({
@@ -71,6 +74,7 @@ export function MobilePassengersList({
     activeCount,
     cancelledCount,
     visibleCount: travelers.length,
+    isTourCancelled,
   });
 
   return (

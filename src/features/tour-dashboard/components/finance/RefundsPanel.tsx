@@ -43,13 +43,20 @@ export function RefundsPanel({ currency, refunds, canRegisterRefunds }: RefundsP
       className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <RotateCcw className="h-4 w-4 text-rose-600" /> Reembolsos
-        </h3>
-        <span className="text-xs text-slate-600">
+        <div className="space-y-0.5">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <RotateCcw className="h-4 w-4 text-rose-600" aria-hidden="true" /> Reembolsos
+          </h3>
+          <p className="text-xs text-slate-500">
+            Solo se muestran las reservas en las que hubo abonos registrados.
+          </p>
+        </div>
+        <span className="text-xs text-slate-600 tabular-nums">
           {pendingRows.length > 0 ? (
             <>
-              {pendingRows.length} pendiente(s):{" "}
+              {pendingRows.length === 1
+                ? "1 reembolso pendiente:"
+                : `${pendingRows.length} reembolsos pendientes:`}{" "}
               <strong className="text-slate-900">
                 {formatCurrency(pendingTotal, { currency })}
               </strong>
@@ -68,11 +75,18 @@ export function RefundsPanel({ currency, refunds, canRegisterRefunds }: RefundsP
               <button
                 type="button"
                 onClick={() => setSelectedBookingId(row.bookingId)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50"
+                className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">{row.fullName}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold text-slate-900">
+                      {row.fullName}
+                    </span>
+                    <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                      Titular
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-500 tabular-nums">
                     Abonó {formatCurrency(row.paidAmount, { currency })}
                     {row.retainedAmount > 0 &&
                       ` · Retención ${formatCurrency(row.retainedAmount, { currency })}`}
@@ -82,7 +96,7 @@ export function RefundsPanel({ currency, refunds, canRegisterRefunds }: RefundsP
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {row.refundStatus === REFUND_STATUS.PENDING && (
-                    <span className="text-sm font-bold text-slate-900">
+                    <span className="text-sm font-bold text-slate-900 tabular-nums">
                       {formatCurrency(row.refundableAmount, { currency })}
                     </span>
                   )}

@@ -30,6 +30,7 @@ import {
   findDashboardTraveler,
   getSeatEligiblePassengers,
 } from "../utils/dashboard-travelers.util";
+import { getTourCancellationAmounts } from "../utils/tour-cancellation.util";
 import {
   buildOperatorStatementAgency,
   downloadOperatorStatement,
@@ -237,6 +238,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
   const filteredTravelers = selectDashboardGroups(tour, filters);
   const isListReadOnly = isAuditMode || isCancelledView;
   // Motivo de solo consulta del estado de cuenta (Drawer): tour FINALIZADO o CANCELADO.
+  const isTourCancelled = tour?.temporalStatus === TOUR_TEMPORAL_STATUS.CANCELLED;
   const isTourClosedForPayments =
     tour?.temporalStatus === TOUR_TEMPORAL_STATUS.FINISHED ||
     tour?.temporalStatus === TOUR_TEMPORAL_STATUS.CANCELLED;
@@ -384,19 +386,22 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
               {currentTab === "passengers" && (
                 <div className="animate-in fade-in space-y-4 duration-300">
                   {refundsPanel}
-                  <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
-                    <TravelersTableToolbar
-                      searchQuery={filters.searchQuery}
-                      onSearchChange={setSearchQuery}
-                      paymentFilter={filters.paymentFilter}
-                      onPaymentFilterChange={setPaymentFilter}
-                      formFilter={filters.formFilter}
-                      onFormFilterChange={setFormFilter}
-                      seatFilter={filters.seatFilter}
-                      onSeatFilterChange={setSeatFilter}
-                      requiresSeats={requiresSeats}
-                    />
-                  </div>
+                  {/* Tour cancelado por la agencia: la API no envía sus reservas, no hay nada que filtrar. */}
+                  {!isTourCancelled && (
+                    <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
+                      <TravelersTableToolbar
+                        searchQuery={filters.searchQuery}
+                        onSearchChange={setSearchQuery}
+                        paymentFilter={filters.paymentFilter}
+                        onPaymentFilterChange={setPaymentFilter}
+                        formFilter={filters.formFilter}
+                        onFormFilterChange={setFormFilter}
+                        seatFilter={filters.seatFilter}
+                        onSeatFilterChange={setSeatFilter}
+                        requiresSeats={requiresSeats}
+                      />
+                    </div>
+                  )}
 
                   <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
                     <DashboardTravelerTable
@@ -421,6 +426,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                       onAssignSeatClick={handleAssignSeatIntent}
                       onClearFilters={clearFilters}
                       requiresSeats={requiresSeats}
+                      isTourCancelled={isTourCancelled}
                       highlightedBookingId={highlightedBookingId}
                       syncingBookingIds={syncingBookingIds}
                     />
@@ -509,19 +515,22 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           ) : currentTab === "passengers" ? (
             <div className="animate-in fade-in space-y-4 duration-300">
               {refundsPanel}
-              <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
-                <MobileFilters
-                  searchQuery={filters.searchQuery}
-                  onSearchChange={setSearchQuery}
-                  paymentFilter={filters.paymentFilter}
-                  onPaymentFilterChange={setPaymentFilter}
-                  formFilter={filters.formFilter}
-                  onFormFilterChange={setFormFilter}
-                  seatFilter={filters.seatFilter}
-                  onSeatFilterChange={setSeatFilter}
-                  requiresSeats={requiresSeats}
-                />
-              </div>
+              {/* Tour cancelado por la agencia: la API no envía sus reservas, no hay nada que filtrar. */}
+              {!isTourCancelled && (
+                <div data-tour={TOUR_TARGET.DASHBOARD_FILTERS}>
+                  <MobileFilters
+                    searchQuery={filters.searchQuery}
+                    onSearchChange={setSearchQuery}
+                    paymentFilter={filters.paymentFilter}
+                    onPaymentFilterChange={setPaymentFilter}
+                    formFilter={filters.formFilter}
+                    onFormFilterChange={setFormFilter}
+                    seatFilter={filters.seatFilter}
+                    onSeatFilterChange={setSeatFilter}
+                    requiresSeats={requiresSeats}
+                  />
+                </div>
+              )}
 
               <div data-tour={TOUR_TARGET.DASHBOARD_TRAVELERS}>
                 <MobilePassengersList
@@ -541,6 +550,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
                   activeCount={tour.travelers.length}
                   cancelledCount={tour.cancelledTravelers?.length ?? 0}
                   onClearFilters={clearFilters}
+                  isTourCancelled={isTourCancelled}
                 />
               </div>
             </div>
@@ -614,7 +624,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           tourId={tourId}
           tourTitle={tour.title}
           activeBookings={tour.travelers.length}
-          collectedAmount={tour.metrics.revenue.collected}
+          {...getTourCancellationAmounts(tour.metrics.revenue.collected, tour.travelers)}
           currency={tour.currency}
           open={isCancelTourOpen}
           onOpenChange={setIsCancelTourOpen}

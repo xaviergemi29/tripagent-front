@@ -26,6 +26,26 @@ const open = (tourCurrency: "MXN" | "USD") =>
 beforeEach(() => createPayment.mockClear());
 
 describe("RegisterPaymentModal", () => {
+  it("devolución MXN que cubre todo el saldo a favor: confirmación verde", async () => {
+    render(
+      <RegisterPaymentModal
+        isOpen
+        onClose={vi.fn()}
+        bookingId="b1"
+        tourId="t1"
+        tourCurrency="MXN"
+        balance={800}
+        mode="REFUND"
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Registrar devolución" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("payment-preview")).toHaveTextContent(
+      "Con esta devolución se cubre el 100 % del saldo a favor del viajero.",
+    );
+  });
+
   it("MXN: envía el monto capturado, no el saldo", async () => {
     const user = userEvent.setup();
     open("MXN");
