@@ -6,7 +6,7 @@
     <title>TripAgent México — Organiza tus tours grupales sin el caos de WhatsApp y Excel</title>
     <meta
       name="description"
-      content="Controla lugares, anticipos, asientos, habitaciones de hotel y pases digitales en un solo lugar. Hecho para agencias de tours grupales en México."
+      content="Controla lugares, anticipos, asientos, habitaciones de hotel (Rooming List), pase de lista con PIN y pases digitales en un solo lugar. Hecho para agencias de tours grupales en México."
     />
 
     <!-- Google Fonts: Plus Jakarta Sans -->
@@ -82,14 +82,17 @@
       }
     </style>
   </head>
-  <body class="selection:bg-brand-100 selection:text-brand-700 bg-white text-slate-900 antialiased">
+  <body
+    id="top"
+    class="selection:bg-brand-100 selection:text-brand-700 bg-white text-slate-900 antialiased"
+  >
     <!-- ==========================================
        BARRA DE NAVEGACIÓN (HEADER)
     =========================================== -->
     <header class="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-md">
       <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <!-- Logo -->
-        <a href="#" class="flex items-center gap-2.5">
+        <a href="#top" class="flex items-center gap-2.5">
           <div
             class="bg-brand-600 shadow-brand-600/20 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm"
           >
@@ -106,15 +109,16 @@
         </a>
 
         <!-- Enlaces de navegación -->
-        <nav class="hidden items-center gap-8 text-sm font-semibold text-slate-600 md:flex">
+        <nav class="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
           <a href="#como-funciona" class="hover:text-brand-600 transition-colors">Cómo funciona</a>
           <a href="#enlace-viajero" class="hover:text-brand-600 transition-colors"
             >Enlace del viajero</a
           >
           <a href="#modulos" class="hover:text-brand-600 transition-colors">Asientos</a>
+          <a href="#hospedaje" class="hover:text-brand-600 transition-colors">Hospedaje</a>
           <a href="#comparativa" class="hover:text-brand-600 transition-colors">Comparativa</a>
           <a href="#precios" class="hover:text-brand-600 transition-colors">Precios</a>
-          <a href="#faqs" class="hover:text-brand-600 transition-colors">Preguntas frecuentes</a>
+          <a href="#faqs" class="hover:text-brand-600 transition-colors">FAQs</a>
         </nav>
 
         <!-- Botones de Acción -->
@@ -166,8 +170,8 @@
 
             <!-- Subtítulo Actualizado -->
             <p class="mx-auto max-w-xl text-lg leading-relaxed font-normal text-slate-600 lg:mx-0">
-              Controla lugares, anticipos, asientos, habitaciones de hotel y pases digitales en un
-              solo lugar. Tus viajeros registran a su grupo desde un enlace en WhatsApp, sin
+              Controla lugares, anticipos, asientos, habitaciones de hotel y pase de lista en vivo
+              en un solo lugar. Tus viajeros registran a su grupo desde un enlace en WhatsApp, sin
               descargar apps ni crear contraseñas.
             </p>
 
@@ -247,12 +251,12 @@
                 <!-- Contenido del Mockup -->
                 <div class="space-y-5 p-6">
                   <!-- Encabezado del Tour -->
-                  <div class="flex items-start justify-between">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div class="flex items-center gap-2">
                         <span
                           class="bg-brand-50 text-brand-700 border-brand-200 rounded border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
-                          >Activo</span
+                          >Próximo</span
                         >
                         <h3 class="text-base font-bold text-slate-900">
                           Expedición Huasteca Potosina
@@ -260,8 +264,8 @@
                       </div>
                       <p class="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
                         <span
-                          ><i data-lucide="calendar" class="inline h-3 w-3"></i> Sáb 24
-                          Octubre</span
+                          ><i data-lucide="calendar" class="inline h-3 w-3"></i> Sáb 24 – Lun 26
+                          Oct</span
                         >
                         <span>•</span>
                         <span
@@ -271,20 +275,26 @@
                       </p>
                     </div>
                     <span
-                      class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                      class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
                     >
-                      <i data-lucide="share-2" class="mr-1 inline h-3 w-3"></i> Folleto
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                      <span>Lista abordaje (PIN)</span>
                     </span>
                   </div>
 
-                  <!-- Pestañas reales del Centro de Control -->
+                  <!-- Pestañas reales del Centro de Control (Pasajeros, Asientos, Hospedaje) -->
                   <div
-                    class="grid grid-cols-4 gap-1 rounded-xl border border-slate-100 bg-slate-50 p-1 text-center text-[11px] font-semibold"
+                    class="grid grid-cols-3 gap-1 rounded-xl border border-slate-100 bg-slate-50 p-1 text-center text-[11px] font-semibold"
                   >
                     <span class="rounded-lg bg-white py-1 text-slate-900 shadow-xs">Pasajeros</span>
                     <span class="py-1 text-slate-500">Asientos</span>
-                    <span class="py-1 text-slate-500">Hospedaje</span>
-                    <span class="py-1 text-slate-500">Abordaje</span>
+                    <span class="flex items-center justify-center gap-1 py-1 text-slate-500">
+                      <span>Hospedaje</span>
+                      <span
+                        class="py-0.2 rounded-full bg-amber-100 px-1.5 text-[9px] font-bold text-amber-800"
+                        >2</span
+                      >
+                    </span>
                   </div>
 
                   <!-- Métricas Rápidas -->
@@ -297,7 +307,7 @@
                       >
                     </div>
                     <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <span class="block text-[11px] font-semibold text-slate-500">Recaudado</span>
+                      <span class="block text-[11px] font-semibold text-slate-500">Cobrado</span>
                       <span class="text-lg font-extrabold text-slate-900">$24,500</span>
                       <span class="mt-0.5 block text-[10px] font-medium text-slate-500"
                         >8 anticipos</span
@@ -326,7 +336,7 @@
                         <div>
                           <span class="block font-bold text-slate-900">Fernando Ruiz</span>
                           <span class="text-[10px] text-slate-500"
-                            >Plaza Crystal • 06:00 AM • Hab. 204</span
+                            >Plaza Crystal • 06:00 AM • Matrimonial #1</span
                           >
                         </div>
                       </div>
@@ -342,7 +352,7 @@
                       </div>
                     </div>
 
-                    <!-- Pie informativo sin enlace muerto -->
+                    <!-- Pie informativo -->
                     <div
                       class="flex items-center justify-between border-t border-slate-100 pt-2 text-xs"
                     >
@@ -350,8 +360,8 @@
                       <span
                         class="text-brand-600 flex items-center gap-1 text-[11px] font-semibold"
                       >
-                        <i data-lucide="file-check-2" class="h-3.5 w-3.5"></i> PDF con logo de tu
-                        agencia
+                        <i data-lucide="file-check-2" class="h-3.5 w-3.5"></i> PDF con logo y tus
+                        cuentas CLABE
                       </span>
                     </div>
                   </div>
@@ -397,7 +407,7 @@
             </p>
           </div>
 
-          <!-- Tarjeta 2 -->
+          <!-- Tarjeta 2 (Múltiples cuentas bancarias + PDF con marca) -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
           >
@@ -406,14 +416,16 @@
             >
               <i data-lucide="file-check-2" class="h-6 w-6"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900">Estados de cuenta PDF con tu marca</h3>
+            <h3 class="text-lg font-bold text-slate-900">
+              Estados de cuenta PDF y múltiples cuentas CLABE
+            </h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Genera comprobantes y estados de cuenta profesionales con tu logotipo, colores,
-              cuentas CLABE y políticas de tu agencia listos para enviar por WhatsApp.
+              Configura hasta 2 cuentas bancarias (BBVA, Banorte, Nu, etc.) y genera comprobantes
+              PDF con tu logotipo, colores y políticas listos para enviar por WhatsApp.
             </p>
           </div>
 
-          <!-- Tarjeta 3 (Hospedaje y Rooming List - v3.0 / v3.23) -->
+          <!-- Tarjeta 3 (Hospedaje y Rooming List + Staff) -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
           >
@@ -424,8 +436,8 @@
             </div>
             <h3 class="text-lg font-bold text-slate-900">Hospedaje y Rooming List en 1 clic</h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Organiza tus tours de varios días por hotel, camas matrimoniales o individuales y
-              número de cuarto. Copia el Rooming List completo listo para enviarlo a recepción.
+              Arma tus habitaciones por camas matrimoniales o individuales, asigna parejas juntas o
+              camas para tu staff y envía el Rooming List directo al WhatsApp del hotel.
             </p>
           </div>
 
@@ -445,7 +457,7 @@
             </p>
           </div>
 
-          <!-- Tarjeta 5 (Pase de lista en vivo - v3.3) -->
+          <!-- Tarjeta 5 (Pase de lista en vivo al pie del autobús) -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
           >
@@ -458,26 +470,26 @@
               Pase de lista en vivo al pie del autobús
             </h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Imprime tu manifiesto por parada con cobros pendientes en puerta y contactos de
-              emergencia, o pasa lista en tiempo real desde tu celular a las 6:00 AM.
+              Filtra pasajeros por parada de abordaje desde el celular a las 6:00 AM, identifica al
+              instante quién tiene saldo pendiente en puerta y marca su subida con un toque.
             </p>
           </div>
 
-          <!-- Tarjeta 6 (Enlace para staff - v2.8 / v3.3) -->
+          <!-- Tarjeta 6 (Enlace de coordinador protegido con PIN de 4 dígitos) -->
           <div
             class="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition-all hover:border-slate-200"
           >
             <div
               class="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-lg font-bold text-rose-600"
             >
-              <i data-lucide="shield-user" class="h-6 w-6"></i>
+              <i data-lucide="key-round" class="h-6 w-6"></i>
             </div>
             <h3 class="text-lg font-bold text-slate-900">
-              Enlace seguro para tu coordinador (Staff)
+              Enlace de staff protegido con PIN de 4 dígitos
             </h3>
             <p class="text-sm leading-relaxed text-slate-600">
-              Comparte un link exclusivo a tu guía o coordinador con el croquis y pase de lista, sin
-              crearle cuenta ni exponer montos en dinero ni teléfonos de tus clientes.
+              Comparte un link con PIN a tu guía para pasar lista y llamar a viajeros retrasados,
+              sin crearle cuenta ni exponer los ingresos totales ni datos privados de tu agencia.
             </p>
           </div>
         </div>
@@ -568,7 +580,7 @@
         </div>
 
         <!-- ==========================================
-           NUEVA ANIMACIÓN #2 (ESTRATEGIA CMO):
+           ANIMACIÓN #1 (CONSERVADA INTACTA):
            SIMULADOR EN VIVO DEL ENLACE ÚNICO DEL VIAJERO
         =========================================== -->
         <div
@@ -665,7 +677,7 @@
                       >Consulta sus pagos y a quién viaja con él</span
                     >
                     <span class="mt-0.5 block text-xs text-slate-600"
-                      >Saldo del grupo, cuenta para transferir con CLABE copiable, estado de cuenta
+                      >Saldo del grupo, cuentas para transferir con CLABE copiable, estado de cuenta
                       en PDF y la lista de su grupo con punto y hora de abordaje.</span
                     >
                   </div>
@@ -1301,7 +1313,7 @@
     </section>
 
     <!-- ==========================================
-       SECCIÓN: CROQUIS SPRINTER 20 LUGARES (ANIMACIÓN #1 CONSERVADA)
+       SECCIÓN: CROQUIS SPRINTER 20 LUGARES (ANIMACIÓN #2 CONSERVADA)
     =========================================== -->
     <section id="modulos" class="border-y border-slate-100 bg-white py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -1511,9 +1523,418 @@
     </section>
 
     <!-- ==========================================
+       SECCIÓN: HOSPEDAJE Y ROOMING LIST (NUEVA ANIMACIÓN #3)
+    =========================================== -->
+    <section id="hospedaje" class="border-b border-slate-100 bg-[#faf8ff] py-16 md:py-24">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <!-- Visual Izquierda: Demo animada de Hospedaje y Rooming List -->
+          <div class="order-2 lg:order-1 lg:col-span-7">
+            <div
+              id="lodging-demo"
+              class="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 pb-16 shadow-xl sm:p-6 sm:pb-16"
+              role="img"
+              aria-label="Demostración del módulo Hospedaje: asignación de parejas a cama matrimonial, asignación de viajeros a camas individuales, asignación de cama a staff del tour y copiado del Rooming List para WhatsApp."
+            >
+              <!-- Barra superior del Hotel -->
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4"
+                aria-hidden="true"
+              >
+                <div class="flex items-center gap-2.5">
+                  <div
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600"
+                  >
+                    <i data-lucide="building-2" class="h-5 w-5"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-extrabold text-slate-900"
+                        >Hotel Sierra Huasteca</span
+                      >
+                      <span
+                        class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600"
+                        >2 noches</span
+                      >
+                    </div>
+                    <span class="block text-[11px] text-slate-500"
+                      >Alojados:
+                      <strong data-lodging-kpi class="text-slate-900">0 / 4</strong> pasajeros · 3
+                      habitaciones</span
+                    >
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-copy-rooming-btn
+                  tabindex="-1"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 transition-all"
+                >
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                  <span data-copy-rooming-label>Copiar Rooming List</span>
+                </button>
+              </div>
+
+              <!-- Cuerpo en 2 columnas: Sin habitación + Staff | Habitaciones por camas -->
+              <div
+                class="mt-4 grid items-start gap-4 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]"
+                aria-hidden="true"
+              >
+                <!-- Columna izquierda: Pasajeros sin habitación + Staff del tour -->
+                <div class="space-y-3">
+                  <!-- Grupo Pareja -->
+                  <div
+                    data-lodging-group="couple"
+                    class="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition-all duration-300"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-slate-800">Grupo · Familia Ruiz</span>
+                      <span
+                        class="rounded-full bg-indigo-100 px-2 py-0.5 text-[9px] font-bold text-indigo-800"
+                        >2 sin cama</span
+                      >
+                    </div>
+                    <div class="space-y-1 text-[11px] text-slate-600">
+                      <div class="flex items-center gap-1.5">
+                        <span
+                          class="flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-bold text-white"
+                          >M</span
+                        >
+                        <span class="font-medium text-slate-800">Mariana Ruiz</span>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <span
+                          class="flex h-4 w-4 items-center justify-center rounded-full bg-indigo-100 text-[9px] font-bold text-indigo-700"
+                          >J</span
+                        >
+                        <span class="font-medium text-slate-800">Jorge Ruiz</span>
+                      </div>
+                    </div>
+                    <div
+                      data-assign-couple-btn
+                      class="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs transition-all"
+                    >
+                      <i data-lucide="heart" class="h-3 w-3"></i>
+                      <span>Asignar pareja juntos</span>
+                    </div>
+                  </div>
+
+                  <!-- Individuales -->
+                  <div class="space-y-1.5">
+                    <span
+                      class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+                      >Viajeros sin habitación</span
+                    >
+                    <div
+                      data-lodging-pax="diego"
+                      class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs transition-all duration-300"
+                    >
+                      <div class="flex items-center gap-2">
+                        <span
+                          class="flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-[10px] font-bold text-sky-700"
+                          >DT</span
+                        >
+                        <div>
+                          <span class="block font-semibold text-slate-900">Diego Torres</span>
+                          <span class="block text-[10px] text-slate-400">Asiento #11</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold text-indigo-600">Asignar</span>
+                    </div>
+
+                    <div
+                      data-lodging-pax="sofia"
+                      class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs transition-all duration-300"
+                    >
+                      <div class="flex items-center gap-2">
+                        <span
+                          class="flex h-6 w-6 items-center justify-center rounded-full bg-purple-100 text-[10px] font-bold text-purple-700"
+                          >SH</span
+                        >
+                        <div>
+                          <span class="block font-semibold text-slate-900">Sofía Herrera</span>
+                          <span class="block text-[10px] text-slate-400">Asiento #7</span>
+                        </div>
+                      </div>
+                      <span class="text-[10px] font-bold text-indigo-600">Asignar</span>
+                    </div>
+                  </div>
+
+                  <!-- Staff del tour (anónimo por cupo) -->
+                  <div
+                    data-lodging-staff-box
+                    class="space-y-1.5 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-2.5 transition-all duration-300"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-bold tracking-wider text-amber-900 uppercase"
+                        >Staff del tour</span
+                      >
+                      <span
+                        data-lodging-staff-count
+                        class="text-[10px] font-semibold text-amber-800"
+                        >1 por asignar</span
+                      >
+                    </div>
+                    <div
+                      data-lodging-staff-card
+                      class="flex items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs transition-all duration-300"
+                    >
+                      <span class="flex items-center gap-1.5 font-bold text-slate-800">
+                        <i data-lucide="shield-user" class="h-3.5 w-3.5 text-amber-600"></i>
+                        <span>Staff #1</span>
+                      </span>
+                      <span class="text-[10px] font-semibold text-amber-700">Asignar cama</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Columna derecha: Habitaciones configuradas por camas -->
+                <div class="space-y-2.5">
+                  <!-- Habitación 1: Matrimonial · 1 matrimonial #1 -->
+                  <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                    <div class="mb-2 flex items-center justify-between">
+                      <div>
+                        <span class="block text-xs font-extrabold text-slate-900"
+                          >Matrimonial · 1 matrimonial #1</span
+                        >
+                        <span class="text-[10px] text-slate-500"
+                          >1 cama matrimonial · 2 lugares</span
+                        >
+                      </div>
+                      <span
+                        class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
+                        >Hab. 204</span
+                      >
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <div
+                        data-bed-slot="mat-a"
+                        class="flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1.5 text-slate-400 transition-all"
+                      >
+                        <i data-lucide="bed-double" class="h-3.5 w-3.5 shrink-0"></i>
+                        <span class="truncate">Lado A · Libre</span>
+                      </div>
+                      <div
+                        data-bed-slot="mat-b"
+                        class="flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1.5 text-slate-400 transition-all"
+                      >
+                        <i data-lucide="bed-double" class="h-3.5 w-3.5 shrink-0"></i>
+                        <span class="truncate">Lado B · Libre</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Habitación 2: Doble · 2 individuales #1 -->
+                  <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                    <div class="mb-2 flex items-center justify-between">
+                      <div>
+                        <span class="block text-xs font-extrabold text-slate-900"
+                          >Doble · 2 individuales #1</span
+                        >
+                        <span class="text-[10px] text-slate-500"
+                          >2 camas individuales · 2 lugares</span
+                        >
+                      </div>
+                      <span
+                        class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
+                        >Hab. 205</span
+                      >
+                    </div>
+                    <div class="space-y-1.5 text-[11px]">
+                      <div
+                        data-bed-slot="ind-1"
+                        class="flex items-center justify-between rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-400 transition-all"
+                      >
+                        <span class="flex items-center gap-1.5 truncate">
+                          <i data-lucide="bed-single" class="h-3.5 w-3.5 shrink-0"></i>
+                          <span>Cama individual 1 · Disponible</span>
+                        </span>
+                      </div>
+                      <div
+                        data-bed-slot="ind-2"
+                        class="flex items-center justify-between rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-400 transition-all"
+                      >
+                        <span class="flex items-center gap-1.5 truncate">
+                          <i data-lucide="bed-single" class="h-3.5 w-3.5 shrink-0"></i>
+                          <span>Cama individual 2 · Disponible</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Habitación 3: Triple · 1 matrimonial + 1 individual #1 (para Staff) -->
+                  <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+                    <div class="mb-2 flex items-center justify-between">
+                      <div>
+                        <span class="block text-xs font-extrabold text-slate-900"
+                          >Triple · 1 matrimonial + 1 individual #1</span
+                        >
+                        <span class="text-[10px] text-slate-500"
+                          >3 lugares · incluye cama staff</span
+                        >
+                      </div>
+                      <span
+                        class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
+                        >Hab. 208</span
+                      >
+                    </div>
+                    <div class="space-y-1.5 text-[11px]">
+                      <div
+                        class="flex items-center justify-between rounded-lg border border-indigo-100 bg-indigo-50/60 px-2.5 py-1 text-indigo-900"
+                      >
+                        <span class="font-semibold">Matrimonial: Familia López (2)</span>
+                        <span class="text-[9px] font-bold text-indigo-600 uppercase">Ocupada</span>
+                      </div>
+                      <div
+                        data-bed-slot="staff-bed"
+                        class="flex items-center justify-between rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-400 transition-all"
+                      >
+                        <span class="flex items-center gap-1.5 truncate">
+                          <i data-lucide="bed-single" class="h-3.5 w-3.5 shrink-0"></i>
+                          <span>Cama individual 1 · Disponible</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Vista previa flotante del Rooming List copiado -->
+              <div
+                data-rooming-preview
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-x-4 bottom-12 z-10 translate-y-3 rounded-2xl border border-emerald-200 bg-white/95 p-3 text-[11px] opacity-0 shadow-xl backdrop-blur-xs transition-all duration-300"
+              >
+                <div class="mb-1 flex items-center justify-between">
+                  <span class="font-extrabold text-emerald-800"
+                    >📋 Rooming List listo para WhatsApp del hotel:</span
+                  >
+                  <span
+                    class="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800"
+                    >Copiado</span
+                  >
+                </div>
+                <p class="font-mono text-[10px] leading-relaxed text-slate-700">
+                  *Hotel Sierra Huasteca* · Hab. 204 (1 matrimonial): Mariana Ruiz, Jorge Ruiz |
+                  Hab. 205 (2 individuales): Diego Torres, Sofía Herrera | Hab. 208: Familia López +
+                  Staff
+                </p>
+              </div>
+
+              <!-- Toast de confirmación -->
+              <div
+                data-lodging-toast
+                aria-hidden="true"
+                class="pointer-events-none absolute right-4 bottom-3 flex translate-y-3 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 opacity-0 shadow-md transition-all duration-300"
+              ></div>
+
+              <!-- Cursor simulado -->
+              <div
+                data-lodging-cursor
+                aria-hidden="true"
+                class="pointer-events-none absolute top-0 left-0 z-20 opacity-0"
+                style="
+                  transition:
+                    transform 800ms cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 300ms ease;
+                "
+              >
+                <span
+                  data-lodging-ripple
+                  class="absolute -top-3 -left-3 h-6 w-6 scale-50 rounded-full bg-indigo-500/40 opacity-0"
+                  style="
+                    transition:
+                      transform 400ms ease-out,
+                      opacity 400ms ease-out;
+                  "
+                ></span>
+                <svg
+                  data-lodging-arrow
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  style="transition: transform 150ms ease"
+                >
+                  <path
+                    d="M4 2.5 19.5 12l-7 1.6L9 20.5z"
+                    fill="#0f172a"
+                    stroke="#fff"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Info Derecha -->
+          <div class="order-1 space-y-6 lg:order-2 lg:col-span-5">
+            <div
+              class="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
+            >
+              <i data-lucide="bed-double" class="h-3.5 w-3.5"></i> Módulo Hospedaje y Rooming List
+            </div>
+            <h2 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+              Rooming List por camas, sin hojas cruzadas
+            </h2>
+            <p class="text-base leading-relaxed text-slate-600">
+              En tours de varios días, arma tus habitaciones según sus camas reales (matrimoniales o
+              individuales), acomoda parejas en un clic y envía la lista al hotel por WhatsApp.
+            </p>
+
+            <ul class="space-y-3 text-sm text-slate-700">
+              <li class="flex items-start gap-3">
+                <i
+                  data-lucide="check-circle-2"
+                  class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                ></i>
+                <span
+                  ><strong>Configuración real por camas:</strong> evita confundir habitaciones
+                  dobles con matrimoniales o individuales.</span
+                >
+              </li>
+              <li class="flex items-start gap-3">
+                <i
+                  data-lucide="check-circle-2"
+                  class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                ></i>
+                <span
+                  ><strong>Asignación inteligente:</strong> acomoda parejas juntas en cama
+                  matrimonial y asigna camas a tu staff sin crear pasajeros ficticios.</span
+                >
+              </li>
+              <li class="flex items-start gap-3">
+                <i
+                  data-lucide="check-circle-2"
+                  class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+                ></i>
+                <span
+                  ><strong>Envío directo al hotel:</strong> copia o manda por WhatsApp el Rooming
+                  List ordenado con número de cuarto y horarios de check-in.</span
+                >
+              </li>
+            </ul>
+
+            <div class="pt-2">
+              <a
+                href="/registro?plan=todo-incluido"
+                data-app-path="/registro?plan=todo-incluido"
+                class="text-brand-600 hover:text-brand-700 inline-flex items-center gap-2 font-bold"
+              >
+                Organizar mi próximo tour con hotel
+                <i data-lucide="arrow-right" class="h-4 w-4"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
        SECCIÓN: COMPARATIVA EXCEL vs TRIPAGENT
     =========================================== -->
-    <section id="comparativa" class="bg-[#faf8ff] py-16 md:py-24">
+    <section id="comparativa" class="bg-white py-16 md:py-24">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-16 max-w-3xl space-y-3 text-center">
           <span class="text-brand-600 text-xs font-bold tracking-widest uppercase"
@@ -1565,7 +1986,9 @@
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
-                  <strong class="block font-bold text-slate-900">Comprobantes y cobranza</strong>
+                  <strong class="block font-bold text-slate-900"
+                    >Comprobantes y cuentas CLABE</strong
+                  >
                   <p>
                     Capturas sueltas en la galería del teléfono; dudas sobre cuánto lleva abonado
                     cada familia.
@@ -1581,15 +2004,15 @@
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
                   <strong class="block font-bold text-slate-900">Hoteles y Rooming List</strong>
                   <p>
-                    Listas cruzadas a mano para ver quién va en cama matrimonial o individual en
-                    tours de varios días.
+                    Listas cruzadas a mano para ver quién va en cama matrimonial, individual o dónde
+                    duerme el staff.
                   </p>
                 </div>
                 <div class="space-y-1 rounded-xl border border-red-100 bg-white p-3.5">
                   <strong class="block font-bold text-slate-900">Abordaje y coordinadores</strong>
                   <p>
-                    Listas armadas a las 2:00 AM y reenviadas por foto al guía con datos sensibles
-                    de los clientes.
+                    Listas armadas a las 2:00 AM y reenviadas por foto al guía exponiendo datos
+                    sensibles de tus clientes.
                   </p>
                 </div>
               </div>
@@ -1640,10 +2063,12 @@
                 <div
                   class="space-y-1 rounded-xl border border-emerald-100 bg-white p-3.5 shadow-sm"
                 >
-                  <strong class="block font-bold text-slate-900">Comprobantes y cobranza</strong>
+                  <strong class="block font-bold text-slate-900"
+                    >Comprobantes y cuentas CLABE</strong
+                  >
                   <p>
-                    Estado de cuenta PDF con tu logotipo y desglose exacto de abonos (MXN/USD),
-                    cargos y saldo pendiente.
+                    Hasta 2 cuentas bancarias configurables y estado de cuenta PDF con tu logo y
+                    desglose exacto (MXN/USD).
                   </p>
                 </div>
                 <div
@@ -1660,8 +2085,8 @@
                 >
                   <strong class="block font-bold text-slate-900">Hoteles y Rooming List</strong>
                   <p>
-                    Tablero de hospedaje por camas y habitación con botón para copiar el Rooming
-                    List al instante.
+                    Tablero por camas matrimoniales o individuales (incluyendo staff) con envío
+                    directo al WhatsApp del hotel.
                   </p>
                 </div>
                 <div
@@ -1669,8 +2094,8 @@
                 >
                   <strong class="block font-bold text-slate-900">Abordaje y coordinadores</strong>
                   <p>
-                    Manifiesto por parada con cobro en puerta, pase de lista en vivo y enlace
-                    exclusivo para staff sin datos financieros.
+                    Pase de lista en vivo por parada con cobro en puerta y enlace protegido con PIN
+                    de 4 dígitos para tu guía.
                   </p>
                 </div>
               </div>
@@ -1683,7 +2108,7 @@
     <!-- ==========================================
        SECCIÓN: PRECIOS (TARJETA ÚNICA $999 MXN)
     =========================================== -->
-    <section id="precios" class="border-t border-slate-100 bg-white py-16 md:py-24">
+    <section id="precios" class="border-t border-slate-100 bg-[#faf8ff] py-16 md:py-24">
       <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div class="mx-auto mb-12 max-w-2xl space-y-3 text-center">
           <span class="text-brand-600 text-xs font-bold tracking-widest uppercase"
@@ -1745,8 +2170,8 @@
             <li class="flex items-start gap-3">
               <i data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"></i>
               <span
-                >Enlace de coordinador (staff) y soporte directo por WhatsApp con el equipo
-                fundador.</span
+                >Enlace de coordinador (staff) protegido con PIN de 4 dígitos y soporte directo por
+                WhatsApp.</span
               >
             </li>
           </ul>
@@ -1788,7 +2213,7 @@
               Opera tus salidas reales con acceso total. Y si al terminar tu periodo de prueba
               decides no activar un plan de pago, tu cuenta pasa automáticamente a
               <strong>Modo Solo Lectura</strong>: nunca pierdes acceso para consultar tus viajes
-              pasados ni imprimir tus listas de abordaje en carretera.
+              pasados, tu Rooming List ni descargar tus estados de cuenta PDF.
             </p>
           </div>
           <div class="shrink-0 text-center">
@@ -1800,10 +2225,9 @@
               Comenzar prueba gratuita <i data-lucide="arrow-right" class="ml-1.5 h-4 w-4"></i>
             </a>
             <a
-              href="https://wa.me/521"
+              href="/contacto"
+              data-app-path="/contacto"
               data-whatsapp-link
-              target="_blank"
-              rel="noopener noreferrer"
               class="hover:text-brand-600 mt-2 block text-[11px] font-semibold text-slate-600"
               >¿Tienes dudas? Escríbenos por WhatsApp</a
             >
@@ -1911,8 +2335,8 @@
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
               Puedes transferir la titularidad o el lugar a otro viajero conservando su historial, o
               darlo de baja aplicando la retención que marque la política de tu agencia. El sistema
-              libera el asiento al instante y calcula automáticamente si queda saldo pendiente o
-              saldo a favor por devolver.
+              libera el asiento y la cama de hotel al instante y calcula automáticamente si queda
+              saldo pendiente o saldo a favor por devolver.
             </p>
           </details>
 
@@ -1931,8 +2355,8 @@
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
               Tu información nunca se borra. Si decides no activar tu plan, tu cuenta pasa
-              automáticamente a Modo Solo Lectura para que puedas consultar tus tours pasados y
-              descargar tus listas de abordaje en cualquier momento.
+              automáticamente a Modo Solo Lectura para que puedas consultar tus tours pasados, tu
+              Rooming List y descargar tus estados de cuenta PDF en cualquier momento.
             </p>
           </details>
 
@@ -1950,10 +2374,11 @@
               ></i>
             </summary>
             <p class="mt-3 border-t border-slate-100 pt-3 text-sm leading-relaxed text-slate-600">
-              <strong>Sí.</strong> Todo el Centro de Control y el pase de lista están adaptados para
-              celular. Además, puedes generar un enlace exclusivo para tu coordinador de tour con el
-              croquis y el pase de lista en vivo, sin que tenga que crear cuenta ni ver información
-              financiera de tu agencia.
+              <strong>Sí.</strong> Todo el Centro de Control y el módulo de Hospedaje están
+              adaptados para celular. Además, puedes compartir un enlace exclusivo protegido con
+              <strong>PIN de 4 dígitos</strong> (vigente por 48 horas en su teléfono) para que tu
+              coordinador pase lista en vivo al pie del autobús, vea el croquis y llame a viajeros
+              retrasados sin crearle cuenta ni exponer los ingresos de tu agencia.
             </p>
           </details>
         </div>
@@ -1989,10 +2414,9 @@
             Crear cuenta gratis
           </a>
           <a
-            href="https://wa.me/521"
+            href="/contacto"
+            data-app-path="/contacto"
             data-whatsapp-link
-            target="_blank"
-            rel="noopener noreferrer"
             class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-8 py-4 text-base font-semibold text-white transition-all hover:bg-slate-700 sm:w-auto"
           >
             <svg
@@ -2033,7 +2457,7 @@
             </div>
             <p class="max-w-sm text-xs leading-relaxed text-slate-400">
               Plataforma todo-en-uno para agencias de tours: control de lugares, cobranza clara,
-              hospedaje y pases digitales.
+              hospedaje (Rooming List), pase de lista con PIN y pases digitales.
             </p>
             <div class="flex items-center gap-1.5 pt-1 text-[11px] font-semibold text-slate-500">
               <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
@@ -2058,6 +2482,7 @@
                 >
               </li>
               <li><a href="#modulos" class="transition-colors hover:text-white">Asientos</a></li>
+              <li><a href="#hospedaje" class="transition-colors hover:text-white">Hospedaje</a></li>
               <li>
                 <a href="#comparativa" class="transition-colors hover:text-white">Comparativa</a>
               </li>
@@ -2076,10 +2501,9 @@
             <ul class="space-y-2 text-xs">
               <li>
                 <a
-                  href="https://wa.me/521"
+                  href="/contacto"
+                  data-app-path="/contacto"
                   data-whatsapp-link
-                  target="_blank"
-                  rel="noopener noreferrer"
                   class="flex items-center gap-1.5 transition-colors hover:text-white"
                   ><svg
                     viewBox="0 0 24 24"
@@ -2126,6 +2550,7 @@
 
     <!-- ==========================================
        SCRIPT 1: SIMULADOR DEL ENLACE DEL VIAJERO
+       (CONSERVADA INTACTA DEL ORIGINAL)
     =========================================== -->
     <script>
       /**
@@ -2278,7 +2703,6 @@
                 break;
               }
             }
-            // En "Registra a su grupo" un segundo clic pasa del titular al acompañante.
             if (
               tabOf(current) === tab &&
               current + 1 < screens.length &&
@@ -2627,11 +3051,319 @@
     </script>
 
     <!-- ==========================================
-       SCRIPT 3: CONFIGURACIÓN DE RUTAS Y WHATSAPP
+       SCRIPT 3: DEMO ANIMADA DE HOSPEDAJE Y ROOMING LIST
+    =========================================== -->
+    <script>
+      /**
+       * Demo del módulo Hospedaje y Rooming List:
+       * 1) Asigna pareja juntos (Mariana y Jorge Ruiz) a cama matrimonial en 1 clic.
+       * 2) Asigna viajeros individuales (Diego Torres y Sofía Herrera) a camas individuales.
+       * 3) Asigna cama a Staff #1 sin afectar el conteo de pasajeros alojados.
+       * 4) Copia el Rooming List listo para enviar al WhatsApp del hotel.
+       */
+      (function () {
+        var demo = document.getElementById("lodging-demo");
+        if (!demo) return;
+
+        var kpiEl = demo.querySelector("[data-lodging-kpi]");
+        var coupleGroup = demo.querySelector('[data-lodging-group="couple"]');
+        var coupleBtn = demo.querySelector("[data-assign-couple-btn]");
+        var diegoCard = demo.querySelector('[data-lodging-pax="diego"]');
+        var sofiaCard = demo.querySelector('[data-lodging-pax="sofia"]');
+        var staffCountEl = demo.querySelector("[data-lodging-staff-count]");
+        var staffCard = demo.querySelector("[data-lodging-staff-card]");
+        var copyBtn = demo.querySelector("[data-copy-rooming-btn]");
+        var copyLabel = demo.querySelector("[data-copy-rooming-label]");
+        var previewBox = demo.querySelector("[data-rooming-preview]");
+        var toast = demo.querySelector("[data-lodging-toast]");
+        var cursor = demo.querySelector("[data-lodging-cursor]");
+        var arrow = cursor.querySelector("[data-lodging-arrow]");
+        var ripple = cursor.querySelector("[data-lodging-ripple]");
+
+        var slots = {
+          matA: demo.querySelector('[data-bed-slot="mat-a"]'),
+          matB: demo.querySelector('[data-bed-slot="mat-b"]'),
+          ind1: demo.querySelector('[data-bed-slot="ind-1"]'),
+          ind2: demo.querySelector('[data-bed-slot="ind-2"]'),
+          staffBed: demo.querySelector('[data-bed-slot="staff-bed"]'),
+        };
+
+        var EMPTY_MAT_A =
+          '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg><span class="truncate">Lado A · Libre</span>';
+        var EMPTY_MAT_B =
+          '<svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg><span class="truncate">Lado B · Libre</span>';
+        var EMPTY_IND_1 =
+          '<span class="flex items-center gap-1.5 truncate"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg><span>Cama individual 1 · Disponible</span></span>';
+        var EMPTY_IND_2 =
+          '<span class="flex items-center gap-1.5 truncate"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg><span>Cama individual 2 · Disponible</span></span>';
+
+        var SLOT_EMPTY_CLASS =
+          "flex items-center justify-between rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-400 transition-all";
+        var MAT_EMPTY_CLASS =
+          "flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2 py-1.5 text-slate-400 transition-all";
+        var MAT_FILLED_CLASS =
+          "flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 font-semibold text-indigo-900 transition-all";
+        var IND_FILLED_CLASS =
+          "flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1.5 font-semibold text-slate-900 transition-all";
+        var STAFF_FILLED_CLASS =
+          "flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 font-semibold text-amber-950 transition-all";
+
+        function resetLodging() {
+          if (kpiEl) kpiEl.textContent = "0 / 4";
+          if (coupleGroup) {
+            coupleGroup.style.opacity = "1";
+            coupleGroup.style.display = "";
+          }
+          if (diegoCard) {
+            diegoCard.style.opacity = "1";
+            diegoCard.style.display = "";
+            diegoCard.className =
+              "flex items-center justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs transition-all duration-300";
+          }
+          if (sofiaCard) {
+            sofiaCard.style.opacity = "1";
+            sofiaCard.style.display = "";
+            sofiaCard.className =
+              "flex items-center justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs transition-all duration-300";
+          }
+          if (staffCountEl) staffCountEl.textContent = "1 por asignar";
+          if (staffCard) {
+            staffCard.style.opacity = "1";
+            staffCard.style.display = "";
+            staffCard.className =
+              "flex items-center justify-between rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs transition-all duration-300";
+          }
+          if (slots.matA) {
+            slots.matA.className = MAT_EMPTY_CLASS;
+            slots.matA.innerHTML = EMPTY_MAT_A;
+          }
+          if (slots.matB) {
+            slots.matB.className = MAT_EMPTY_CLASS;
+            slots.matB.innerHTML = EMPTY_MAT_B;
+          }
+          if (slots.ind1) {
+            slots.ind1.className = SLOT_EMPTY_CLASS;
+            slots.ind1.innerHTML = EMPTY_IND_1;
+          }
+          if (slots.ind2) {
+            slots.ind2.className = SLOT_EMPTY_CLASS;
+            slots.ind2.innerHTML = EMPTY_IND_2;
+          }
+          if (slots.staffBed) {
+            slots.staffBed.className = SLOT_EMPTY_CLASS;
+            slots.staffBed.innerHTML = EMPTY_IND_1;
+          }
+          if (copyLabel) copyLabel.textContent = "Copiar Rooming List";
+          if (previewBox) {
+            previewBox.style.opacity = "0";
+            previewBox.style.transform = "translateY(12px)";
+          }
+        }
+
+        resetLodging();
+
+        var reduceMotion =
+          window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduceMotion) return;
+
+        var active = false;
+        var inView = false;
+        var waiters = [];
+
+        function setActive(value) {
+          active = value && !document.hidden;
+          if (active) {
+            var ready = waiters;
+            waiters = [];
+            ready.forEach(function (resolve) {
+              resolve();
+            });
+          }
+        }
+        function whenActive() {
+          return active
+            ? Promise.resolve()
+            : new Promise(function (resolve) {
+                waiters.push(resolve);
+              });
+        }
+        function wait(ms) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+          }).then(whenActive);
+        }
+
+        function moveCursorTo(el) {
+          var box = demo.getBoundingClientRect();
+          var r = el.getBoundingClientRect();
+          var x = r.left - box.left + r.width * 0.5;
+          var y = r.top - box.top + r.height * 0.55;
+          cursor.style.opacity = "1";
+          cursor.style.transform = "translate(" + x + "px," + y + "px)";
+          return wait(820);
+        }
+
+        function click() {
+          arrow.style.transform = "scale(0.82)";
+          ripple.style.opacity = "1";
+          ripple.style.transform = "scale(1.6)";
+          return wait(170).then(function () {
+            arrow.style.transform = "";
+            ripple.style.opacity = "0";
+            ripple.style.transform = "scale(0.5)";
+          });
+        }
+
+        function showToast(text) {
+          toast.textContent = text;
+          toast.style.opacity = "1";
+          toast.style.transform = "translateY(0)";
+          setTimeout(function () {
+            toast.style.opacity = "";
+            toast.style.transform = "";
+          }, 1800);
+        }
+
+        function runSequence() {
+          return whenActive()
+            .then(function () {
+              // Paso 1: Asignar pareja juntos
+              return moveCursorTo(coupleBtn);
+            })
+            .then(click)
+            .then(function () {
+              slots.matA.className = MAT_FILLED_CLASS;
+              slots.matA.innerHTML =
+                '<span class="h-2 w-2 shrink-0 rounded-full bg-indigo-600"></span><span class="truncate">Mariana Ruiz</span>';
+              slots.matB.className = MAT_FILLED_CLASS;
+              slots.matB.innerHTML =
+                '<span class="h-2 w-2 shrink-0 rounded-full bg-indigo-600"></span><span class="truncate">Jorge Ruiz</span>';
+              kpiEl.textContent = "2 / 4";
+              coupleGroup.style.opacity = "0";
+              showToast("✅ Pareja asignada a Matrimonial #1");
+              return wait(320);
+            })
+            .then(function () {
+              coupleGroup.style.display = "none";
+              return wait(550);
+            })
+            .then(function () {
+              // Paso 2: Diego Torres -> Cama individual 1
+              return moveCursorTo(diegoCard);
+            })
+            .then(click)
+            .then(function () {
+              diegoCard.className =
+                "flex items-center justify-between rounded-xl border-2 border-indigo-600 bg-indigo-50/50 px-2.5 py-2 text-xs transition-all duration-300";
+              return moveCursorTo(slots.ind1);
+            })
+            .then(click)
+            .then(function () {
+              slots.ind1.className = IND_FILLED_CLASS;
+              slots.ind1.innerHTML =
+                '<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-sky-600"></span><span>Diego Torres</span></span><span class="text-[9px] font-bold text-sky-700">Cama 1</span>';
+              kpiEl.textContent = "3 / 4";
+              diegoCard.style.opacity = "0";
+              return wait(300);
+            })
+            .then(function () {
+              diegoCard.style.display = "none";
+              return wait(450);
+            })
+            .then(function () {
+              // Paso 3: Sofía Herrera -> Cama individual 2
+              return moveCursorTo(sofiaCard);
+            })
+            .then(click)
+            .then(function () {
+              sofiaCard.className =
+                "flex items-center justify-between rounded-xl border-2 border-indigo-600 bg-indigo-50/50 px-2.5 py-2 text-xs transition-all duration-300";
+              return moveCursorTo(slots.ind2);
+            })
+            .then(click)
+            .then(function () {
+              slots.ind2.className = IND_FILLED_CLASS;
+              slots.ind2.innerHTML =
+                '<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-purple-600"></span><span>Sofía Herrera</span></span><span class="text-[9px] font-bold text-purple-700">Cama 2</span>';
+              kpiEl.textContent = "4 / 4";
+              sofiaCard.style.opacity = "0";
+              return wait(300);
+            })
+            .then(function () {
+              sofiaCard.style.display = "none";
+              return wait(450);
+            })
+            .then(function () {
+              // Paso 4: Staff #1 -> Cama en Triple #1
+              return moveCursorTo(staffCard);
+            })
+            .then(click)
+            .then(function () {
+              staffCard.className =
+                "flex items-center justify-between rounded-xl border-2 border-amber-500 bg-amber-100/70 px-2.5 py-1.5 text-xs transition-all duration-300";
+              return moveCursorTo(slots.staffBed);
+            })
+            .then(click)
+            .then(function () {
+              slots.staffBed.className = STAFF_FILLED_CLASS;
+              slots.staffBed.innerHTML =
+                '<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-600"></span><span>Staff (Coordinador)</span></span><span class="rounded bg-amber-200/80 px-1.5 py-0.2 text-[9px] font-extrabold text-amber-900 uppercase">Staff</span>';
+              staffCountEl.textContent = "Completo";
+              staffCard.style.opacity = "0";
+              showToast("✅ Staff asignado sin afectar pasajeros");
+              return wait(300);
+            })
+            .then(function () {
+              staffCard.style.display = "none";
+              return wait(600);
+            })
+            .then(function () {
+              // Paso 5: Copiar Rooming List
+              return moveCursorTo(copyBtn);
+            })
+            .then(click)
+            .then(function () {
+              copyLabel.textContent = "¡Copiado!";
+              previewBox.style.opacity = "1";
+              previewBox.style.transform = "translateY(0)";
+              cursor.style.opacity = "0";
+              return wait(3400);
+            })
+            .then(function () {
+              resetLodging();
+              return wait(900);
+            })
+            .then(runSequence);
+        }
+
+        document.addEventListener("visibilitychange", function () {
+          setActive(inView);
+        });
+
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(
+            function (entries) {
+              inView = entries[0].isIntersecting;
+              setActive(inView);
+            },
+            { threshold: 0.35 },
+          ).observe(demo);
+        } else {
+          inView = true;
+          setActive(true);
+        }
+
+        runSequence();
+      })();
+    </script>
+
+    <!-- ==========================================
+       SCRIPT 4: CONFIGURACIÓN DE RUTAS Y WHATSAPP
     =========================================== -->
     <script>
       // Configura aquí el dominio de la app (sin "/" final) y tu WhatsApp de soporte (ej. "522281234567").
       // Si TRIPAGENT_APP_URL queda vacío, se conservan las rutas relativas "/registro", "/login", etc.
+      // Si TRIPAGENT_SUPPORT_WHATSAPP queda vacío, los botones de contacto redirigen a "/contacto".
       var TRIPAGENT_APP_URL = "";
       var TRIPAGENT_SUPPORT_WHATSAPP = "";
 
@@ -2647,6 +3379,8 @@
         );
         document.querySelectorAll("a[data-whatsapp-link]").forEach(function (link) {
           link.href = "https://wa.me/" + TRIPAGENT_SUPPORT_WHATSAPP + "?text=" + defaultText;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
         });
       }
     </script>
