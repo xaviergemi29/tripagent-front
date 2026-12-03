@@ -4,6 +4,7 @@
 > **Qué es:** una descripción de lo que el operador ve y puede hacer hoy en el **Centro de Control** (`/tours/[id]`) y en su **tabla de viajeros y reservas**. Todo sale del código del frontend (`tripagent-front`, rama `main`, 2026-12-03), no de los nombres de los componentes.
 > **Para qué:** revisar flujos, textos y mensajes, y encontrar oportunidades de simplificar.
 > **Alcance:** solo análisis. No se modificó código.
+> **Actualización (2026-12-03, tarde):** se alinearon con el código las secciones 1.7.1, 1.7.2, 1.10.3, 2.5.6 y «Anular cargo» (2.6), y se marcaron en la sección 4 los hallazgos ya resueltos. El resto describe el código de `06bf0cf` y no se ha vuelto a auditar.
 
 **Convenciones del documento**
 
@@ -219,26 +220,26 @@ En este orden: Corte de caja → Reembolsos → Filtros → Tabla (sección 2).
 
 #### 1.7.1 Corte de caja (`CashSummaryCard`)
 
-- Bloque plegable (`<details>`), cerrado por defecto. No aparece si la API no envía `cashSummary`.
+- Bloque plegable (`<details>`), cerrado por defecto y **abierto** en un tour cancelado (`defaultOpen`). No aparece si la API no envía `cashSummary`.
 - Cabecera: ícono `Landmark` + «Corte de caja» y a la derecha «Neto cobrado: **{monto}**» con un `ChevronDown` que gira al abrir.
-- Al abrir, dos tablas:
-  - **Obligaciones:** «Lugares vendidos», «Retenciones».
-  - **Caja:** «Abonos recibidos» (+), «Devoluciones» (−), «Neto cobrado» (total).
+- Al abrir, dos subtarjetas (cifras con `tabular-nums`):
+  - **«Ventas y retenciones»** («Lo que corresponde cobrar por lugares y penalizaciones»): «Lugares vendidos», «Retenciones».
+  - **«Dinero en caja»** («Entradas y salidas reales en tus cuentas»): «Abonos recibidos» (+, verde), «Devoluciones» (−, rojo si hay) y «Neto cobrado» (total, con borde superior).
 - En tours en USD se agrega una columna con el equivalente en pesos; «Lugares vendidos» muestra «—» en esa columna.
 
 #### 1.7.2 Reembolsos (`RefundsPanel` + `RefundDrawer`)
 
 Solo aparece si hay reservas canceladas con dinero abonado (en la práctica, cuando la agencia canceló el tour).
 
-- Cabecera: ícono `RotateCcw` + «Reembolsos». A la derecha: «{n} pendiente(s): **{total}**» o «Todos los reembolsos están registrados».
-- Cada fila (botón completo): nombre del titular; «Abonó {monto}» + « · Retención {monto}» (si hay) + « · Reembolsado {monto}» (si hay); monto por devolver (si está pendiente); insignia y `ChevronRight`.
-  - Insignias: «Por reembolsar» (ámbar), «Reembolsado» (verde), «Retenido» (gris).
+- Cabecera: ícono `RotateCcw` + «Reembolsos» y debajo «Solo se muestran las reservas en las que hubo abonos registrados.». A la derecha: «1 reembolso pendiente: **{total}**» / «{n} reembolsos pendientes: **{total}**», o la píldora verde (`CheckCircle2`) «Todos los reembolsos están registrados».
+- Cada fila (botón completo): avatar con las iniciales del titular; nombre; «Abonó {monto}» + « · Retención {monto}» (si hay) + « · Reembolsado {monto}» (si hay); a la derecha, siempre un importe alineado, la insignia y `ChevronRight`.
+  - Importe e insignia: por devolver (negro) + «Por reembolsar» (ámbar); lo reembolsado (verde) + «Reembolsado» (verde); $0.00 (gris) + «Retenido» (gris).
 - **Clic en una fila → `RefundDrawer`** (panel lateral derecho):
   - Encabezado: nombre y «Reserva cancelada · {WhatsApp}». Botón cerrar (`X`, «Cerrar»).
-  - Sección «Devolución»: tarjetas «Total abonado», «Retención» (si hay), «Reembolsado», «Saldo a reembolsar».
-  - Botón **«Registrar reembolso»** (rojo, `RotateCcw`) si queda saldo y se pueden registrar reembolsos (no en un tour FINALIZADO ni en Solo Lectura). Abre `RegisterPaymentModal` en modo reembolso (2.5.4).
-  - Si ya se devolvió todo: «Reembolso completo: el neto de esta reserva es $0.00.»
-  - «Historial de movimientos»: método • fecha, y la referencia si existe.
+  - Sección «Devolución»: tarjeta principal «Saldo por devolver» (roja si queda saldo, verde si no) y debajo «Abonado», «Retenido» (si hay) y «Devuelto».
+  - Botón **«Registrar devolución»** (`RotateCcw`) si queda saldo y se pueden registrar reembolsos (no en un tour FINALIZADO ni en Solo Lectura). Abre `RegisterPaymentModal` en modo reembolso (2.5.4).
+  - Sin saldo: «Reembolso completo: ya se devolvió todo el saldo disponible de esta reserva.» o, si todo quedó retenido, «No hay saldo por devolver: lo abonado corresponde a retenciones por bajas anteriores.»
+  - «Historial de movimientos»: etiqueta «Abono» / «Devolución» / «Anulación», método • fecha, la referencia si existe y el monto con signo.
 
 #### 1.7.3 Barra de filtros
 
@@ -319,14 +320,15 @@ Componentes en `components/lodging/` (`LodgingTabContent`, `HotelEmptyState`, `L
 
 #### 1.10.3 «Cancelar tour» (`CancelTourDialog`)
 
-- Título: ícono `AlertTriangle` rojo + «Cancelar tour». Descripción: ««{tour}» quedará cancelado de forma definitiva.»
+- Tres zonas: encabezado y pie fijos; solo el cuerpo hace scroll. No se cierra mientras cancela (Esc, clic afuera ni `X`).
+- Encabezado: ícono `AlertTriangle` en círculo rojo + «Cancelar tour». Descripción: ««{tour}» se cancelará de forma definitiva. Esta acción no se puede deshacer.»
 - Lista roja:
-  - «• Se cancelarán **{n}** reserva(s) sin penalización y se liberarán sus asientos.»
-  - «• El folleto deja de publicarse y el tour pasa a solo lectura, salvo para registrar reembolsos.»
-  - «• Dinero cobrado por reembolsar: **{monto}**. Regístralo en "Reembolsos" conforme lo transfieras.» El monto es lo pagado neto de las reservas activas y puede ser mayor que lo que la API dejará por reembolsar si hay retenciones previas (ver 4.4).
-- «Motivo de la cancelación *»: cuatro opciones (las de 1.4). Ayuda: «El viajero verá este motivo en su enlace de reserva.»
-- «Nota interna (opcional)», placeholder «Ej. Protección Civil cerró el acceso a la sierra», con «Solo la ve tu equipo.» y un contador «{n} / 200».
-- Botones: «Volver» y «Cancelar tour definitivamente» (deshabilitado sin motivo).
+  - «• No hay reservas activas en este tour.» / «• Se cancelará 1 reserva activa sin cobrar penalización y se liberarán sus lugares.» / «• Se cancelarán {n} reservas activas sin cobrar penalización y se liberarán sus lugares.»
+  - «• El folleto dejará de estar público y ya no se podrán registrar nuevos abonos en el tour.»
+- Tarjeta «Dinero por devolver a viajeros» con **{monto}**: la misma cifra que calculará la API (Σ máx(0, `ledger.netPaid` − `ledger.chargesTotal`) de las reservas activas). Debajo, según el caso: el desglose «De los {cobrado} cobrados, se conservan {retenido} de retenciones por bajas anteriores. Registra cada entrega en «Reembolsos» conforme regreses el dinero.», «Corresponde al total abonado por las reservas activas. …» o el motivo de que no haya devoluciones.
+- «Motivo de la cancelación *»: cuatro opciones (las de 1.4) con indicador de radio, en dos columnas en escritorio. Ayuda: «El viajero verá este motivo al abrir su enlace de reserva.»
+- «Nota interna (opcional)» de una línea, placeholder «Ej. Protección Civil cerró el acceso a la sierra», con «Solo la ve tu equipo.» y un contador «{n} / 200».
+- Pie: «Volver» y «Cancelar tour definitivamente» («Cancelando tour...»; deshabilitado sin motivo).
 - `POST /tours/:id/cancel`. Toast: «Tour cancelado» con «Se cancelaron {n} reserva(s). Registra los reembolsos conforme los transfieras.» o «… No hay dinero por reembolsar.». Error: «No se pudo cancelar el tour».
 
 ### 1.11 Modos de solo consulta
@@ -362,7 +364,7 @@ Una notificación de la campana lleva a `/tours/{id}?bookingId={reserva}`. Enton
 | 5   | Filtros             | «Encuentra a un viajero»          | «Busca por nombre o teléfono y filtra por pagos, formularios o asientos.»                                                                                                                        |
 | 6   | Tabla               | «Reservas y cobranza»             | «Cada fila agrupa al titular y sus acompañantes con asiento, abordaje y saldo. Despliega con la flecha izquierda para ver el detalle.»                                                           |
 | 7   | Botón PDF           | «Estado de cuenta PDF»            | «Se activa en cuanto la reserva tiene abonos: descarga el comprobante con tu marca, pasajeros y pagos registrados.»                                                                              |
-| 8   | Botón Magic Link    | «Copiar Magic Link»               | «Copia el enlace personal del cliente para que registre a su grupo y consulte su estado de cuenta o pase de abordaje. No vence.»                                                                 |
+| 8   | Botón Magic Link    | «Copiar link del viajero»         | «Copia el enlace personal del cliente para que registre a su grupo y consulte su estado de cuenta o pase de abordaje. No vence.»                                                                 |
 | 9   | Botón WhatsApp      | «Enviar por WhatsApp»             | «Abre WhatsApp con un mensaje listo con el Magic Link, el anticipo pendiente y tus datos de transferencia. Aparece en reservas pendientes de registro o de pago.»                                |
 | 10  | Botón cartera       | «Registrar abonos y pagos»        | «Abre el detalle financiero para registrar abonos, consultar el historial o anular un pago mal capturado.»                                                                                       |
 | 11  | Menú `⋮`            | «Más acciones»                    | «Usa «Transferir titularidad» para ceder la reserva. Al desplegar el grupo puedes dar de baja pasajeros, transferir lugares o liberar apartados pendientes.»                                     |
@@ -462,13 +464,13 @@ Todos los botones de icono del titular miden 36 × 36 px, tienen un color propio
 
 #### Fila del titular (de izquierda a derecha)
 
-| #   | Ícono                          | Tooltip exacto                                                                                                                                                                                                        | Color      | Aparece cuando                                                                                                              | Acción                                                                                   |
-| --- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 1   | `FileDown`                     | «Descargar Comprobante PDF»                                                                                                                                                                                           | Azul cielo | La reserva tiene dinero registrado (`paidAmount > 0` o estado de pago ≠ PENDING). También en Modo Auditoría y en canceladas | Genera y descarga el estado de cuenta PDF (2.5.1)                                        |
-| 2   | WhatsApp (`WhatsAppIcon`)      | Registro pendiente: «Enviar Magic Link y datos de pago por WhatsApp». Pago pendiente: «Enviar recordatorio de pago por WhatsApp». Sin WhatsApp válido: «El titular no tiene un WhatsApp válido» (botón deshabilitado) | Verde      | Fuera de Modo Auditoría **y** la reserva tiene Magic Link **y** está en `AWAITING_REGISTRATION` o `PENDING`                 | Abre WhatsApp con un mensaje preparado (2.5.2)                                           |
-| 3   | `Link2`                        | «Copiar Magic Link del viajero»                                                                                                                                                                                       | Índigo     | La reserva tiene Magic Link. También en Modo Auditoría                                                                      | Copia el enlace (2.5.3)                                                                  |
-| 4   | `Wallet`                       | «Registrar abonos y pagos»                                                                                                                                                                                            | Esmeralda  | Siempre                                                                                                                     | Abre el Drawer financiero del titular (2.6)                                              |
-| 5   | `MoreVertical` (redondo, gris) | _Sin tooltip_ (`aria-label` «Más acciones del titular»)                                                                                                                                                               | Gris       | Fuera de Modo Auditoría                                                                                                     | Menú con «Transferir titularidad» (`ArrowLeftRight`) y «Dar de baja» (`UserMinus`, rojo) |
+| #   | Ícono                          | Tooltip exacto                                                                                                                                                                                                  | Color      | Aparece cuando                                                                                                              | Acción                                                                                   |
+| --- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | `FileDown`                     | «Descargar Comprobante PDF»                                                                                                                                                                                     | Azul cielo | La reserva tiene dinero registrado (`paidAmount > 0` o estado de pago ≠ PENDING). También en Modo Auditoría y en canceladas | Genera y descarga el estado de cuenta PDF (2.5.1)                                        |
+| 2   | WhatsApp (`WhatsAppIcon`)      | Registro pendiente: «Enviar link y datos de pago por WhatsApp». Pago pendiente: «Enviar recordatorio de pago por WhatsApp». Sin WhatsApp válido: «El titular no tiene un WhatsApp válido» (botón deshabilitado) | Verde      | Fuera de Modo Auditoría **y** la reserva tiene Magic Link **y** está en `AWAITING_REGISTRATION` o `PENDING`                 | Abre WhatsApp con un mensaje preparado (2.5.2)                                           |
+| 3   | `Link2`                        | «Copiar link del viajero»                                                                                                                                                                                       | Índigo     | La reserva tiene Magic Link. También en Modo Auditoría                                                                      | Copia el enlace (2.5.3)                                                                  |
+| 4   | `Wallet`                       | «Registrar abonos y pagos»                                                                                                                                                                                      | Esmeralda  | Siempre                                                                                                                     | Abre el Drawer financiero del titular (2.6)                                              |
+| 5   | `MoreVertical` (redondo, gris) | _Sin tooltip_ (`aria-label` «Más acciones del titular»)                                                                                                                                                         | Gris       | Fuera de Modo Auditoría                                                                                                     | Menú con «Transferir titularidad» (`ArrowLeftRight`) y «Dar de baja» (`UserMinus`, rojo) |
 
 #### Fila de acompañante
 
@@ -580,8 +582,8 @@ Endpoint: `POST /payments/:bookingId/payments` (`type: PAYMENT | REFUND`). Toast
   6. «Contacto de emergencia (opcional)», plegable: «Nombre del contacto», «Teléfono de emergencia».
 - Botones: «Cancelar» y «Confirmar transferencia» (deshabilitado si el formulario no es válido, se está buscando o hay un bloqueo).
 - Errores dentro del modal (`describeTransferError`): «Ese WhatsApp pertenece a un menor según su fecha de nacimiento. El titular de la reserva debe ser adulto: usa el número de una persona mayor de 18 años.», el primer error de validación o «Ocurrió un error al procesar la transferencia. Intenta de nuevo.». Los campos señalados por la API se marcan. Sin toast de error.
-- Éxito: `PATCH /bookings/:bookingId/transfer`. Toast «Titularidad transferida» o «Lugar transferido»; si cambió el WhatsApp del titular, «Se generó un nuevo Magic Link; el enlace anterior ya no funciona.» y el modal muestra:
-  - «Titularidad transferida. Se generó un nuevo Magic Link y el anterior ya no funciona. Compártelo con el nuevo titular.»
+- Éxito: `PATCH /bookings/:bookingId/transfer`. Toast «Titularidad transferida» o «Lugar transferido»; si cambió el WhatsApp del titular, «Se generó un nuevo link; el anterior ya no funciona.» y el modal muestra:
+  - «Titularidad transferida. Se generó un nuevo link y el anterior ya no funciona. Compártelo con el nuevo titular.»
   - El enlace con un botón de copiar («Copiar enlace»), «Cerrar» y «Enviar por WhatsApp» (mensaje: «¡Hola! Ahora eres titular de la reserva. Consulta tu estado de cuenta y boletos aquí: {enlace}»).
 
 #### 2.5.6 Dar de baja (acompañante o titular) y cancelar la reserva
@@ -599,27 +601,31 @@ Un solo modal: `BookingResolutionDialog`, en dos modos.
 
 **Paso previo: «Elige al nuevo titular»** (ícono `Crown`)
 
+- Mismo cascarón de tres zonas que el modo baja (encabezado y pie fijos).
 - «{nombre} es el titular. Antes de darlo de baja, elige qué acompañante será el responsable de la reserva (debe ser mayor de edad).»
 - Lista de acompañantes como opciones de radio; los menores aparecen atenuados con «(Menor de edad — no puede ser titular)».
 - Si todos son menores: «Todos los acompañantes son menores de edad: no hay a quién nombrar titular. Para dar de baja a {nombre}, cancela la reserva completa.» y el botón rojo **«Cancelar la reserva completa»** (pasa al modo cancelación total).
 - Botones: «Cancelar» y «Asignar titular y continuar» («Asignando...»).
-- `PATCH /bookings/:id/titular`. Toast «Nuevo titular asignado» (+ «Se generó un nuevo Magic Link; el enlace anterior ya no funciona.» si cambió el WhatsApp). Error: «No se pudo cambiar el titular» (se queda en este paso).
+- `PATCH /bookings/:id/titular`. Toast «Nuevo titular asignado» (+ «Se generó un nuevo link; el anterior ya no funciona.» si cambió el WhatsApp). Error: «No se pudo cambiar el titular» (se queda en este paso).
 
 **Modo baja / cancelación** (ícono `UserMinus` rojo)
 
+- Tres zonas: encabezado fijo (ícono, título, descripción y `X`), cuerpo con scroll y pie fijo con el aviso de error o guía y los botones.
 - Título: «¿Dar de baja a {nombre}?» o «¿Cancelar la reserva completa?».
 - Descripción:
-  - Baja con asiento: «Su lugar se descuenta del total y el asiento #{x} queda libre.»
+  - Baja con asiento: «Su lugar se descuenta del total de la reserva y el asiento #{x} queda libre en el croquis del vehículo.»
   - Baja sin asiento: «Su lugar se descuenta del total de la reserva.»
-  - Cancelación: «Todos los pasajeros de {titular} quedan cancelados y sus asientos se liberan.»
-- **Sin dinero disponible** (pagado neto − retenciones ≤ 0): «No hay dinero disponible para retener o devolver: se libera sin cargos.»
+  - Cancelación: «Se cancelan todos los viajeros del grupo de {titular} y se liberan sus lugares y asientos en el croquis del vehículo.»
+- **Sin dinero disponible** (pagado neto − retenciones ≤ 0): «Esta reserva no tiene pagos disponibles para retener o devolver: el lugar se libera sin cargos.»
 - **Con dinero disponible:**
-  - «Dinero disponible: **{monto}**» + « · máximo para esta baja: {tope}.» (baja) o « (debe resolverse completo).» (cancelación).
-  - «¿QUÉ HACEMOS CON EL DINERO?»: «Retener como penalización», «Transferir saldo a la reserva» (no en cancelación total) y «Devolver al cliente». Al elegir uno se precargan los montos.
-  - Campos (con Retener o Devolver): «Retención ({moneda})», «Devolución ({moneda})»; en USD, «Equivalente en pesos de la retención (MXN)»; con devolución, «Método de devolución» (Transferencia, Efectivo, Tarjeta, Otro), «Referencia (opcional)» y, en USD, «Pesos devueltos (MXN)» y «Tipo de cambio (MXN/USD)».
-  - «Motivo (opcional)» (300 caracteres).
-- **Vista previa** (siempre): «Total de la reserva {antes} → {después}», «Incluye retención {monto}» (si hay), «Pagado neto {antes} → {después}» y «Saldo pendiente» (naranja), «Saldo a favor del cliente» (azul) o «Saldo» (verde).
-- Errores (al pulsar confirmar): «Elige qué hacer con el dinero.», «Retención + devolución no puede superar {tope}.», «Retención + devolución debe sumar {monto} (todo lo disponible).», «Los montos no pueden ser negativos.», «Ingresa el equivalente en pesos de la retención.», «Ingresa los pesos devueltos.», «Ingresa el tipo de cambio (máximo 4 decimales).».
+  - «Dinero disponible en la reserva: **{monto}**» + « · Tope máximo para esta baja: {tope}.» (baja con tope menor), « (tope máximo para esta baja).» (baja con tope igual) o « (debe repartirse por completo entre retención y devolución).» (cancelación).
+  - «¿QUÉ HACEMOS CON EL DINERO?»: tarjetas con ícono y subtítulo: «Dejar saldo en la reserva» («Cubre a quienes sí viajan»; no en cancelación total), «Retener como penalización» («La agencia conserva todo o parte») y «Devolver al cliente» («Regresar dinero por transferencia o efectivo»). En celular, cada tarjeta lleva un círculo tipo radio. Al elegir una se precargan los montos.
+  - Opción inicial: en la baja, «Dejar saldo en la reserva» ya viene elegida (insignia «Por defecto»); en la cancelación total no hay opción elegida.
+  - Panel explicativo (cambia al elegir, señalar o enfocar una tarjeta): explica con nombres y montos qué pasa con el dinero (lo que se queda abonado al lugar del titular, el reparto mixto, el reparto completo o lo que falta repartir en una cancelación total).
+  - Campos (con Retener o Devolver): «Retención ({moneda})», «Devolución ({moneda})» con la ayuda «Déjalo en $0.00 si no regresarás dinero al cliente.»; en USD, «Equivalente en pesos de la retención (MXN)»; con devolución, «Método de devolución» (Transferencia, Efectivo, Tarjeta, Otro), «Referencia (opcional)» y, en USD, «Pesos devueltos (MXN)» y «Tipo de cambio (MXN/USD)».
+  - «Nota o motivo interno (opcional)» (una línea, 300 caracteres). Con Retener, aviso: «El motivo es solo una nota informativa para el historial. Si vas a regresar dinero al cliente, ingrésalo en el campo Devolución ({moneda}) de arriba para que se descuente de caja.»
+- **Vista previa** (siempre, «Así quedará la cuenta de la reserva»): «Total de la reserva {antes} → {después}», «Incluye retención {monto}» (si hay), «Pagado neto {antes} → {después}» y «Saldo pendiente por cobrar» (naranja), «Saldo a favor por devolver» (azul) o «Saldo (Reserva liquidada)» (verde).
+- Errores (en vivo, en el pie; el botón de confirmar queda deshabilitado): «Retención + devolución no puede superar {tope}.», «Retención + devolución debe sumar {monto} (todo lo disponible).», «Los montos no pueden ser negativos.», «Ingresa el equivalente en pesos de la retención.», «Ingresa los pesos devueltos.», «Ingresa el tipo de cambio (máximo 4 decimales).». Sin opción elegida (cancelación total), guía neutra: «Elige si retienes el dinero como penalización o lo devuelves al cliente.»
 - Botones: «Volver» y «Confirmar baja» / «Confirmar cancelación» («Guardando...»). No se cierra mientras guarda (ni con Esc ni con clic afuera).
 - Endpoints:
   - Baja: `PATCH /bookingPassengers/:bookingId/passengers/:travelerId/cancel`.
@@ -672,11 +678,12 @@ Componente: `TravelerDetailDrawer` (`components/finance/`), panel lateral derech
 - Botones: «Confirmar anulación» («Anulando...») y, si la reserva no está cancelada, «Anular y volver a capturar» (`RefreshCw`), que anula y abre «Registrar Abono» precargado con el mismo monto y método.
 - `POST /payments/:bookingId/payments/:paymentId/void` (motivo enviado: «Anulación directa» o «Anulación para corrección»). Toast «Abono anulado exitosamente»; error «Error al anular el abono» (o «No se pudo anular el registro.»).
 
-**Anular cargo** (`VoidChargeModal`)
+**Anular retención** (`VoidChargeModal`, se abre con el botón «Anular cargo» del historial)
 
-- Título «Anular cargo». Texto: «La retención de **{monto}** dejará de sumarse al total de la reserva. El movimiento queda registrado.»
-- «Motivo» obligatorio (3 a 300 caracteres; si no, «Motivo inválido» o el error del schema).
-- Botones «Volver» y «Anular cargo» («Anulando...»).
+- Ícono `ShieldOff` en círculo ámbar. Título «Anular retención». Subtítulo: «Reserva de {titular} · Perdonar o corregir penalización» (o «Perdonar o corregir penalización aplicada» sin titular).
+- Texto: «La retención de **{monto}** (baja de {pasajero}) se restará del total de la reserva.» y el recuadro «Qué pasa al confirmar: baja lo que el cliente debe pagar (o queda saldo a favor si ya había liquidado). No registra salida de efectivo ni devolución; el movimiento anulado queda en el historial para auditoría.»
+- «Motivo de la anulación» («Obligatorio», 3 a 300 caracteres; error «Escribe el motivo (mínimo 3 caracteres)»), con «Mínimo 3 caracteres · Queda visible en el historial» y contador «{n}/300».
+- Botones «Volver» y «Anular retención» («Anulando...»). No se cierra mientras anula.
 - `POST /bookings/:id/charges/:chargeId/void`. Toast «Cargo anulado»; error «No se pudo anular el cargo».
 
 ### 2.7 Estados vacíos, de carga y de sincronización
@@ -744,21 +751,21 @@ Cuándo existe cada condición:
 
 ## 4. Observaciones para la revisión de diseño
 
-Son hallazgos del análisis, **no cambios**. Algunos pueden ser decisiones intencionales; se listan para discutirlos con el equipo.
+Son hallazgos del análisis, **no cambios**. Algunos pueden ser decisiones intencionales; se listan para discutirlos con el equipo. Los marcados **Resuelto** se verificaron en el código el 2026-12-03 (tarde).
 
 ### 4.1 Textos y nombres inconsistentes
 
-1. **Filtros distintos según la pantalla:** escritorio «Abono Parcial» / celular «Con Saldo»; «Formularios: Todos» / «Form: Todos»; «Pendientes (Alerta)» / «Pendientes»; «Sin Asignar» y «Asignados» / «Sin Asiento» y «Con Asiento». El orden de las opciones también cambia.
-2. **KPI de asientos con dos nombres:** «ASIGNACIÓN PENDIENTE» (escritorio) y «LOGÍSTICA DE ASIENTOS» (celular).
+1. **Resuelto** (`06bf0cf`: opciones únicas en `constants/dashboard-filters.ts`). **Filtros distintos según la pantalla:** escritorio «Abono Parcial» / celular «Con Saldo»; «Formularios: Todos» / «Form: Todos»; «Pendientes (Alerta)» / «Pendientes»; «Sin Asignar» y «Asignados» / «Sin Asiento» y «Con Asiento». El orden de las opciones también cambia.
+2. **Resuelto** (`06bf0cf`: escritorio = celular). **KPI de asientos con dos nombres:** «ASIGNACIÓN PENDIENTE» (escritorio) y «LOGÍSTICA DE ASIENTOS» (celular).
 3. **Un documento, tres nombres:** «Descargar Comprobante PDF» (botón), «Estado de cuenta PDF» (guía) y «Estado de Cuenta» (el PDF).
 4. **Mayúsculas mezcladas:** «Registrar Abono», «Registrar Devolución», «Registrar reembolso», «Cancelar Reserva Completa (Todos)», «Sin Pago», «Liquidados».
-5. **Devolución y reembolso** se usan como sinónimos («Registrar Devolución» en el Drawer, «Registrar reembolso» en el panel de Reembolsos, «Registrar Reembolso» como título del modal).
+5. **Parcial** («Registrar devolución» en el Drawer y en `RefundDrawer` desde `8d3d7ff`). **Devolución y reembolso** se usan como sinónimos («Registrar Devolución» en el Drawer, «Registrar reembolso» en el panel de Reembolsos, «Registrar Reembolso» como título del modal).
 6. **Botón para salir sin guardar:** «Cancelar», «Volver» o «Cerrar», según el modal. En «Cancelar tour» y en las bajas, «Cancelar» sería ambiguo, por eso usan «Volver»; los demás no siguen esa regla.
 7. **Toasts que no describen la acción:**
    - Agregar un lugar dice «Acompañante agregado», aunque solo se aparta un lugar vacío.
    - Liberar un lugar pendiente que falla dice «Error al eliminar el acompañante».
 8. **Placeholders de teléfono** sin lada ni formato: «2281234567» e «2281458920» (todo teléfono es E.164 con país, regla 21).
-9. **Emojis como íconos:** «⚠️» en los KPI y «📞» en la tarjeta de celular. El resto de la interfaz usa íconos de lucide.
+9. **Resuelto** (sin emojis en la UI). **Emojis como íconos:** «⚠️» en los KPI y «📞» en la tarjeta de celular. El resto de la interfaz usa íconos de lucide.
 
 ### 4.2 Tooltips e íconos
 
@@ -776,19 +783,21 @@ Son hallazgos del análisis, **no cambios**. Algunos pueden ser decisiones inten
 
 1. **El clic en la fila del titular despliega el grupo**, pero el Drawer solo se abre con la cartera. En cambio, el clic en un acompañante abre el Drawer, que para él solo muestra el WhatsApp.
 2. **Interacción oculta en reservas individuales:** una reserva de 1 lugar con el registro pendiente no tiene flecha, pero al hacer clic en la fila aparece «+ Agregar lugar al grupo».
-3. **«+ Registrar Abono» del Drawer no se oculta en Modo Auditoría** ni en reservas canceladas: aparece si el saldo es mayor que 0 y la API lo rechaza (409). Ya está registrado como deuda en `../CLAUDE.md` (sección G, «Reserva cancelada con saldo en el Drawer»), pero también afecta a tours FINALIZADOS y a la cuenta en Solo Lectura.
+3. **Resuelto** (`getPaymentBlockReason`, `utils/payment-access.util.ts`). **«+ Registrar Abono» del Drawer no se oculta en Modo Auditoría** ni en reservas canceladas: aparece si el saldo es mayor que 0 y la API lo rechaza (409). Ya está registrado como deuda en `../CLAUDE.md` (sección G, «Reserva cancelada con saldo en el Drawer»), pero también afecta a tours FINALIZADOS y a la cuenta en Solo Lectura.
 4. **La insignia «Reembolsado» nunca aparece en la tabla:** la regla de la insignia reduce `REFUNDED` a «Sin Pago».
 5. **Métodos de pago desiguales:** registrar un abono ofrece «Efectivo», «SPEI / Transf.» y «Tarjeta»; la devolución dentro de una baja agrega «Otro».
 6. **El celular no muestra el registro** cuando el tour no usa asientos (el dato vive en el cuadro Asiento / Registro).
-7. **El KPI de ocupación en celular** no tiene los colores de 70 % y 100 %, ni los textos «Asigna un vehículo…» y «Cupo completo…», y puede mostrar un número negativo de lugares libres.
-8. **El KPI de asientos** aparece aunque el tour no use asientos (modalidad sin transporte).
-9. **La acción más usada queda escondida:** registrar un abono exige abrir el Drawer (cartera) y después pulsar «+ Registrar Abono» (dos pasos).
+7. **Resuelto** (`getOccupancyKpi` en escritorio y celular). **El KPI de ocupación en celular** no tiene los colores de 70 % y 100 %, ni los textos «Asigna un vehículo…» y «Cupo completo…», y puede mostrar un número negativo de lugares libres.
+8. **Resuelto** (`requiresSeats`). **El KPI de asientos** aparece aunque el tour no use asientos (modalidad sin transporte).
+9. **Resuelto** (`23caab2`: botón directo «Registrar abono», `canOfferDirectPayment`). **La acción más usada queda escondida:** registrar un abono exige abrir el Drawer (cartera) y después pulsar «+ Registrar Abono» (dos pasos).
 10. **«Cancelar Reserva Completa» existe en dos lugares** (Drawer y `⋮` → «Dar de baja» sin acompañantes) con textos distintos.
 11. **El filtro «Canceladas» está dentro de Pagos**, aunque cambia toda la lista (otro conjunto de reservas, en solo consulta).
-12. **«Dinero cobrado por reembolsar» puede anunciar más de lo que se va a devolver** (verificado en la API el 2026-12-03; OBS-049 y PQ-C6 de `../reporte-mvp.md`). Detalle y ejemplo en [4.4](#44-hallazgo-verificado-el-monto-de-cancelar-tour).
+12. **Resuelto** (`8d3d7ff`, OBS-049; PQ-C6 Opción A). **«Dinero cobrado por reembolsar» puede anunciar más de lo que se va a devolver** (verificado en la API el 2026-12-03; OBS-049 y PQ-C6 de `../reporte-mvp.md`). Detalle y ejemplo en [4.4](#44-hallazgo-verificado-el-monto-de-cancelar-tour).
 13. **No hay una columna de estado de la reserva** (`AWAITING_REGISTRATION`, `PENDING`, `CONFIRMED`): el operador lo deduce de Registro, Estado Financiero y los botones visibles.
 
 ### 4.4 Hallazgo verificado: el monto de «Cancelar tour»
+
+> **Resuelto el 2026-12-03 (`8d3d7ff`).** El PM eligió la Opción A (PQ-C6): el diálogo ahora muestra «Dinero por devolver a viajeros» con la misma fórmula que la API y el desglose de las retenciones conservadas (ver 1.10.3). Lo que sigue documenta el hallazgo original.
 
 **Qué calcula cada parte**
 
