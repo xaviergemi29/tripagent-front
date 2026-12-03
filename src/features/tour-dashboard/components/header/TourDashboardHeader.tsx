@@ -18,6 +18,8 @@ import type { Currency } from "@/shared/constants/domain.constants";
 import { TourDateRange } from "./TourDateRange";
 import { TourActionsMenu } from "./TourActionsMenu";
 import { formatCurrency } from "@/shared/utils/currency.util";
+import { FinanceKpiLines } from "../finance/FinanceKpiLines";
+import type { FinanceKpis } from "../../utils/finance-kpis.util";
 import { GuidedTourButton } from "@/features/onboarding/components/GuidedTourButton";
 import { TOUR_TARGET } from "@/features/onboarding/constants/guided-tours";
 
@@ -28,6 +30,8 @@ interface TourDashboardHeaderProps {
   returnDate?: string | null;
   currency: Currency;
   metrics: TourMetrics;
+  /** KPI de cobranza ya calculado (`getFinanceKpis`). */
+  finance: FinanceKpis;
   logistics: { assigned: number; total: number; unassigned: number };
   /** Abre «Inscribir viajero» (inscripción directa); sin acción no se ofrece. */
   onEnrollTraveler?: () => void;
@@ -49,6 +53,7 @@ export function TourDashboardHeader({
   returnDate,
   currency,
   metrics,
+  finance,
   logistics,
   onEnrollTraveler,
   isEnrollmentFull = false,
@@ -66,15 +71,6 @@ export function TourDashboardHeader({
 
     return { maxCapacity, currentOccupancy, availableSeats, occupancyPercentage };
   }, [metrics.occupancy]);
-
-  const financeStats = useMemo(() => {
-    // Confiamos ciegamente en el BE. Adiós a iterar .reduce() en el FE.
-    const totalCollected = metrics.revenue.collected;
-    const totalProjected = metrics.revenue.projected;
-    const balanceDue = Math.max(0, totalProjected - totalCollected);
-
-    return { totalCollected, totalProjected, balanceDue };
-  }, [metrics.revenue]);
 
   return (
     <div className="space-y-6 border-b bg-white px-6 py-8">
@@ -202,23 +198,15 @@ export function TourDashboardHeader({
 
             <div className="mt-3 flex items-baseline gap-1.5">
               <span className="text-3xl font-black tracking-tight text-slate-900">
-                {formatCurrency(financeStats.totalCollected, { currency })}
+                {formatCurrency(finance.collected, { currency })}
               </span>
             </div>
 
-            <p className="mt-1 text-xs font-medium text-slate-500">
-              Proyectado total:{" "}
-              <span className="font-semibold text-slate-700">
-                {formatCurrency(financeStats.totalProjected, { currency })}
-              </span>
-            </p>
+            <p className="mt-1 text-xs font-medium text-slate-500">Cobrado hasta hoy</p>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-            <span className="font-medium text-slate-500">Por recaudar:</span>
-            <span className="font-bold text-rose-600">
-              {formatCurrency(financeStats.balanceDue, { currency })}
-            </span>
+          <div className="mt-3 border-t border-slate-100 pt-2.5">
+            <FinanceKpiLines finance={finance} currency={currency} showHelp />
           </div>
         </Card>
 

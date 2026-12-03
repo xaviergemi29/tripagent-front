@@ -1,23 +1,29 @@
 import { Users, Banknote, BusFront } from "lucide-react";
 import { formatCurrency } from "@/shared/utils/currency.util";
 import { type Currency, DEFAULT_CURRENCY } from "@/shared/constants/domain.constants";
+import type { FinanceKpis } from "../../utils/finance-kpis.util";
+import { FinanceKpiLines } from "../finance/FinanceKpiLines";
 
 interface MobileKpiCardsProps {
   metrics: {
     occupancy: { max: number; current: number };
-    revenue: { projected: number; collected: number };
     logistics: { total: number; assigned: number; unassigned: number };
   };
+  /** KPI de cobranza ya calculado (`getFinanceKpis`). */
+  finance: FinanceKpis;
   /** Moneda del tour: los importes se muestran en su divisa original. */
   currency?: Currency;
 }
 
-export function MobileKpiCards({ metrics, currency = DEFAULT_CURRENCY }: MobileKpiCardsProps) {
-  const { occupancy, revenue, logistics } = metrics;
+export function MobileKpiCards({
+  metrics,
+  finance,
+  currency = DEFAULT_CURRENCY,
+}: MobileKpiCardsProps) {
+  const { occupancy, logistics } = metrics;
   const occupancyPercentage =
     occupancy.max > 0 ? Math.round((occupancy.current / occupancy.max) * 100) : 0;
   const availableSeats = occupancy.max - occupancy.current;
-  const pendingBalance = revenue.projected - revenue.collected;
 
   return (
     <div className="flex flex-col gap-3">
@@ -62,21 +68,11 @@ export function MobileKpiCards({ metrics, currency = DEFAULT_CURRENCY }: MobileK
         </div>
         <div className="mb-2">
           <span className="text-2xl font-black text-slate-900">
-            {formatCurrency(revenue.collected, { currency })}
+            {formatCurrency(finance.collected, { currency })}
           </span>
+          <p className="text-xs font-medium text-slate-500">Cobrado hasta hoy</p>
         </div>
-        <div className="flex flex-col gap-1 text-xs">
-          <span className="font-medium text-slate-500">
-            Proyectado total: {formatCurrency(revenue.projected, { currency })}
-          </span>
-          {pendingBalance > 0 ? (
-            <span className="font-semibold text-red-600">
-              Por recaudar: {formatCurrency(pendingBalance, { currency })}
-            </span>
-          ) : (
-            <span className="font-semibold text-emerald-600">Cobranza completada</span>
-          )}
-        </div>
+        <FinanceKpiLines finance={finance} currency={currency} />
       </div>
 
       {/* 3. Logística de Asientos */}

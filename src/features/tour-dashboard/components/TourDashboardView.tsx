@@ -40,6 +40,7 @@ import { TourTabsNav } from "@/features/tour-dashboard/components/header/TourTab
 import { DesktopSeatingTab } from "@/features/tour-dashboard/components/seating/DesktopSeatingTab";
 import { resolveTourMaxCapacity } from "@/features/tour-dashboard/utils/vehicle-capacity.util";
 import { VehicleSelectionModal } from "@/features/tour-dashboard/components/seating/VehicleSelectionModal";
+import { getFinanceKpis } from "../utils/finance-kpis.util";
 import { MobileHeader } from "./mobile/MobileHeader";
 import { MobileKpiCards } from "./mobile/MobileKpiCards";
 import { MobileTabsNav } from "./mobile/MobileTabsNav";
@@ -313,6 +314,9 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
     </>
   );
 
+  // KPI de cobranza: caja neta, deuda de las reservas activas y proyección al 100 %.
+  const finance = getFinanceKpis(tour.metrics, tour.travelers);
+
   return (
     <div className="flex h-full min-h-screen flex-col bg-slate-50">
       {/* VISTA DESKTOP */}
@@ -323,6 +327,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
           returnDate={tour.returnDate ?? null}
           currency={tour.currency}
           metrics={tour.metrics}
+          finance={finance}
           logistics={tour.metrics.logistics}
           onEnrollTraveler={isAuditMode ? undefined : () => setIsDirectEnrollmentOpen(true)}
           isEnrollmentFull={freeSeatsCount <= 0}
@@ -441,7 +446,7 @@ export function TourDashboardView({ tourId, focusBookingId = null }: TourDashboa
         {tour.cancellation && <CancelledTourBanner cancellation={tour.cancellation} />}
 
         <div data-tour={TOUR_TARGET.DASHBOARD_KPIS}>
-          <MobileKpiCards metrics={tour.metrics} currency={tour.currency} />
+          <MobileKpiCards metrics={tour.metrics} finance={finance} currency={tour.currency} />
         </div>
 
         <div data-tour={TOUR_TARGET.DASHBOARD_TABS}>
