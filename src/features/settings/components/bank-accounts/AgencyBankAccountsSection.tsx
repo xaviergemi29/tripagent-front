@@ -124,13 +124,14 @@ export function AgencyBankAccountsSection({ canWrite }: { canWrite: boolean }) {
         </div>
       )}
 
-      {/* Solo lo que pasa de verdad: el Magic Link y el estado de cuenta PDF leen las cuentas
-          vigentes (el folleto público no las muestra). */}
+      {/* Solo lo que pasa de verdad: el Magic Link, el estado de cuenta PDF y el mensaje de WhatsApp leen
+          las cuentas vigentes (el folleto público no las muestra). */}
       <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden />
         <p className="text-xs leading-relaxed text-indigo-900">
-          Cualquier cambio en tus cuentas se refleja de inmediato en los enlaces de reserva (Magic
-          Link) y en los estados de cuenta PDF de tus clientes. El PDF nunca imprime la tarjeta.
+          Cualquier cambio en tus cuentas se refleja de inmediato en los enlaces de reserva y en los
+          estados de cuenta PDF de tus clientes. Si capturas el número de tarjeta, también lo verán
+          ahí y en el mensaje de WhatsApp.
         </p>
       </div>
 

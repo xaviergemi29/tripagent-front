@@ -67,9 +67,9 @@ export interface StatementPDFData {
     /** Acento (marcas de sección, línea del cierre). Nulo → secundario. */
     accentColor?: string | null;
     /**
-     * Cuentas para depósito SPEI, en el orden de la agencia ("Cuentas Bancarias Oficiales"). El
-     * número de tarjeta NO se imprime (decisión del PM, 2026-11-13: el PDF lo descarga y reenvía el
-     * cliente). Banco o titular vacíos (cuentas migradas) → "Banco/Titular sin capturar".
+     * Cuentas para depósito SPEI, en el orden de la agencia ("Cuentas Bancarias Oficiales"). Si la
+     * cuenta tiene tarjeta, se imprime como fila "Tarjeta" (decisión del desarrollador, 2026-11-30, que
+     * reemplaza la del PM del 2026-11-13). Banco o titular vacíos (cuentas migradas) → "Banco/Titular sin capturar".
      */
     bankAccounts: Array<{
       bankName: string;

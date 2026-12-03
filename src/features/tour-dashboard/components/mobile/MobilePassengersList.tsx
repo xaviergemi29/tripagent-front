@@ -25,7 +25,7 @@ interface MobilePassengersListProps {
   freeSeatsCount?: number;
   /** Datos del tour y la agencia para el estado de cuenta PDF (los mismos que en escritorio). */
   statementContext: OperatorStatementDownloadContext;
-  /** Datos de transferencia de la agencia para "Enviar por WhatsApp" (sin tarjeta). */
+  /** Datos de transferencia de la agencia para "Enviar por WhatsApp" (con la tarjeta si existe). */
   bankAccounts?: BookingWhatsAppBankAccounts;
   onAssignSeatClick: (passengerId: string) => void;
   onRowClick: (id: string) => void;

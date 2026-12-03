@@ -30,7 +30,7 @@ interface DashboardTravelerTableProps {
   /** Marca, contacto, datos bancarios y políticas generales de la agencia para el PDF. */
   /** `null` mientras no hay datos de la agencia: el PDF no se genera (ver `downloadOperatorStatement`). */
   statementAgency: StatementPDFData["agency"] | null;
-  /** Datos de transferencia de la agencia para "Enviar por WhatsApp" (sin tarjeta). */
+  /** Datos de transferencia de la agencia para "Enviar por WhatsApp" (con la tarjeta si existe). */
   bankAccounts?: BookingWhatsAppBankAccounts;
   onStatementAgencyMissing?: () => void;
   /** Instrucciones Post-Pago (logística) del tour que se imprimen al final del PDF. */
