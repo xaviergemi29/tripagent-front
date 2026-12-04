@@ -75,6 +75,23 @@ describe("buildApiPublicFileUrl", () => {
     );
   });
 
+  it("devuelve tal cual las URL absolutas de Cloudflare R2 (sin anteponer la API)", async () => {
+    const build = await loadWithApiUrl("https://api.tripagent.mx/api");
+    expect(build("https://files.tripagent.mx/logos/agency-1-123.png")).toBe(
+      "https://files.tripagent.mx/logos/agency-1-123.png",
+    );
+    expect(build(" http://localhost:9000/brochures/tour-1.pdf ")).toBe(
+      "http://localhost:9000/brochures/tour-1.pdf",
+    );
+  });
+
+  it("no duplica diagonales en rutas relativas anteriores", async () => {
+    const build = await loadWithApiUrl("https://api.tripagent.mx/api");
+    expect(build("//uploads/brochures/tour-1.pdf")).toBe(
+      "https://api.tripagent.mx/public/uploads/brochures/tour-1.pdf",
+    );
+  });
+
   it("buildApiPublicFileUrl del import estático usa la misma configuración", () => {
     expect(buildApiPublicFileUrl("/uploads/x.pdf")).toMatch(/\/public\/uploads\/x\.pdf$/);
   });

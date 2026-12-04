@@ -23,7 +23,7 @@ export const publicTourOutputSchema = z.object({
   agency: z.object({
     name: z.string(),
     phone: z.string().nullable(),
-    /** Ruta del logotipo (`/uploads/logos/…`) o null. */
+    /** URL del logotipo (Cloudflare R2, o `/uploads/logos/…` en registros anteriores) o null. */
     logoPath: z.string().nullable().optional(),
     /** Domicilio de la agencia (aviso de privacidad simplificado de la pre-reserva). */
     address: z.string().nullable().optional(),

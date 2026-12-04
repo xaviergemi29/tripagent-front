@@ -10,7 +10,7 @@ export const userProfileSchema = z.object({
   role: z.string(),
   agencyId: z.uuid(),
   agencyName: z.string(),
-  /** Ruta del logotipo de la agencia (`/uploads/logos/…`) o null. */
+  /** URL del logotipo de la agencia (Cloudflare R2, o `/uploads/logos/…` en registros anteriores) o null. */
   agencyLogoPath: z.string().nullable().optional(),
 });
 

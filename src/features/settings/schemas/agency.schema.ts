@@ -24,7 +24,7 @@ const agencyFormFields = {
 export const agencyOutputSchema = z.object({
   id: z.uuid(),
   isActive: z.boolean().default(true),
-  /** Ruta del logotipo subido (`/uploads/logos/…`); se edita en "Identidad Visual & PDFs". */
+  /** URL del logotipo subido (Cloudflare R2; `/uploads/logos/…` en registros anteriores); se edita en "Identidad Visual & PDFs". */
   logoPath: z.string().nullable(),
   /** Políticas generales de la agencia (estado de cuenta PDF). Se editan en la pestaña Políticas. */
   policies: z.string().nullable().optional(),

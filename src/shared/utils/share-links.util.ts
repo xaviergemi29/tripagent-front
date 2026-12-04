@@ -67,19 +67,24 @@ export const buildBrochureUrl = (tourId: string | undefined): string =>
 export const buildStaffShareUrl = (token: string): string => `${window.location.origin}/s/${token}`;
 
 /**
- * @description URL pública de un archivo servido por la API (p. ej. el folleto PDF).
- * La API guarda rutas como `/uploads/brochures/x.pdf` y las sirve en `<origen API>/public/...`,
- * **fuera** del prefijo `/api` que trae `NEXT_PUBLIC_API_URL`.
+ * @description URL pública de un archivo subido (folleto PDF o logotipo).
+ * - Desde OBS-036 la API guarda la URL absoluta de Cloudflare R2
+ *   (`https://files.tripagent.mx/logos/agency-1-123.png`): se devuelve tal cual.
+ * - Rutas relativas anteriores (`/uploads/brochures/x.pdf`): la API las sirve en
+ *   `<origen API>/public/...`, **fuera** del prefijo `/api` que trae `NEXT_PUBLIC_API_URL`.
  *
- * @param {string} storedPath - Ruta guardada por la API (empieza con `/uploads/...`).
+ * @param {string} storedPath - URL o ruta guardada por la API.
  * @returns {string} URL absoluta del archivo.
  * @example
+ * buildApiPublicFileUrl("https://files.tripagent.mx/brochures/tour-1.pdf")
+ * // "https://files.tripagent.mx/brochures/tour-1.pdf"
  * // NEXT_PUBLIC_API_URL = "http://localhost:3001/api"
  * buildApiPublicFileUrl("/uploads/brochures/tour-1.pdf")
  * // "http://localhost:3001/public/uploads/brochures/tour-1.pdf"
  */
 export const buildApiPublicFileUrl = (storedPath: string): string => {
-  const apiBase = API_BASE_URL;
-  const normalizedPath = storedPath.startsWith("/") ? storedPath : `/${storedPath}`;
-  return new URL(`/public${normalizedPath}`, apiBase).toString();
+  const trimmed = storedPath.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const normalizedPath = `/${trimmed.replace(/^\/+/, "")}`;
+  return new URL(`/public${normalizedPath}`, API_BASE_URL).toString();
 };

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { buildApiPublicFileUrl } from "@/shared/utils/share-links.util";
 
 interface AgencyLogoProps {
-  /** Ruta guardada en la API (`/uploads/logos/…`) o null si la agencia no ha subido logotipo. */
+  /** URL guardada en la API (Cloudflare R2, o `/uploads/logos/…` en registros anteriores) o null si la agencia no ha subido logotipo. */
   logoPath?: string | null;
   agencyName: string;
   /** Tamaño y forma del recuadro (se aplica con o sin logo), p. ej. `h-9 w-9 rounded-xl`. */
